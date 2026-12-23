@@ -19,6 +19,7 @@
  * Licensed under the Apache License, Version 2.0.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, Bot, ChevronDown, CircleDot, GitBranch, Search, Server } from 'lucide-react';
@@ -52,6 +53,7 @@ function tone(state: string): 'default' | 'success' | 'warning' | 'danger' | 'in
 }
 
 function ExecutionCard({ group, identities }: { group: ExecutionGroup; identities: EntityIdentityMap }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const { run, tasks, attempts } = group;
   const agents = [...new Set(tasks.map((task) => task.agentId))];
@@ -67,18 +69,18 @@ function ExecutionCard({ group, identities }: { group: ExecutionGroup; identitie
           <span className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-slate-900">{executionLabel(group)}</span>
             <Badge tone={tone(run.state)}>{run.state.replace(/_/g, ' ')}</Badge>
-            <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">{run.mode}</span>
+            <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">{translate(run.mode || '')}</span>
           </span>
           <span className="mt-1.5 block text-xs text-slate-500">
-            {tasks.length} agent step{tasks.length === 1 ? '' : 's'} · {attempts.length} runtime attempt{attempts.length === 1 ? '' : 's'} · {formatRelative(run.createdAt)}
+            {tasks.length} {translate("agent step")}{tasks.length === 1 ? '' : 's'} · {attempts.length} {translate("runtime attempt")}{attempts.length === 1 ? '' : 's'} · {formatRelative(run.createdAt)}
           </span>
           <span className="mt-1 block truncate font-mono text-[11px] text-slate-400">
-            Run {run.id.slice(0, 10)} · Issue {run.rootIssueId.slice(0, 10)}
+            {translate("Run")} {run.id.slice(0, 10)} {translate("· Issue")} {run.rootIssueId.slice(0, 10)}
           </span>
           {!!agents.length && (
             <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
               {agents.slice(0, 3).map((agentId) => <EntityIdentityText key={agentId} identities={identities} type="agent" entityRef={agentId} />)}
-              {agents.length > 3 && <span>+{agents.length - 3} more</span>}
+              {agents.length > 3 && <span>+{agents.length - 3} {translate("more")}</span>}
             </span>
           )}
         </span>
@@ -91,15 +93,15 @@ function ExecutionCard({ group, identities }: { group: ExecutionGroup; identitie
       <div className="border-t border-slate-100 bg-slate-50/50 px-5 py-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-slate-500">
-            Triggered by <span className="font-medium text-slate-700">{run.triggerType.replace(/_/g, ' ')}</span>
-            {['waiting', 'paused'].includes(run.state) && run.waitReason && <> · Waiting: {run.waitReason}</>}
+            {translate("Triggered by")} <span className="font-medium text-slate-700">{run.triggerType.replace(/_/g, ' ')}</span>
+            {['waiting', 'paused'].includes(run.state) && run.waitReason && <> {translate("· Waiting:")} {run.waitReason}</>}
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" asChild>
-              <Link to={scope.scopedPath(`/work/issues/${run.rootIssueId}`)}>Open issue</Link>
+              <Link to={scope.scopedPath(`/work/issues/${run.rootIssueId}`)}>{translate("Open issue")}</Link>
             </Button>
             <Button size="sm" asChild>
-              <Link to={scope.scopedPath(`/work/executions/${run.id}`)}>Execution details</Link>
+              <Link to={scope.scopedPath(`/work/executions/${run.id}`)}>{translate("Execution details")}</Link>
             </Button>
           </div>
         </div>
@@ -115,12 +117,12 @@ function ExecutionCard({ group, identities }: { group: ExecutionGroup; identitie
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <EntityIdentityText identities={identities} type="agent" entityRef={task.agentId} secondary />
-                        {task.teamRole && <span className="text-xs text-slate-400">as {task.teamRole}</span>}
+                        {task.teamRole && <span className="text-xs text-slate-400">{translate("as")} {task.teamRole}</span>}
                         <Badge tone={tone(task.status)}>{task.status.replace(/_/g, ' ')}</Badge>
                       </div>
-                      <div className="mt-1 font-mono text-[11px] text-slate-400">AgentTask {task.id.slice(0, 10)} · {task.triggerType.replace(/_/g, ' ')}</div>
+                      <div className="mt-1 font-mono text-[11px] text-slate-400">{translate("AgentTask {{value0}} · {{value1}}", { value0: (task.id.slice(0, 10)), value1: (task.triggerType.replace(/_/g, ' ')) })}</div>
                     </div>
-                    <Link className="text-xs font-medium text-indigo-600 hover:underline" to={scope.scopedPath(`/work/executions/tasks/${task.id}`)}>Diagnostics</Link>
+                    <Link className="text-xs font-medium text-indigo-600 hover:underline" to={scope.scopedPath(`/work/executions/tasks/${task.id}`)}>{translate("Diagnostics")}</Link>
                   </div>
                   {taskAttempts.length ? (
                     <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
@@ -128,25 +130,26 @@ function ExecutionCard({ group, identities }: { group: ExecutionGroup; identitie
                         <div key={attempt.id} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
                           <Server className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                           <span className="min-w-0 flex-1 truncate">
-                            {attempt.backendKind} · attempt #{attempt.attempt}
-                            {attempt.hostId && <span className="block truncate text-[11px] text-slate-400">host <EntityIdentityText identities={identities} type="runtime_host" entityRef={attempt.hostId} /></span>}
+                            {attempt.backendKind} {translate("· attempt #")}{attempt.attempt}
+                            {attempt.hostId && <span className="block truncate text-[11px] text-slate-400">{translate("host")} <EntityIdentityText identities={identities} type="runtime_host" entityRef={attempt.hostId} /></span>}
                           </span>
                           <Badge tone={tone(attempt.state)}>{attempt.state.replace(/_/g, ' ')}</Badge>
                         </div>
                       ))}
                     </div>
-                  ) : <p className="mt-3 text-xs text-slate-400">No runtime attempt has been created yet.</p>}
+                  ) : <p className="mt-3 text-xs text-slate-400">{translate("No runtime attempt has been created yet.")}</p>}
                 </li>
               );
             })}
           </ol>
-        ) : <p className="rounded-lg border border-dashed bg-white px-4 py-6 text-center text-sm text-slate-500">No Agent tasks have been created for this execution yet.</p>}
+        ) : <p className="rounded-lg border border-dashed bg-white px-4 py-6 text-center text-sm text-slate-500">{translate("No Agent tasks have been created for this execution yet.")}</p>}
       </div>
     </details>
   );
 }
 
 export default function ExecutionsPage() {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -192,48 +195,48 @@ export default function ExecutionsPage() {
   return (
     <Page>
       <PageHeader
-        title="Executions"
-        description="One operational timeline from orchestration runs to Agent work and physical runtime attempts."
+        title={translate("Executions")}
+        description={translate("One operational timeline from orchestration runs to Agent work and physical runtime attempts.")}
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="p-4"><div className="flex items-center gap-2 text-xs font-medium text-slate-500"><CircleDot className="h-4 w-4" /> Active executions</div><div className="mt-2 text-2xl font-semibold text-slate-950">{loading ? '—' : active}</div></Card>
-        <Card className="p-4"><div className="flex items-center gap-2 text-xs font-medium text-slate-500"><Activity className="h-4 w-4" /> Agent steps</div><div className="mt-2 text-2xl font-semibold text-slate-950">{loading ? '—' : tasks.data?.items.length || 0}</div></Card>
-        <Card className="p-4"><div className="flex items-center gap-2 text-xs font-medium text-slate-500"><Server className="h-4 w-4" /> Failed executions</div><div className="mt-2 text-2xl font-semibold text-slate-950">{loading ? '—' : failed}</div></Card>
+        <Card className="p-4"><div className="flex items-center gap-2 text-xs font-medium text-slate-500"><CircleDot className="h-4 w-4" /> {translate("Active executions")}</div><div className="mt-2 text-2xl font-semibold text-slate-950">{loading ? '—' : active}</div></Card>
+        <Card className="p-4"><div className="flex items-center gap-2 text-xs font-medium text-slate-500"><Activity className="h-4 w-4" /> {translate("Agent steps")}</div><div className="mt-2 text-2xl font-semibold text-slate-950">{loading ? '—' : tasks.data?.items.length || 0}</div></Card>
+        <Card className="p-4"><div className="flex items-center gap-2 text-xs font-medium text-slate-500"><Server className="h-4 w-4" /> {translate("Failed executions")}</div><div className="mt-2 text-2xl font-semibold text-slate-950">{loading ? '—' : failed}</div></Card>
       </div>
 
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <label className="relative w-full lg:max-w-md">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input className="pl-9 shadow-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search run, issue, agent, task, backend, or host" />
+          <Input className="pl-9 shadow-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={translate("Search run, issue, agent, task, backend, or host")} />
         </label>
         <div className="flex gap-2">
-          <select aria-label="Execution status" className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm" value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">All statuses</option>
-            <option value="active">Active</option>
-            <option value="failed">Failed</option>
-            <option value="succeeded">Succeeded</option>
+          <select aria-label={translate("Execution status")} className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm" value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="">{translate("All statuses")}</option>
+            <option value="active">{translate("Active")}</option>
+            <option value="failed">{translate("Failed")}</option>
+            <option value="succeeded">{translate("Succeeded")}</option>
           </select>
-          <select aria-label="Execution mode" className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm" value={mode} onChange={(event) => setMode(event.target.value)}>
-            <option value="">All modes</option>
-            <option value="direct">Direct</option>
-            <option value="adaptive">Team</option>
-            <option value="declared">Workflow</option>
-            <option value="subrun">Subrun</option>
+          <select aria-label={translate("Execution mode")} className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm" value={mode} onChange={(event) => setMode(event.target.value)}>
+            <option value="">{translate("All modes")}</option>
+            <option value="direct">{translate("Direct")}</option>
+            <option value="adaptive">{translate("Team")}</option>
+            <option value="declared">{translate("Workflow")}</option>
+            <option value="subrun">{translate("Subrun")}</option>
           </select>
         </div>
       </div>
 
       {!loading && !filtered.length ? (
         <EmptyState
-          title={groups.length ? 'No matching executions' : 'No executions yet'}
-          description={groups.length ? 'Try a different search or filter.' : 'Assign an Issue, invoke an Session task, or start a Workflow.'}
+          title={groups.length ? translate("No matching executions") : translate("No executions yet")}
+          description={groups.length ? translate("Try a different search or filter.") : translate("Assign an Issue, invoke an Session task, or start a Workflow.")}
         />
       ) : (
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3 text-xs text-slate-500">
-            <span>{loading ? 'Loading executions…' : `${filtered.length} execution${filtered.length === 1 ? '' : 's'}`}</span>
-            <span>Expand an execution to inspect AgentTask and Attempt layers</span>
+            <span>{loading ? translate("Loading executions…") : translate("{{value0}} execution{{value1}}", { value0: (filtered.length), value1: (filtered.length === 1 ? ('') : (translate("s"))) })}</span>
+            <span>{translate("Expand an execution to inspect AgentTask and Attempt layers")}</span>
           </div>
           {filtered.map((group) => <ExecutionCard key={group.run.id} group={group} identities={identities} />)}
         </Card>

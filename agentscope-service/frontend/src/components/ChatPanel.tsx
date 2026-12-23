@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Environment, listEnvironments } from '../api/environments';
@@ -267,6 +268,7 @@ export default function ChatPanel({
   embedded?: boolean;
   readOnly?: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const navigate = useNavigate();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -709,13 +711,11 @@ export default function ChatPanel({
           {loadError}
           {!embedded && (
             <div style={{ marginTop: 16, display: 'flex', gap: 12, justifyContent: 'center' }}>
-              <Link to="/managed/sessions" style={{ ...S.iconBtn, color: '#6366f1' }}>Conversations</Link>
+              <Link to="/managed/sessions" style={{ ...S.iconBtn, color: '#6366f1' }}>{translate("Conversations")}</Link>
               <Link
                 to={`/managed/sessions/new?agentId=${encodeURIComponent(agentId)}`}
                 style={{ ...S.iconBtn, color: '#6366f1' }}
-              >
-                New session
-              </Link>
+              >{translate("New session")}</Link>
             </div>
           )}
         </div>
@@ -726,15 +726,15 @@ export default function ChatPanel({
   return (
     <div style={S.root}>
       <div style={S.header}>
-        <span>{embedded ? 'Team chat' : 'Managed session'}</span>
+        <span>{embedded ? translate("Team chat") : translate("Managed session")}</span>
         <span style={S.sessionTag} title={sessionId}>
-          {restoring ? 'resolving…' : sessionLabel}{sessionId.length > 24 ? '…' : ''}
+          {restoring ? translate("resolving…") : sessionLabel}{sessionId.length > 24 ? '…' : ''}
         </span>
         {!embedded && mountLabel && (
           <Link
             to={`/managed/sessions/${encodeURIComponent(sessionId)}?tab=details`}
             style={{ ...S.iconBtn, maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-            title="View / edit mounts on Details"
+            title={translate("View / edit mounts on Details")}
           >
             {mountLabel}
           </Link>
@@ -745,26 +745,18 @@ export default function ChatPanel({
             <Link
               to={`/managed/sessions/${encodeURIComponent(sessionId)}?tab=details`}
               style={S.iconBtn}
-              title="Session details and event timeline"
-            >
-              📊 Details
-            </Link>
-            <Link to="/managed/sessions" style={S.iconBtn}>
-              📋 All sessions
-            </Link>
-            <button type="button" style={S.iconBtn} onClick={handleNewChat} disabled={busy}>
-              ✨ New session
-            </button>
+              title={translate("Session details and event timeline")}
+            >{translate("📊 Details")}</Link>
+            <Link to="/managed/sessions" style={S.iconBtn}>{translate("📋 All sessions")}</Link>
+            <button type="button" style={S.iconBtn} onClick={handleNewChat} disabled={busy}>{translate("✨ New session")}</button>
           </>
         )}
         {embedded && (
           <Link
             to={`/managed/sessions/${encodeURIComponent(sessionId)}`}
             style={S.iconBtn}
-            title="Open full session page"
-          >
-            Full page
-          </Link>
+            title={translate("Open full session page")}
+          >{translate("Full page")}</Link>
         )}
       </div>
       <ConversationSurface
@@ -778,11 +770,11 @@ export default function ChatPanel({
         events={managedEventsToConversation(timelineEvents)}
         source="managed event log"
         loading={restoring}
-        emptyMessage="Session ready. Send a message to start the first turn."
+        emptyMessage={translate("Session ready. Send a message to start the first turn.")}
         accessory={pendingConfirm && !readOnly ? (
           <div style={S.confirmCard}>
             <div style={{ fontWeight: 700, color: '#92400e', marginBottom: 8 }}>
-              Allow tool call: {pendingConfirm.toolName}?
+              {translate("Allow tool call:")} {pendingConfirm.toolName}?
             </div>
             {pendingConfirm.input && (
               <pre style={{
@@ -793,8 +785,8 @@ export default function ChatPanel({
               </pre>
             )}
             <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-              <button type="button" style={S.allowBtn} onClick={() => handleConfirmation(true)} disabled={busy}>Allow</button>
-              <button type="button" style={S.denyBtn} onClick={() => handleConfirmation(false)} disabled={busy}>Deny</button>
+              <button type="button" style={S.allowBtn} onClick={() => handleConfirmation(true)} disabled={busy}>{translate("Allow")}</button>
+              <button type="button" style={S.denyBtn} onClick={() => handleConfirmation(false)} disabled={busy}>{translate("Deny")}</button>
             </div>
           </div>
         ) : undefined}
@@ -805,12 +797,12 @@ export default function ChatPanel({
           disabled: readOnly || restoring || !!pendingConfirm,
           busy,
           placeholder: readOnly
-            ? 'Read-only transcript — sending is disabled'
+            ? translate("Read-only transcript — sending is disabled")
             : restoring
-              ? 'Loading…'
+              ? translate("Loading…")
               : pendingConfirm
-                ? 'Confirm the tool call above…'
-                : `Message ${agentId}…`,
+                ? translate("Confirm the tool call above…")
+                : translate("Message {{value0}}…", { value0: (agentId) }),
         }}
       />
     </div>

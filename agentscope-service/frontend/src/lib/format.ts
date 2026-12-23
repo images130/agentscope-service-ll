@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import i18n from 'i18next';
+
 export function formatNumber(n?: number | null): string {
   if (n == null || Number.isNaN(n)) return '—';
   return n.toLocaleString();
@@ -26,14 +28,15 @@ export function formatPercent(ratio?: number | null): string {
 
 export function formatRelative(iso?: string | null): string {
   if (!iso) return '—';
-  const t = Date.parse(iso);
-  if (Number.isNaN(t)) return iso;
-  const diff = Date.now() - t;
-  const sec = Math.round(diff / 1000);
-  if (sec < 60) return `${sec}s ago`;
-  const min = Math.round(sec / 60);
-  if (min < 60) return `${min}m ago`;
-  const hr = Math.round(min / 60);
-  if (hr < 48) return `${hr}h ago`;
-  return new Date(t).toLocaleString();
+  const timestamp = Date.parse(iso);
+  if (Number.isNaN(timestamp)) return iso;
+  const locale = i18n.resolvedLanguage || 'en';
+  const seconds = Math.round((timestamp - Date.now()) / 1000);
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'always' });
+  if (Math.abs(seconds) < 60) return relative.format(seconds, 'second');
+  const minutes = Math.round(seconds / 60);
+  if (Math.abs(minutes) < 60) return relative.format(minutes, 'minute');
+  const hours = Math.round(minutes / 60);
+  if (Math.abs(hours) < 48) return relative.format(hours, 'hour');
+  return new Date(timestamp).toLocaleString(locale);
 }

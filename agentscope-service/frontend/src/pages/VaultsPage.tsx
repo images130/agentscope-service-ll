@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { ResourceConsumers } from '../components/ResourceConsumers';
 import React, { useEffect, useState } from 'react';
 import {
@@ -79,6 +80,7 @@ const S: Record<string, React.CSSProperties> = {
 };
 
 export default function VaultsPage() {
+  const { t: translate } = useTranslation();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [selected, setSelected] = useState<Vault | null>(null);
   const [credentials, setCredentials] = useState<VaultCredential[]>([]);
@@ -253,15 +255,13 @@ export default function VaultsPage() {
   return (
     <div className="console-page-legacy" style={S.root}>
       <div style={S.header}>
-        <h1 style={S.title}>Vaults</h1>
-        <button type="button" style={S.primaryBtn} onClick={() => setCreatingVault(true)}>＋ New vault</button>
+        <h1 style={S.title}>{translate("Vaults")}</h1>
+        <button type="button" style={S.primaryBtn} onClick={() => setCreatingVault(true)}>{translate("＋ New vault")}</button>
       </div>
-      <p style={S.blurb}>
-        Manage credentials that Agents can use through their configured Vault bindings. Each credential’s target identifies the connection or environment variable it serves.
-      </p>
-      <div style={S.notice}>🔒 Secret values are write-only — only metadata (type, label, target) is shown after add.</div>
+      <p style={S.blurb}>{translate("Manage credentials that Agents can use through their configured Vault bindings. Each credential’s target identifies the connection or environment variable it serves.")}</p>
+      <div style={S.notice}>{translate("🔒 Secret values are write-only — only metadata (type, label, target) is shown after add.")}</div>
       {err && <div style={S.err}>{err}</div>}
-      {loading && <div style={{ color: '#64748b' }}>Loading…</div>}
+      {loading && <div style={{ color: '#64748b' }}>{translate("Loading…")}</div>}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)]">
         <div>
@@ -283,28 +283,22 @@ export default function VaultsPage() {
                   type="button"
                   style={S.rowBtn}
                   onClick={e => { e.stopPropagation(); void handleRenameVault(v); }}
-                >
-                  Rename
-                </button>
+                >{translate("Rename")}</button>
                 <button
                   type="button"
                   style={S.rowBtn}
                   onClick={e => { e.stopPropagation(); void handleArchiveVault(v.id); }}
-                >
-                  Archive
-                </button>
+                >{translate("Archive")}</button>
                 <button
                   type="button"
                   style={{ ...S.rowBtn, ...S.danger }}
                   onClick={e => { e.stopPropagation(); void handleDeleteVault(v.id); }}
-                >
-                  Delete
-                </button>
+                >{translate("Delete")}</button>
               </div>
             </div>
           ))}
           {!loading && vaults.length === 0 && (
-            <div style={{ color: '#94a3b8', fontStyle: 'italic' }}>No vaults yet.</div>
+            <div style={{ color: '#94a3b8', fontStyle: 'italic' }}>{translate("No vaults yet.")}</div>
           )}
         </div>
 
@@ -313,16 +307,16 @@ export default function VaultsPage() {
             <div style={S.card}>
               <ResourceConsumers kind="vault" id={selected.id} />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <h2 style={{ margin: 0, fontSize: '1.1rem' }}>{selected.displayName} — credentials</h2>
-                <button type="button" style={S.rowBtn} onClick={() => setAddingCred(true)}>＋ Add credential</button>
+                <h2 style={{ margin: 0, fontSize: '1.1rem' }}>{selected.displayName} {translate("— credentials")}</h2>
+                <button type="button" style={S.rowBtn} onClick={() => setAddingCred(true)}>{translate("＋ Add credential")}</button>
               </div>
               <table style={S.table}>
                 <thead>
                   <tr>
-                    <th style={S.th}>Label</th>
-                    <th style={S.th}>Type</th>
-                    <th style={S.th}>Target</th>
-                    <th style={S.th}>Actions</th>
+                    <th style={S.th}>{translate("Label")}</th>
+                    <th style={S.th}>{translate("Type")}</th>
+                    <th style={S.th}>{translate("Target")}</th>
+                    <th style={S.th}>{translate("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -332,22 +326,22 @@ export default function VaultsPage() {
                       <td style={S.td}><code>{c.type}</code></td>
                       <td style={S.td}>{c.target || '—'}</td>
                       <td style={S.td}>
-                        <button type="button" style={S.rowBtn} onClick={() => handleValidateCredential(c.id)}>Validate</button>
+                        <button type="button" style={S.rowBtn} onClick={() => handleValidateCredential(c.id)}>{translate("Validate")}</button>
                         {' '}
-                        <button type="button" style={S.rowBtn} onClick={() => handleRotateSecret(c.id)}>Rotate</button>
+                        <button type="button" style={S.rowBtn} onClick={() => handleRotateSecret(c.id)}>{translate("Rotate")}</button>
                         {' '}
-                        <button type="button" style={{ ...S.rowBtn, ...S.danger }} onClick={() => handleDeleteCredential(c.id)}>Delete</button>
+                        <button type="button" style={{ ...S.rowBtn, ...S.danger }} onClick={() => handleDeleteCredential(c.id)}>{translate("Delete")}</button>
                       </td>
                     </tr>
                   ))}
                   {credentials.length === 0 && (
-                    <tr><td colSpan={4} style={{ ...S.td, color: '#94a3b8', fontStyle: 'italic' }}>No credentials in this vault.</td></tr>
+                    <tr><td colSpan={4} style={{ ...S.td, color: '#94a3b8', fontStyle: 'italic' }}>{translate("No credentials in this vault.")}</td></tr>
                   )}
                 </tbody>
               </table>
             </div>
           ) : (
-            <div style={{ color: '#94a3b8', padding: '40px 0', textAlign: 'center' }}>Select a vault to manage credentials.</div>
+            <div style={{ color: '#94a3b8', padding: '40px 0', textAlign: 'center' }}>{translate("Select a vault to manage credentials.")}</div>
           )}
         </div>
       </div>
@@ -355,13 +349,13 @@ export default function VaultsPage() {
       {creatingVault && (
         <div style={S.modal} onClick={() => setCreatingVault(false)}>
           <div style={S.modalBody} onClick={e => e.stopPropagation()}>
-            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>New vault</h2>
+            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>{translate("New vault")}</h2>
             <form onSubmit={handleCreateVault}>
-              <label style={S.formField}>Display name</label>
+              <label style={S.formField}>{translate("Display name")}</label>
               <input style={{ ...S.input, marginBottom: 20 }} value={vaultName} onChange={e => setVaultName(e.target.value)} autoFocus />
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button type="button" style={S.rowBtn} onClick={() => setCreatingVault(false)}>Cancel</button>
-                <button type="submit" style={S.primaryBtn} disabled={busyId === 'create'}>Create</button>
+                <button type="button" style={S.rowBtn} onClick={() => setCreatingVault(false)}>{translate("Cancel")}</button>
+                <button type="submit" style={S.primaryBtn} disabled={busyId === 'create'}>{translate("Create")}</button>
               </div>
             </form>
           </div>
@@ -371,26 +365,26 @@ export default function VaultsPage() {
       {addingCred && selected && (
         <div style={S.modal} onClick={() => setAddingCred(false)}>
           <div style={S.modalBody} onClick={e => e.stopPropagation()}>
-            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>Add credential</h2>
+            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>{translate("Add credential")}</h2>
             <form onSubmit={handleAddCredential}>
-              <label style={S.formField}>Type</label>
+              <label style={S.formField}>{translate("Type")}</label>
               <select style={{ ...S.input, marginBottom: 14 }} value={credType} onChange={e => setCredType(e.target.value)}>
-                <option value="static_bearer">MCP bearer token</option>
-                <option value="mcp_oauth">MCP OAuth token with optional refresh</option>
-                <option value="environment_variable">Explicit environment placeholder</option>
-                <option value="api_key">Generic secret (storage only)</option>
+                <option value="static_bearer">{translate("MCP bearer token")}</option>
+                <option value="mcp_oauth">{translate("MCP OAuth token with optional refresh")}</option>
+                <option value="environment_variable">{translate("Explicit environment placeholder")}</option>
+                <option value="api_key">{translate("Generic secret (storage only)")}</option>
               </select>
-              <label style={S.formField}>Label</label>
+              <label style={S.formField}>{translate("Label")}</label>
               <input style={{ ...S.input, marginBottom: 14 }} value={credLabel} onChange={e => setCredLabel(e.target.value)} autoFocus />
-              <label style={S.formField}>Target</label>
-              <input style={{ ...S.input, marginBottom: 14 }} value={credTarget} onChange={e => setCredTarget(e.target.value)} placeholder={credType === 'environment_variable' ? 'CRM_TOKEN' : 'crm or https://crm.example/mcp'} />
-              <p style={{ fontSize: 12, color: '#64748b' }}>{credType === 'environment_variable' ? 'Only explicitly referenced ${VARIABLE} values are substituted into MCP headers, environment or query parameters.' : 'Bearer and OAuth credentials match a connection name or its complete endpoint URL, including the path.'}</p>
-              {credType === 'mcp_oauth' && <p style={{ fontSize: 12, color: '#64748b' }}>Enter JSON with access_token and optional expires_at. Automatic renewal also requires refresh.token_endpoint, client_id and refresh_token. Client authentication can be configured under refresh.token_endpoint_auth. Refresh credentials stay in the control plane.</p>}
-              <label style={S.formField}>Secret (write-only)</label>
+              <label style={S.formField}>{translate("Target")}</label>
+              <input style={{ ...S.input, marginBottom: 14 }} value={credTarget} onChange={e => setCredTarget(e.target.value)} placeholder={credType === 'environment_variable' ? 'CRM_TOKEN' : translate("crm or https://crm.example/mcp")} />
+              <p style={{ fontSize: 12, color: '#64748b' }}>{credType === 'environment_variable' ? translate("Only explicitly referenced ${VARIABLE} values are substituted into MCP headers, environment or query parameters.") : translate("Bearer and OAuth credentials match a connection name or its complete endpoint URL, including the path.")}</p>
+              {credType === 'mcp_oauth' && <p style={{ fontSize: 12, color: '#64748b' }}>{translate("Enter JSON with access_token and optional expires_at. Automatic renewal also requires refresh.token_endpoint, client_id and refresh_token. Client authentication can be configured under refresh.token_endpoint_auth. Refresh credentials stay in the control plane.")}</p>}
+              <label style={S.formField}>{translate("Secret (write-only)")}</label>
               <input style={{ ...S.input, marginBottom: 20 }} type="password" value={credSecret} onChange={e => setCredSecret(e.target.value)} />
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button type="button" style={S.rowBtn} onClick={() => setAddingCred(false)}>Cancel</button>
-                <button type="submit" style={S.primaryBtn} disabled={busyId === 'cred'}>Add</button>
+                <button type="button" style={S.rowBtn} onClick={() => setAddingCred(false)}>{translate("Cancel")}</button>
+                <button type="submit" style={S.primaryBtn} disabled={busyId === 'cred'}>{translate("Add")}</button>
               </div>
             </form>
           </div>

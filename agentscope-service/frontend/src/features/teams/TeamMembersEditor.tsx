@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -47,6 +48,7 @@ export function MembersEditor({
   members: TeamMember[];
   canEdit: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const qc = useQueryClient();
   const canConfigureRuntime = useControlPlaneScope().roles.includes("admin");
   const [clearRuntimePolicy, setClearRuntimePolicy] = useState(false);
@@ -144,7 +146,7 @@ export function MembersEditor({
                 <div className="grid gap-3 md:grid-cols-2">
                   <Input
                     value={editRole}
-                    aria-label="Worker role"
+                    aria-label={translate("Worker role")}
                     onChange={(event) => setEditRole(event.target.value)}
                     required
                   />
@@ -155,27 +157,23 @@ export function MembersEditor({
                 <Textarea
                   value={editInstructions}
                   onChange={(event) => setEditInstructions(event.target.value)}
-                  placeholder="Responsibilities and hand-off expectations"
+                  placeholder={translate("Responsibilities and hand-off expectations")}
                 />
-                {member.runtimeBindingPolicy && canConfigureRuntime && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={clearRuntimePolicy} onChange={event => setClearRuntimePolicy(event.target.checked)} />Use the Agent’s automatic runtime selection</label>}
+                {member.runtimeBindingPolicy && canConfigureRuntime && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={clearRuntimePolicy} onChange={event => setClearRuntimePolicy(event.target.checked)} />{translate("Use the Agent’s automatic runtime selection")}</label>}
                 <div className="flex gap-2">
-                  <Button type="submit" size="sm" disabled={update.isPending}>
-                    Save
-                  </Button>
+                  <Button type="submit" size="sm" disabled={update.isPending}>{translate("Save")}</Button>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => setEditing(undefined)}
-                  >
-                    Cancel
-                  </Button>
+                  >{translate("Cancel")}</Button>
                 </div>
               </form>
             ) : (
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <div className="font-medium">{member.role}</div>
+                  <div className="font-medium">{translate(member.role || '')}</div>
                   <div className="mt-1 text-sm">
                     <AgentIdentity agentId={member.agentId} />
                   </div>
@@ -186,7 +184,7 @@ export function MembersEditor({
                   )}
                   {member.runtimeBindingPolicy && (
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Pinned runtime selection ·{" "}
+                      {translate("Pinned runtime selection ·")}{" "}
                       {member.runtimeBindingPolicy.candidates
                         .map((candidate) => candidate.binding.kind)
                         .join(" → ")}
@@ -204,17 +202,13 @@ export function MembersEditor({
                         setEditRole(member.role);
                         setEditInstructions(member.instructions ?? "");
                       }}
-                    >
-                      Edit
-                    </Button>
+                    >{translate("Edit")}</Button>
                     <Button
                       variant="outline"
                       size="sm"
                       disabled={remove.isPending}
                       onClick={() => remove.mutate(member.id)}
-                    >
-                      Remove
-                    </Button>
+                    >{translate("Remove")}</Button>
                   </div>
                 )}
               </div>
@@ -224,26 +218,24 @@ export function MembersEditor({
       ))}
       {!members.length && (
         <EmptyState
-          title="No worker members"
-          description="The leader can run alone, or you can add role-specific Agent members."
+          title={translate("No worker members")}
+          description={translate("The leader can run alone, or you can add role-specific Agent members.")}
         />
       )}
       {canEdit && !adding && (
-        <Button variant="outline" onClick={() => setAdding(true)}>
-          Add worker
-        </Button>
+        <Button variant="outline" onClick={() => setAdding(true)}>{translate("Add worker")}</Button>
       )}
       {canEdit && adding && (
         <form
           onSubmit={submit}
           className="grid gap-3 rounded-xl border border-border bg-white p-5"
         >
-          <h3 className="font-semibold">Add member</h3>
+          <h3 className="font-semibold">{translate("Add member")}</h3>
           <div className="grid gap-3 md:grid-cols-2">
             <Input
               value={role}
               onChange={(event) => setRole(event.target.value)}
-              placeholder="Unique role, for example researcher"
+              placeholder={translate("Unique role, for example researcher")}
               required
             />
             <AgentPicker
@@ -257,18 +249,18 @@ export function MembersEditor({
                 ...members.map((member) => member.agentId),
               ]}
               required
-              aria-label="Team member Agent"
+              aria-label={translate("Team member Agent")}
             />
           </div>
           <Textarea
             value={instructions}
             onChange={(event) => setInstructions(event.target.value)}
-            placeholder="Responsibilities and hand-off expectations"
+            placeholder={translate("Responsibilities and hand-off expectations")}
           />
-          <p className="text-sm text-muted-foreground">This worker uses the Agent’s automatic runtime selection.</p>
-          {canConfigureRuntime && <details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">Advanced runtime settings</summary>
+          <p className="text-sm text-muted-foreground">{translate("This worker uses the Agent’s automatic runtime selection.")}</p>
+          {canConfigureRuntime && <details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">{translate("Advanced runtime settings")}</summary>
           <label className="mt-3 grid gap-1 text-sm">
-            Runtime selection
+            {translate("Runtime selection")}
             <select
               className="h-10 rounded-md border border-border bg-background px-3"
               value={backend}
@@ -277,12 +269,10 @@ export function MembersEditor({
                 setBindingId("");
               }}
             >
-              <option value="auto">
-                Use Agent's automatic runtime selection
-              </option>
-              <option value="external-application">External application</option>
-              <option value="managed">Managed Agent</option>
-              <option value="hosted-runtime">Hosted Runtime</option>
+              <option value="auto">{translate("Use Agent's automatic runtime selection")}</option>
+              <option value="external-application">{translate("External application")}</option>
+              <option value="managed">{translate("Managed Agent")}</option>
+              <option value="hosted-runtime">{translate("Hosted Runtime")}</option>
             </select>
           </label>
           {backend !== "auto" && (
@@ -301,7 +291,7 @@ export function MembersEditor({
                   onChange={(event) =>
                     setRequiredCapabilities(event.target.value)
                   }
-                  placeholder="Required capabilities JSON"
+                  placeholder={translate("Required capabilities JSON")}
                 />
                 <Textarea
                   className="font-mono text-xs"
@@ -309,23 +299,19 @@ export function MembersEditor({
                   onChange={(event) =>
                     setSecurityConstraints(event.target.value)
                   }
-                  placeholder="Security constraints JSON"
+                  placeholder={translate("Security constraints JSON")}
                 />
               </div>
             </>
           )}
           </details>}
           <div>
-            <Button type="submit" disabled={add.isPending}>
-              Add member
-            </Button>
+            <Button type="submit" disabled={add.isPending}>{translate("Add member")}</Button>
             <Button
               type="button"
               variant="ghost"
               onClick={() => setAdding(false)}
-            >
-              Cancel
-            </Button>
+            >{translate("Cancel")}</Button>
           </div>
           {add.error && (
             <p className="text-sm text-destructive">{String(add.error)}</p>

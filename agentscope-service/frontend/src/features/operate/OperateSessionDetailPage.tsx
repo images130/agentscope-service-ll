@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -59,6 +60,7 @@ import { StatusStrip } from './components/StatusStrip';
 import { useSessionEvents } from './lib/useSessionEvents';
 
 export default function OperateSessionDetailPage() {
+  const { t: translate } = useTranslation();
   const { sessionId = '', agentId } = useParams();
   const scope = useControlPlaneScope();
   const [params] = useSearchParams();
@@ -195,7 +197,7 @@ export default function OperateSessionDetailPage() {
   if (session.isError) {
     return (
       <Page>
-        <EmptyState title="Session not found" description={String(session.error)} />
+        <EmptyState title={translate("Session not found")} description={String(session.error)} />
       </Page>
     );
   }
@@ -227,13 +229,13 @@ export default function OperateSessionDetailPage() {
     <Page>
       <div>
         <Link to={scope.scopedPath(agentId ? `/agent-center/agents/${encodeURIComponent(agentId)}?tab=activity&view=sessions` : '/work/sessions')} className="text-sm text-muted-foreground hover:text-foreground">
-          ← {agentId ? 'Agent activity' : 'Sessions'}
+          ← {agentId ? translate("Agent activity") : translate("Sessions")}
         </Link>
         <PageHeader
           className="mt-2"
           title={sessionId}
           description={`${s?.agentName}${scope.selectorVisible ? ` · ${s?.namespace}` : ''} · ${s?.framework || 'framework n/a'}${contractLevel ? ` · L${contractLevel}` : ''}${selectedTurnIndex != null ? ` · turn #${selectedTurnIndex}` : ''}`}
-          actions={agentScopedReadOnly ? <Badge tone="info">Agent-scoped · read only</Badge> : (
+          actions={agentScopedReadOnly ? <Badge tone="info">{translate("Agent-scoped · read only")}</Badge> : (
             <>
               <CapabilityGate contractLevel={contractLevel} capabilities={capabilities} action="compress">
                 {(enabled, tip) =>
@@ -248,7 +250,7 @@ export default function OperateSessionDetailPage() {
                       }}
                     />
                   ) : (
-                    <DisabledAction label="Compress" tip={tip} />
+                    <DisabledAction label={translate("Compress")} tip={tip} />
                   )
                 }
               </CapabilityGate>
@@ -258,9 +260,7 @@ export default function OperateSessionDetailPage() {
                   variant="outline"
                   disabled={archive.isPending}
                   onClick={() => archive.mutate()}
-                >
-                  Archive
-                </Button>
+                >{translate("Archive")}</Button>
               )}
               {canRestore && (
                 <Button
@@ -268,19 +268,15 @@ export default function OperateSessionDetailPage() {
                   variant="outline"
                   disabled={restore.isPending}
                   onClick={() => restore.mutate()}
-                >
-                  Restore
-                </Button>
+                >{translate("Restore")}</Button>
               )}
               <CapabilityGate contractLevel={contractLevel} capabilities={capabilities} action="abort">
                 {(enabled, tip) =>
                   enabled && !readOnlyOps ? (
-                    <Button size="sm" variant="outline" disabled={abort.isPending} onClick={() => abort.mutate()}>
-                      Abort turn
-                    </Button>
+                    <Button size="sm" variant="outline" disabled={abort.isPending} onClick={() => abort.mutate()}>{translate("Abort turn")}</Button>
                   ) : (
                     <DisabledAction
-                      label="Abort turn"
+                      label={translate("Abort turn")}
                       tip={readOnlyOps ? `Session is ${phase}` : tip}
                     />
                   )
@@ -293,17 +289,13 @@ export default function OperateSessionDetailPage() {
                     variant="outline"
                     disabled={readOnlyOps || planMode.isPending || planActive}
                     onClick={() => planMode.mutate(true)}
-                  >
-                    Enter plan
-                  </Button>
+                  >{translate("Enter plan")}</Button>
                   <Button
                     size="sm"
                     variant="outline"
                     disabled={readOnlyOps || planMode.isPending || !planActive}
                     onClick={() => planMode.mutate(false)}
-                  >
-                    Exit plan
-                  </Button>
+                  >{translate("Exit plan")}</Button>
                 </>
               )}
               <CapabilityGate contractLevel={contractLevel} capabilities={capabilities} action="terminate">
@@ -314,13 +306,9 @@ export default function OperateSessionDetailPage() {
                       variant="destructive"
                       disabled={terminate.isPending}
                       onClick={() => terminate.mutate()}
-                    >
-                      Terminate
-                    </Button>
+                    >{translate("Terminate")}</Button>
                   ) : (
-                    <Button size="sm" variant="destructive" disabled title={readOnlyOps ? `Session is ${phase}` : tip}>
-                      Terminate
-                    </Button>
+                    <Button size="sm" variant="destructive" disabled title={readOnlyOps ? translate("Session is {{value0}}", { value0: (phase) }) : tip}>{translate("Terminate")}</Button>
                   )
                 }
               </CapabilityGate>
@@ -342,7 +330,7 @@ export default function OperateSessionDetailPage() {
           : sendMessage.error
             ? String(sendMessage.error)
             : null)}
-        emptyMessage="No conversation messages have been recorded for this session."
+        emptyMessage={translate("No conversation messages have been recorded for this session.")}
         hasEarlierMessages={eventTimeline.hasEarlier}
         loadingEarlierMessages={eventTimeline.loadingEarlier}
         onLoadEarlierMessages={() => void eventTimeline.loadEarlier()}
@@ -356,48 +344,44 @@ export default function OperateSessionDetailPage() {
             await sendMessage.mutateAsync(content);
           },
           busy: sendMessage.isPending,
-          placeholder: 'Send a message to this session…',
+          placeholder: translate("Send a message to this session…"),
         } : undefined}
       />
 
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
           <div>
-            <CardTitle>Context</CardTitle>
-            <CardDescription>
-              Inspect the instructions, tools and messages available to the next model call.
-            </CardDescription>
+            <CardTitle>{translate("Context")}</CardTitle>
+            <CardDescription>{translate("Inspect the instructions, tools and messages available to the next model call.")}</CardDescription>
           </div>
           <Button
             size="sm"
             variant="outline"
             disabled={!canQueryContext(capabilities) || context.isLoading || context.isError}
             onClick={() => setContextOpen(true)}
-          >
-            View
-          </Button>
+          >{translate("View")}</Button>
         </CardHeader>
         <CardContent>
           {!sessionReady || session.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <p className="text-sm text-muted-foreground">{translate("Loading…")}</p>
           ) : !canQueryContext(capabilities) ? (
-            <p className="text-sm text-muted-foreground">This runtime does not provide a context inspection capability.</p>
+            <p className="text-sm text-muted-foreground">{translate("This runtime does not provide a context inspection capability.")}</p>
           ) : context.isError ? (
-            <p className="text-sm text-red-600">Failed to load context.</p>
+            <p className="text-sm text-red-600">{translate("Failed to load context.")}</p>
           ) : context.isLoading || (context.isFetching && !context.data) ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <p className="text-sm text-muted-foreground">{translate("Loading…")}</p>
           ) : !context.data || !ctxSummary ? (
-            <p className="text-sm text-muted-foreground">No context.</p>
+            <p className="text-sm text-muted-foreground">{translate("No context.")}</p>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              {ctxSummary.isCompacted && <Badge tone="warning">compacted</Badge>}
-              {ctxSummary.planActive && <Badge tone="info">plan mode</Badge>}
+              {ctxSummary.isCompacted && <Badge tone="warning">{translate("compacted")}</Badge>}
+              {ctxSummary.planActive && <Badge tone="info">{translate("plan mode")}</Badge>}
               {ctxSummary.model && <Badge tone="info">{ctxSummary.model}</Badge>}
               <span className="text-sm text-muted-foreground">
-                {ctxSummary.messageCount} effective msgs
-                {ctxSummary.toolCount ? ` · ${ctxSummary.toolCount} tools` : ''}
+                {ctxSummary.messageCount} {translate("effective msgs")}
+                {ctxSummary.toolCount ? translate("· {{value0}} tools", { value0: (ctxSummary.toolCount) }) : ''}
                 {ctxSummary.totalTokens != null
-                  ? ` · window ${ctxSummary.totalTokens.toLocaleString()}${ctxSummary.maxTokens != null ? ` / ${ctxSummary.maxTokens.toLocaleString()}` : ''}`
+                  ? translate("· window {{value0}}{{value1}}", { value0: (ctxSummary.totalTokens.toLocaleString()), value1: (ctxSummary.maxTokens != null ? ` / ${ctxSummary.maxTokens.toLocaleString()}` : '') })
                   : ''}
               </span>
             </div>
@@ -408,10 +392,8 @@ export default function OperateSessionDetailPage() {
       <Dialog open={contextOpen} onOpenChange={setContextOpen}>
         <DialogContent size="xl">
           <DialogHeader>
-            <DialogTitle>Context</DialogTitle>
-            <DialogDescription>
-              View the latest reported model context, including instructions, tools and messages.
-            </DialogDescription>
+            <DialogTitle>{translate("Context")}</DialogTitle>
+            <DialogDescription>{translate("View the latest reported model context, including instructions, tools and messages.")}</DialogDescription>
           </DialogHeader>
           <DialogBody>
             <ContextPanel
@@ -429,15 +411,15 @@ export default function OperateSessionDetailPage() {
       {canQueryTasks(capabilities) && (
         <Card>
           <CardHeader>
-            <CardTitle>Todo</CardTitle>
+            <CardTitle>{translate("Todo")}</CardTitle>
           </CardHeader>
           <CardContent>
             {tasks.isError ? (
-              <p className="text-sm text-muted-foreground">Todo endpoint unavailable.</p>
+              <p className="text-sm text-muted-foreground">{translate("Todo endpoint unavailable.")}</p>
             ) : tasks.isLoading ? (
-              <p className="text-sm text-muted-foreground">Loading…</p>
+              <p className="text-sm text-muted-foreground">{translate("Loading…")}</p>
             ) : taskList.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No todos.</p>
+              <p className="text-sm text-muted-foreground">{translate("No todos.")}</p>
             ) : (
               <div className="space-y-2.5">
                 {taskList.map((t, i) => {
@@ -461,15 +443,15 @@ export default function OperateSessionDetailPage() {
       {canQuerySubagentTasks(capabilities) && (
         <Card>
           <CardHeader>
-            <CardTitle>Background tasks</CardTitle>
+            <CardTitle>{translate("Background tasks")}</CardTitle>
           </CardHeader>
           <CardContent>
             {subagentTasks.isError ? (
-              <p className="text-sm text-muted-foreground">Background tasks unavailable.</p>
+              <p className="text-sm text-muted-foreground">{translate("Background tasks unavailable.")}</p>
             ) : subagentTasks.isLoading ? (
-              <p className="text-sm text-muted-foreground">Loading…</p>
+              <p className="text-sm text-muted-foreground">{translate("Loading…")}</p>
             ) : bgTaskList.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No background subagent tasks.</p>
+              <p className="text-sm text-muted-foreground">{translate("No background subagent tasks.")}</p>
             ) : (
               <div className="space-y-2.5">
                 {bgTaskList.map((t, i) => (
@@ -479,7 +461,7 @@ export default function OperateSessionDetailPage() {
                     </div>
                     <div className="mt-0.5 text-sm text-muted-foreground">
                       {String(t.status || t.state || '')}
-                      {t.completed ? ' · completed' : ''}
+                      {t.completed ? translate("· completed") : ''}
                     </div>
                   </div>
                 ))}
@@ -497,9 +479,9 @@ export default function OperateSessionDetailPage() {
             onClick={() => setCommandsOpen((v) => !v)}
           >
             <span className="font-mono text-muted-foreground">{commandsOpen ? '▾' : '▸'}</span>
-            <CardTitle className="text-base">Commands</CardTitle>
+            <CardTitle className="text-base">{translate("Commands")}</CardTitle>
             <span className="text-sm text-muted-foreground">
-              {(commands.data?.commands || []).length} command
+              {(commands.data?.commands || []).length} {translate("command")}
               {(commands.data?.commands || []).length === 1 ? '' : 's'}
             </span>
           </button>
@@ -508,7 +490,7 @@ export default function OperateSessionDetailPage() {
               {(commands.data?.commands || []).map((c) => (
                 <div key={c.id} className="rounded-lg border border-border px-4 py-3 text-sm">
                   <div className="font-medium">
-                    {c.command} · {c.status}
+                    {c.command} · {translate(c.status || '')}
                   </div>
                   <div className="mt-0.5 text-muted-foreground">
                     {new Date(c.requestedAt).toLocaleString()}

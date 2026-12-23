@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import ResolvedDefinitionFiles from '../components/ResolvedDefinitionFiles';
 /*
  * Copyright 2024-2026 the original author or authors.
@@ -30,6 +31,7 @@ const helpStyle: React.CSSProperties = {
 };
 
 export default function AgentSubagentsPage() {
+  const { t: translate } = useTranslation();
   const { agentId, agent, canEdit = false, refreshAgent } = useOutletContext<{ agentId: string; agent: AgentDefinition | null; canEdit?: boolean; refreshAgent?: () => Promise<unknown> }>();
   const linked = agent?.workspaceId;
 
@@ -41,8 +43,7 @@ export default function AgentSubagentsPage() {
         <LinkedWorkspaceBanner workspaceId={linked} resource="subagents" />
       ) : (
         <div style={helpStyle}>
-          Subagents are stored as <code>subagents/&lt;name&gt;.md</code> with YAML frontmatter. Link a
-          Workspace under Definition → Workspace to share them across agents.
+          {translate("Subagents are stored as")} <code>subagents/&lt;name&gt;.md</code> {translate("with YAML frontmatter. Link a Workspace under Definition → Workspace to share them across agents.")}
         </div>
       )}
       <div style={{ flex: 1, minHeight: 0 }}>

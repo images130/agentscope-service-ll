@@ -100,7 +100,13 @@ builder:
     local:
       max-file-size-mb: 10
 
-  # ---- DashScope default model (used when the agent snapshot pins no model) ----
+  # Default model when the agent snapshot pins no model. Select ollama or dashscope.
+  model-provider: ${BUILDER_MODEL_PROVIDER:ollama}
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://127.0.0.1:11434}
+    model-name: ${OLLAMA_MODEL:qwen4:35b-a3b}
+
+  # ---- DashScope default model ----
   dashscope:
     api-key: ${DASHSCOPE_API_KEY:}
     model-name: ${BUILDER_MODEL_NAME:${CLAW_MODEL_NAME:qwen-max}}

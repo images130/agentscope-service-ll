@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { ResourceConsumers } from '../components/ResourceConsumers';
 import React, { useEffect, useState } from 'react';
 import {
@@ -78,6 +79,7 @@ const S: Record<string, React.CSSProperties> = {
 };
 
 export default function MemoryStoresPage() {
+  const { t: translate } = useTranslation();
   const [stores, setStores] = useState<MemoryStore[]>([]);
   const [selected, setSelected] = useState<MemoryStore | null>(null);
   const [memories, setMemories] = useState<Memory[]>([]);
@@ -204,17 +206,13 @@ export default function MemoryStoresPage() {
   return (
     <div className="console-page-legacy" style={S.root}>
       <div style={S.header}>
-        <h1 style={S.title}>Memory Stores</h1>
-        <button type="button" style={S.primaryBtn} onClick={() => setCreating(true)}>＋ New store</button>
+        <h1 style={S.title}>{translate("Memory Stores")}</h1>
+        <button type="button" style={S.primaryBtn} onClick={() => setCreating(true)}>{translate("＋ New store")}</button>
       </div>
-      <p style={S.blurb}>
-        Store shared knowledge for use across sessions. Bind a store in the Agent’s resource settings or attach it when starting a Managed session.
-      </p>
-      <div className="mb-5 rounded-xl border bg-blue-50/50 p-4 text-sm leading-6">
-        Managed Agents discover and read bound documents through memory tools as needed. The full store is not automatically added to every model prompt. Shared knowledge is read-only during execution; update documents here. Session working memory remains separate from this shared store.
-      </div>
+      <p style={S.blurb}>{translate("Store shared knowledge for use across sessions. Bind a store in the Agent’s resource settings or attach it when starting a Managed session.")}</p>
+      <div className="mb-5 rounded-xl border bg-blue-50/50 p-4 text-sm leading-6">{translate("Managed Agents discover and read bound documents through memory tools as needed. The full store is not automatically added to every model prompt. Shared knowledge is read-only during execution; update documents here. Session working memory remains separate from this shared store.")}</div>
       {err && <div style={S.err}>{err}</div>}
-      {loading && <div style={{ color: '#64748b' }}>Loading…</div>}
+      {loading && <div style={{ color: '#64748b' }}>{translate("Loading…")}</div>}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)]">
         <div>
@@ -237,21 +235,17 @@ export default function MemoryStoresPage() {
                   type="button"
                   style={S.rowBtn}
                   onClick={e => { e.stopPropagation(); void handleArchiveStore(s.id); }}
-                >
-                  Archive
-                </button>
+                >{translate("Archive")}</button>
                 <button
                   type="button"
                   style={{ ...S.rowBtn, ...S.danger }}
                   onClick={e => { e.stopPropagation(); void handleDeleteStore(s.id); }}
-                >
-                  Delete
-                </button>
+                >{translate("Delete")}</button>
               </div>
             </div>
           ))}
           {!loading && stores.length === 0 && (
-            <div style={{ color: '#94a3b8', fontStyle: 'italic' }}>No memory stores yet.</div>
+            <div style={{ color: '#94a3b8', fontStyle: 'italic' }}>{translate("No memory stores yet.")}</div>
           )}
         </div>
 
@@ -260,21 +254,19 @@ export default function MemoryStoresPage() {
             <div style={S.card}>
               <ResourceConsumers kind="memory" id={selected.id} />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <h2 style={{ margin: 0, fontSize: '1.1rem' }}>{selected.name} — memories</h2>
+                <h2 style={{ margin: 0, fontSize: '1.1rem' }}>{selected.name} {translate("— memories")}</h2>
                 <button
                   type="button"
                   style={S.rowBtn}
                   onClick={() => setEditing({ path: 'notes.md', content: '' })}
-                >
-                  ＋ Add memory
-                </button>
+                >{translate("＋ Add memory")}</button>
               </div>
               <table style={S.table}>
                 <thead>
                   <tr>
-                    <th style={S.th}>Path</th>
-                    <th style={S.th}>Version</th>
-                    <th style={S.th}>Actions</th>
+                    <th style={S.th}>{translate("Path")}</th>
+                    <th style={S.th}>{translate("Version")}</th>
+                    <th style={S.th}>{translate("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -283,22 +275,22 @@ export default function MemoryStoresPage() {
                       <td style={S.td}><code>{m.path}</code></td>
                       <td style={S.td}>v{m.headVersion}</td>
                       <td style={S.td}>
-                        <button type="button" style={S.rowBtn} onClick={() => setEditing({ path: m.path, content: m.content })}>Edit</button>
+                        <button type="button" style={S.rowBtn} onClick={() => setEditing({ path: m.path, content: m.content })}>{translate("Edit")}</button>
                         {' '}
-                        <button type="button" style={S.rowBtn} onClick={() => handleRedactMemory(m.path)}>Redact</button>
+                        <button type="button" style={S.rowBtn} onClick={() => handleRedactMemory(m.path)}>{translate("Redact")}</button>
                         {' '}
-                        <button type="button" style={{ ...S.rowBtn, ...S.danger }} onClick={() => handleDeleteMemory(m.path)}>Delete</button>
+                        <button type="button" style={{ ...S.rowBtn, ...S.danger }} onClick={() => handleDeleteMemory(m.path)}>{translate("Delete")}</button>
                       </td>
                     </tr>
                   ))}
                   {memories.length === 0 && (
-                    <tr><td colSpan={3} style={{ ...S.td, color: '#94a3b8', fontStyle: 'italic' }}>No memories in this store.</td></tr>
+                    <tr><td colSpan={3} style={{ ...S.td, color: '#94a3b8', fontStyle: 'italic' }}>{translate("No memories in this store.")}</td></tr>
                   )}
                 </tbody>
               </table>
             </div>
           ) : (
-            <div style={{ color: '#94a3b8', padding: '40px 0', textAlign: 'center' }}>Select a store to view memories.</div>
+            <div style={{ color: '#94a3b8', padding: '40px 0', textAlign: 'center' }}>{translate("Select a store to view memories.")}</div>
           )}
         </div>
       </div>
@@ -306,15 +298,15 @@ export default function MemoryStoresPage() {
       {creating && (
         <div style={S.modal} onClick={() => setCreating(false)}>
           <div style={S.modalBody} onClick={e => e.stopPropagation()}>
-            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>New memory store</h2>
+            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>{translate("New memory store")}</h2>
             <form onSubmit={handleCreateStore}>
-              <label style={S.formField}>Name</label>
+              <label style={S.formField}>{translate("Name")}</label>
               <input style={{ ...S.input, marginBottom: 14 }} value={storeName} onChange={e => setStoreName(e.target.value)} autoFocus />
-              <label style={S.formField}>Description</label>
+              <label style={S.formField}>{translate("Description")}</label>
               <input style={{ ...S.input, marginBottom: 20 }} value={storeDesc} onChange={e => setStoreDesc(e.target.value)} />
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button type="button" style={S.rowBtn} onClick={() => setCreating(false)}>Cancel</button>
-                <button type="submit" style={S.primaryBtn} disabled={busyId === 'create'}>Create</button>
+                <button type="button" style={S.rowBtn} onClick={() => setCreating(false)}>{translate("Cancel")}</button>
+                <button type="submit" style={S.primaryBtn} disabled={busyId === 'create'}>{translate("Create")}</button>
               </div>
             </form>
           </div>
@@ -324,15 +316,15 @@ export default function MemoryStoresPage() {
       {editing && selected && (
         <div style={S.modal} onClick={() => setEditing(null)}>
           <div style={{ ...S.modalBody, maxWidth: 560 }} onClick={e => e.stopPropagation()}>
-            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>Edit memory</h2>
+            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>{translate("Edit memory")}</h2>
             <form onSubmit={handleSaveMemory}>
-              <label style={S.formField}>Path</label>
+              <label style={S.formField}>{translate("Path")}</label>
               <input style={{ ...S.input, marginBottom: 14 }} value={editing.path} onChange={e => setEditing({ ...editing, path: e.target.value })} />
-              <label style={S.formField}>Content</label>
+              <label style={S.formField}>{translate("Content")}</label>
               <textarea style={{ ...S.textarea, marginBottom: 20 }} value={editing.content} onChange={e => setEditing({ ...editing, content: e.target.value })} />
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button type="button" style={S.rowBtn} onClick={() => setEditing(null)}>Cancel</button>
-                <button type="submit" style={S.primaryBtn} disabled={busyId === 'save'}>Save</button>
+                <button type="button" style={S.rowBtn} onClick={() => setEditing(null)}>{translate("Cancel")}</button>
+                <button type="submit" style={S.primaryBtn} disabled={busyId === 'save'}>{translate("Save")}</button>
               </div>
             </form>
           </div>

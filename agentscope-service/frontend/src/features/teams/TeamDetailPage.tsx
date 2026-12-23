@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, RefreshCw } from "lucide-react";
@@ -39,6 +40,7 @@ import { useTeamActivity } from "./useTeamActivity";
 
 import { tabs, normalizeTeamTab } from "./teamNavigation";
 export default function TeamDetailPage() {
+  const { t: translate } = useTranslation();
   const { teamId = "" } = useParams();
   const scope = useControlPlaneScope();
   const [params, setParams] = useSearchParams();
@@ -89,14 +91,14 @@ export default function TeamDetailPage() {
   if (detail.isLoading)
     return (
       <Page>
-        <p className="text-sm text-muted-foreground">Loading Team…</p>
+        <p className="text-sm text-muted-foreground">{translate("Loading Team…")}</p>
       </Page>
     );
   if (!detail.data)
     return (
       <Page>
         <EmptyState
-          title="Team unavailable"
+          title={translate("Team unavailable")}
           description={String(detail.error || "The Team could not be loaded.")}
         />
       </Page>
@@ -120,20 +122,20 @@ export default function TeamDetailPage() {
         className="inline-flex items-center self-start text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="mr-2 h-4 w-4" />
-        Teams
+        {translate("Teams")}
       </Link>
       <PageHeader
         title={
           <span className="flex flex-wrap items-center gap-3">
             {team.name}
-            <Badge>{team.status}</Badge>
+            <Badge>{translate(team.status || '')}</Badge>
             <Badge tone={teamTone(overview.readiness)}>
               {overview.readiness}
             </Badge>
           </span>
         }
         description={
-          team.description || "A team of Agents coordinated by a Lead."
+          team.description || translate("A team of Agents coordinated by a Lead.")
         }
         actions={
           <Button
@@ -143,23 +145,23 @@ export default function TeamDetailPage() {
             disabled={detail.isFetching || activity.isFetching}
           >
             <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
+            {translate("Refresh")}
           </Button>
         }
       />
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
         <span>
-          Lead{" "}
+          {translate("Lead")}{" "}
           <span className="ml-1 text-foreground">
             <AgentIdentity agentId={team.leaderAgentId} showId={false} />
           </span>
         </span>
-        <span>{team.members?.length || 0} workers</span>
-        <span>Session API</span>
+        <span>{team.members?.length || 0} {translate("workers")}</span>
+        <span>{translate("Session API")}</span>
         <span>{overview.reason}</span>
       </div>
       <nav
-        aria-label="Team sections"
+        aria-label={translate("Team sections")}
         className="flex gap-1 overflow-x-auto border-b border-border"
       >
         {tabs.map(([key, label]) => (
@@ -169,13 +171,13 @@ export default function TeamDetailPage() {
             className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm ${tab === key ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
             onClick={() => selectTab(key)}
           >
-            {label}
+            {translate(label || '')}
           </button>
         ))}
       </nav>
       {detail.isError && (
         <p role="alert" className="text-sm text-destructive">
-          Team information could not refresh: {String(detail.error)}
+          {translate("Team information could not refresh:")} {String(detail.error)}
         </p>
       )}
       {(tab === "overview" || tab === "activity") && (
@@ -209,8 +211,8 @@ export default function TeamDetailPage() {
                 </span>
                 <ArrowRight className="h-4 w-4 text-muted-foreground" />
               </div>
-              <div className="mt-1 text-sm font-medium">{label}</div>
-              <p className="mt-1 text-xs text-muted-foreground">{help}</p>
+              <div className="mt-1 text-sm font-medium">{translate(label || '')}</div>
+              <p className="mt-1 text-xs text-muted-foreground">{translate(help || '')}</p>
             </button>
           ))}
         </div>
@@ -226,7 +228,7 @@ export default function TeamDetailPage() {
               compact
             />
             <Button variant="outline" onClick={() => selectTab("activity")}>
-              View all activity
+              {translate("View all activity")}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
@@ -234,19 +236,17 @@ export default function TeamDetailPage() {
             <TeamStructure team={team} overview={overview} compact />
             <Card>
               <CardContent className="pt-5">
-                <p className="text-sm font-medium">How this Team works</p>
+                <p className="text-sm font-medium">{translate("How this Team works")}</p>
                 <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm text-muted-foreground">
                   {team.instructions ||
-                    "The Lead receives requests, delegates work when needed and brings the results together."}
+                    translate("The Lead receives requests, delegates work when needed and brings the results together.")}
                 </p>
                 <Button
                   className="mt-3"
                   size="sm"
                   variant="outline"
                   onClick={() => selectTab("orchestration")}
-                >
-                  View orchestration
-                </Button>
+                >{translate("View orchestration")}</Button>
               </CardContent>
             </Card>
           </div>

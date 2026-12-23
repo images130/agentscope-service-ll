@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useState, useId, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Plus, Trash2, Clock3, Webhook } from "lucide-react";
@@ -57,6 +58,7 @@ function TriggerEditor({
   onChange: (next: AutomationTrigger) => void;
   onRemove: () => void;
 }) {
+  const { t: translate } = useTranslation();
   const timezoneList = useId();
   const preview = useQuery({
     queryKey: ["automation-preview", trigger.schedule, trigger.timezone],
@@ -79,7 +81,7 @@ function TriggerEditor({
           <Webhook className="h-4 w-4" />
         )}
         <span className="flex-1 text-sm font-medium">
-          {trigger.type === "cron" ? "Schedule" : "Webhook"}
+          {trigger.type === "cron" ? translate("Schedule") : translate("Webhook")}
         </span>
         <label className="flex items-center gap-1 text-xs">
           <input
@@ -89,13 +91,13 @@ function TriggerEditor({
               onChange({ ...trigger, enabled: e.target.checked })
             }
           />{" "}
-          Enabled
+          {translate("Enabled")}
         </label>
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          aria-label="Remove trigger"
+          aria-label={translate("Remove trigger")}
           onClick={onRemove}
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -104,9 +106,9 @@ function TriggerEditor({
       {trigger.type === "cron" ? (
         <>
           <label className="block space-y-1 text-xs">
-            Frequency
+            {translate("Frequency")}
             <select
-              aria-label="Schedule preset"
+              aria-label={translate("Schedule preset")}
               className={selectClass}
               value={
                 [
@@ -123,17 +125,17 @@ function TriggerEditor({
                   onChange({ ...trigger, schedule: e.target.value });
               }}
             >
-              <option value="0 9 * * 1-5">Weekdays at 09:00</option>
-              <option value="0 9 * * *">Every day at 09:00</option>
-              <option value="0 * * * *">Every hour</option>
-              <option value="*/30 * * * *">Every 30 minutes</option>
-              <option value="custom">Custom schedule</option>
+              <option value="0 9 * * 1-5">{translate("Weekdays at 09:00")}</option>
+              <option value="0 9 * * *">{translate("Every day at 09:00")}</option>
+              <option value="0 * * * *">{translate("Every hour")}</option>
+              <option value="*/30 * * * *">{translate("Every 30 minutes")}</option>
+              <option value="custom">{translate("Custom schedule")}</option>
             </select>
           </label>
           <label className="block space-y-1 text-xs">
-            Cron expression
+            {translate("Cron expression")}
             <Input
-              aria-label="Cron expression"
+              aria-label={translate("Cron expression")}
               value={trigger.schedule || ""}
               onChange={(e) =>
                 onChange({ ...trigger, schedule: e.target.value })
@@ -143,9 +145,9 @@ function TriggerEditor({
             />
           </label>
           <label className="block space-y-1 text-xs">
-            Time zone
+            {translate("Time zone")}
             <Input
-              aria-label="Time zone"
+              aria-label={translate("Time zone")}
               list={timezoneList}
               value={trigger.timezone || ""}
               onChange={(e) =>
@@ -165,14 +167,14 @@ function TriggerEditor({
             aria-live="polite"
           >
             {preview.isFetching ? (
-              "Checking next runs…"
+              translate("Checking next runs…")
             ) : preview.error ? (
               <span className="text-red-600">
                 {automationError(preview.error)}
               </span>
             ) : (
               <>
-                <p className="mb-1 font-medium">Next runs</p>
+                <p className="mb-1 font-medium">{translate("Next runs")}</p>
                 {preview.data?.nextRuns.slice(0, 3).map((date) => (
                   <div key={date}>
                     {new Date(date).toLocaleString(undefined, {
@@ -188,9 +190,9 @@ function TriggerEditor({
       ) : (
         <>
           <label className="block space-y-1 text-xs">
-            Events to accept
+            {translate("Events to accept")}
             <Input
-              aria-label="Webhook event filters"
+              aria-label={translate("Webhook event filters")}
               value={trigger.events?.join(", ") || ""}
               onChange={(e) =>
                 onChange({
@@ -201,13 +203,10 @@ function TriggerEditor({
                     .filter(Boolean),
                 })
               }
-              placeholder="build.completed, pull_request"
+              placeholder={translate("build.completed, pull_request")}
             />
           </label>
-          <p className="text-xs leading-5 text-slate-500">
-            Leave empty to accept all events. A protected webhook endpoint and
-            credential will be available after saving.
-          </p>
+          <p className="text-xs leading-5 text-slate-500">{translate("Leave empty to accept all events. A protected webhook endpoint and credential will be available after saving.")}</p>
         </>
       )}
     </div>
@@ -222,6 +221,7 @@ export function AutomationEditor({
   onClose: () => void;
   onSaved: (saved: AutomationSaved) => void;
 }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const [name, setName] = useState(rule?.name || "");
   const [description, setDescription] = useState(rule?.description || "");
@@ -298,11 +298,9 @@ export function AutomationEditor({
       <DialogContent size="xl">
         <DialogHeader>
           <DialogTitle>
-            {rule ? "Edit automation" : "New automation"}
+            {rule ? translate("Edit automation") : translate("New automation")}
           </DialogTitle>
-          <DialogDescription>
-            Give an Agent or Team a repeatable task.
-          </DialogDescription>
+          <DialogDescription>{translate("Give an Agent or Team a repeatable task.")}</DialogDescription>
         </DialogHeader>
         <DialogBody className="p-0 lg:overflow-hidden">
           <form
@@ -312,11 +310,11 @@ export function AutomationEditor({
           >
             <div className="space-y-5 p-6 lg:overflow-y-auto lg:border-r lg:border-slate-200">
               <label className="block space-y-2 text-sm font-medium">
-                Name
+                {translate("Name")}
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Daily engineering digest"
+                  placeholder={translate("Daily engineering digest")}
                   required
                   autoFocus
                   maxLength={200}
@@ -324,11 +322,8 @@ export function AutomationEditor({
                 />
               </label>
               <label className="block space-y-2 text-sm font-medium">
-                Runbook
-                <span className="block text-xs font-normal text-slate-500">
-                  Read by the Agent on every run. Include the goal, constraints,
-                  steps and expected output.
-                </span>
+                {translate("Runbook")}
+                <span className="block text-xs font-normal text-slate-500">{translate("Read by the Agent on every run. Include the goal, constraints, steps and expected output.")}</span>
                 <Textarea
                   value={execution.runbook}
                   onChange={(e) =>
@@ -337,34 +332,34 @@ export function AutomationEditor({
                   required
                   className="min-h-[330px] text-sm leading-7 lg:min-h-[450px]"
                   placeholder={
-                    "1. Review the latest project activity.\n2. Summarize changes, blockers and decisions.\n3. Include source links and clear next steps."
+                    translate("1. Review the latest project activity. 2. Summarize changes, blockers and decisions. 3. Include source links and clear next steps.")
                   }
                 />
               </label>
               <label className="block space-y-2 text-sm font-medium">
-                Description{" "}
-                <span className="font-normal text-slate-400">(optional)</span>
+                {translate("Description")}{" "}
+                <span className="font-normal text-slate-400">{translate("(optional)")}</span>
                 <Input
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="A short description for the automation list"
+                  placeholder={translate("A short description for the automation list")}
                 />
               </label>
               <label className="block space-y-2 text-sm font-medium">
-                Context links{" "}
-                <span className="font-normal text-slate-400">(optional)</span>
+                {translate("Context links")}{" "}
+                <span className="font-normal text-slate-400">{translate("(optional)")}</span>
                 <Textarea
                   value={contextLinks}
                   onChange={(e) => setContextLinks(e.target.value)}
-                  placeholder="One project or document link per line"
+                  placeholder={translate("One project or document link per line")}
                 />
               </label>
             </div>
             <div className="space-y-6 p-6 lg:overflow-y-auto">
               <fieldset className="space-y-2">
-                <legend className="mb-2 text-sm font-medium">Assignee</legend>
+                <legend className="mb-2 text-sm font-medium">{translate("Assignee")}</legend>
                 <select
-                  aria-label="Assignee type"
+                  aria-label={translate("Assignee type")}
                   className={selectClass}
                   value={execution.assigneeType}
                   onChange={(e) =>
@@ -375,8 +370,8 @@ export function AutomationEditor({
                     })
                   }
                 >
-                  <option value="agent">Agent</option>
-                  <option value="team">Team</option>
+                  <option value="agent">{translate("Agent")}</option>
+                  <option value="team">{translate("Team")}</option>
                 </select>
                 {execution.assigneeType === "agent" ? (
                   <AgentPicker
@@ -389,7 +384,7 @@ export function AutomationEditor({
                 ) : (
                   <select
                     required
-                    aria-label="Team"
+                    aria-label={translate("Team")}
                     className={selectClass}
                     value={execution.assigneeRef}
                     onChange={(e) =>
@@ -399,7 +394,7 @@ export function AutomationEditor({
                       })
                     }
                   >
-                    <option value="">Select Team…</option>
+                    <option value="">{translate("Select Team…")}</option>
                     {teams.data?.items
                       .filter(
                         (team) =>
@@ -413,15 +408,10 @@ export function AutomationEditor({
                       ))}
                   </select>
                 )}
-                <p className="text-xs leading-5 text-slate-500">
-                  Runs use the assignee’s configured workspace, tools and
-                  execution environment.
-                </p>
+                <p className="text-xs leading-5 text-slate-500">{translate("Runs use the assignee’s configured workspace, tools and execution environment.")}</p>
               </fieldset>
               <fieldset className="space-y-2">
-                <legend className="mb-2 text-sm font-medium">
-                  Output mode
-                </legend>
+                <legend className="mb-2 text-sm font-medium">{translate("Output mode")}</legend>
                 {(
                   [
                     {
@@ -461,9 +451,9 @@ export function AutomationEditor({
               </fieldset>
               {execution.outputMode === "create_issue" && (
                 <label className="block space-y-2 text-sm font-medium">
-                  Completion
+                  {translate("Completion")}
                   <select
-                    aria-label="Completion policy"
+                    aria-label={translate("Completion policy")}
                     className={selectClass}
                     value={execution.completionPolicy}
                     onChange={(e) =>
@@ -475,10 +465,8 @@ export function AutomationEditor({
                       })
                     }
                   >
-                    <option value="review">Require human review</option>
-                    <option value="automatic">
-                      Complete when the work finishes
-                    </option>
+                    <option value="review">{translate("Require human review")}</option>
+                    <option value="automatic">{translate("Complete when the work finishes")}</option>
                   </select>
                 </label>
               )}
@@ -500,15 +488,13 @@ export function AutomationEditor({
                       })
                     }
                   />{" "}
-                  Subscribe me to each issue
+                  {translate("Subscribe me to each issue")}
                 </label>
               )}
               <div className="space-y-3">
-                <h3 className="text-sm font-medium">Triggers</h3>
+                <h3 className="text-sm font-medium">{translate("Triggers")}</h3>
                 {triggers.length === 0 && (
-                  <p className="text-sm text-slate-500">
-                    Manual runs only. Add a trigger to run automatically.
-                  </p>
+                  <p className="text-sm text-slate-500">{translate("Manual runs only. Add a trigger to run automatically.")}</p>
                 )}
                 {triggers.map((trigger) => (
                   <TriggerEditor
@@ -536,7 +522,7 @@ export function AutomationEditor({
                       setTriggers((items) => [...items, defaultTrigger()])
                     }
                   >
-                    <Plus className="h-3.5 w-3.5" /> Schedule
+                    <Plus className="h-3.5 w-3.5" /> {translate("Schedule")}
                   </Button>
                   <Button
                     type="button"
@@ -550,16 +536,14 @@ export function AutomationEditor({
                       ])
                     }
                   >
-                    <Plus className="h-3.5 w-3.5" /> Webhook
+                    <Plus className="h-3.5 w-3.5" /> {translate("Webhook")}
                   </Button>
                 </div>
               </div>
               <details className="space-y-3 text-sm">
-                <summary className="cursor-pointer font-medium">
-                  Advanced settings
-                </summary>
+                <summary className="cursor-pointer font-medium">{translate("Advanced settings")}</summary>
                 <label className="block space-y-1">
-                  Overlapping runs
+                  {translate("Overlapping runs")}
                   <select
                     className={selectClass}
                     value={execution.concurrencyPolicy}
@@ -570,14 +554,12 @@ export function AutomationEditor({
                       })
                     }
                   >
-                    <option value="skip">
-                      Skip while a previous execution is active
-                    </option>
-                    <option value="queue">Queue and execute in order</option>
+                    <option value="skip">{translate("Skip while a previous execution is active")}</option>
+                    <option value="queue">{translate("Queue and execute in order")}</option>
                   </select>
                 </label>
                 <label className="block space-y-1">
-                  Maximum queue time (minutes)
+                  {translate("Maximum queue time (minutes)")}
                   <Input
                     type="number"
                     min={1}
@@ -592,7 +574,7 @@ export function AutomationEditor({
                   />
                 </label>
                 <label className="block space-y-1">
-                  Maximum execution time (minutes)
+                  {translate("Maximum execution time (minutes)")}
                   <Input
                     type="number"
                     min={1}
@@ -613,7 +595,7 @@ export function AutomationEditor({
                   checked={enabled}
                   onChange={(e) => setEnabled(e.target.checked)}
                 />{" "}
-                Enable after saving
+                {translate("Enable after saving")}
               </label>
             </div>
           </form>
@@ -623,9 +605,7 @@ export function AutomationEditor({
             {save.error ? automationError(save.error) : ""}
           </span>
           <div className="flex gap-2">
-            <Button variant="ghost" disabled={save.isPending} onClick={onClose}>
-              Cancel
-            </Button>
+            <Button variant="ghost" disabled={save.isPending} onClick={onClose}>{translate("Cancel")}</Button>
             <Button
               type="submit"
               form="automation-editor"
@@ -637,10 +617,10 @@ export function AutomationEditor({
               }
             >
               {save.isPending
-                ? "Saving…"
+                ? translate("Saving…")
                 : rule
-                  ? "Save changes"
-                  : "Create automation"}
+                  ? translate("Save changes")
+                  : translate("Create automation")}
             </Button>
           </div>
         </div>

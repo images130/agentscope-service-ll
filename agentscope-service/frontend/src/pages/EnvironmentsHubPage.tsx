@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { namespaceCan } from '../lib/namespaceScope';
 import { useControlPlaneScope } from '../app/ScopeContext';
 import React, { useEffect, useState } from 'react';
@@ -74,6 +75,7 @@ const S: Record<string, React.CSSProperties> = {
 };
 
 export default function EnvironmentsHubPage() {
+  const { t: translate } = useTranslation();
   const canManage = namespaceCan(useControlPlaneScope().roles, 'configure');
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [items, setItems] = useState<Environment[]>([]);
@@ -184,33 +186,31 @@ export default function EnvironmentsHubPage() {
 
   return (
     <div className="console-page-legacy" style={S.root}>
-      {createdKey && <div role="dialog" aria-label="Environment API key" style={S.modal}>
+      {createdKey && <div role="dialog" aria-label={translate("Environment API key")} style={S.modal}>
         <div style={S.modalBody}>
-          <h3>Environment API key</h3>
-          <p>Copy this key into your Environment Worker configuration. It is shown only once.</p>
-          <input aria-label="API key" readOnly value={createdKey} style={S.input} onFocus={e => e.target.select()} />
-          <button style={S.rowBtn} onClick={() => setCreatedKey(null)}>Done</button>
+          <h3>{translate("Environment API key")}</h3>
+          <p>{translate("Copy this key into your Environment Worker configuration. It is shown only once.")}</p>
+          <input aria-label={translate("API key")} readOnly value={createdKey} style={S.input} onFocus={e => e.target.select()} />
+          <button style={S.rowBtn} onClick={() => setCreatedKey(null)}>{translate("Done")}</button>
         </div>
       </div>}
       <div style={S.header}>
-        <h1 style={S.title}>Environments</h1>
-        <button type="button" style={S.primaryBtn} hidden={!canManage} onClick={() => setCreating(true)}>＋ New environment</button>
+        <h1 style={S.title}>{translate("Environments")}</h1>
+        <button type="button" style={S.primaryBtn} hidden={!canManage} onClick={() => setCreating(true)}>{translate("＋ New environment")}</button>
       </div>
-      <p style={S.blurb}>
-        Environments determine where Managed Agents read files and run commands. New sessions use the Agent’s default automatically. Configure local execution, remote filesystems, sandbox templates or self_hosted Environment Workers here, then select the environment in the Agent’s Runtime tab or when creating a session.
-      </p>
+      <p style={S.blurb}>{translate("Environments determine where Managed Agents read files and run commands. New sessions use the Agent’s default automatically. Configure local execution, remote filesystems, sandbox templates or self_hosted Environment Workers here, then select the environment in the Agent’s Runtime tab or when creating a session.")}</p>
       {canManage && hands && (
         <div style={{ ...S.card, marginBottom: 18 }}>
-          <div style={{ fontWeight: 600 }}>Hands / worker status</div>
+          <div style={{ fontWeight: 600 }}>{translate("Hands / worker status")}</div>
           <div style={{ fontSize: '0.85rem', color: '#64748b' }}>
-            brain <code>{hands.brainInstanceId}</code>
-            {' · '}pending work {hands.pendingWorkItems}
-            {' · '}local sandboxes {hands.localSandboxRegistrySize}
+            {translate("brain")} <code>{hands.brainInstanceId}</code>
+            {' · '}{translate("pending work")} {hands.pendingWorkItems}
+            {' · '}{translate("local sandboxes")} {hands.localSandboxRegistrySize}
           </div>
           <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
-            workers:{' '}
+            {translate("workers:")}{' '}
             {Object.keys(hands.workerHeartbeats).length === 0
-              ? 'none'
+              ? translate("none")
               : Object.entries(hands.workerHeartbeats)
                   .map(([id, ts]) => `${id}@${new Date(ts).toLocaleTimeString()}`)
                   .join(', ')}
@@ -218,7 +218,7 @@ export default function EnvironmentsHubPage() {
         </div>
       )}
       {err && <div style={S.err}>{err}</div>}
-      {loading && <div style={{ color: '#64748b' }}>Loading…</div>}
+      {loading && <div style={{ color: '#64748b' }}>{translate("Loading…")}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 18 }}>
         {items.map(env => (
           <div key={env.id} style={S.card}>
@@ -226,57 +226,47 @@ export default function EnvironmentsHubPage() {
               <span style={{ fontSize: '1.25rem' }}>🌐</span>
               <span style={{ fontWeight: 600, fontSize: '1.05rem', flex: 1 }}>{env.name}</span>
               <span style={{ ...S.badge, ...(env.archivedAt ? S.archived : {}) }}>
-                {env.archivedAt ? 'archived' : env.type}
+                {env.archivedAt ? translate("archived") : env.type}
               </span>
             </div>
             <div style={{ fontSize: '0.78rem', color: '#94a3b8', fontFamily: 'monospace' }}>{env.id}</div>
             <div hidden={!canManage} style={canManage ? { display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' } : { display: 'none' }}>
               {!env.archivedAt && (
-                <button type="button" style={S.rowBtn} disabled={busyId === env.id} onClick={() => openEdit(env)}>
-                  Edit
-                </button>
+                <button type="button" style={S.rowBtn} disabled={busyId === env.id} onClick={() => openEdit(env)}>{translate("Edit")}</button>
               )}
               {!env.archivedAt && (
-                <button type="button" style={S.rowBtn} disabled={busyId === env.id} onClick={() => handleArchive(env.id)}>
-                  Archive
-                </button>
+                <button type="button" style={S.rowBtn} disabled={busyId === env.id} onClick={() => handleArchive(env.id)}>{translate("Archive")}</button>
               )}
-              <button type="button" style={{ ...S.rowBtn, ...S.danger }} disabled={busyId === env.id} onClick={() => handleDelete(env.id)}>
-                Delete
-              </button>
+              <button type="button" style={{ ...S.rowBtn, ...S.danger }} disabled={busyId === env.id} onClick={() => handleDelete(env.id)}>{translate("Delete")}</button>
             </div>
           </div>
         ))}
         {!loading && items.length === 0 && (
-          <div style={{ color: '#94a3b8', fontStyle: 'italic' }}>No custom environments yet. A default environment is created automatically when a Managed session needs one.</div>
+          <div style={{ color: '#94a3b8', fontStyle: 'italic' }}>{translate("No custom environments yet. A default environment is created automatically when a Managed session needs one.")}</div>
         )}
       </div>
 
       {creating && (
         <div style={S.modal} onClick={() => setCreating(false)}>
           <div style={S.modalBody} onClick={e => e.stopPropagation()}>
-            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>New environment</h2>
+            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>{translate("New environment")}</h2>
             <form onSubmit={handleCreate}>
-              <label style={S.formField} htmlFor="environment-name">Name</label>
+              <label style={S.formField} htmlFor="environment-name">{translate("Name")}</label>
               <input id="environment-name" style={{ ...S.input, marginBottom: 14 }} value={name} onChange={e => setName(e.target.value)} placeholder="default-local" autoFocus />
-              <label style={S.formField} htmlFor="environment-type">Type</label>
+              <label style={S.formField} htmlFor="environment-type">{translate("Type")}</label>
               <select id="environment-type" style={{ ...S.input, marginBottom: 20 }} value={type} onChange={e => setType(e.target.value)}>
-                <option value="local">local</option>
-                <option value="sandbox">sandbox</option>
-                <option value="remote">remote</option>
-                <option value="self_hosted">self_hosted</option>
+                <option value="local">{translate("local")}</option>
+                <option value="sandbox">{translate("sandbox")}</option>
+                <option value="remote">{translate("remote")}</option>
+                <option value="self_hosted">{translate("self_hosted")}</option>
               </select>
               {type === 'self_hosted' && (
-                <p style={{ margin: '-14px 0 20px', color: '#64748b', fontSize: '0.82rem', lineHeight: 1.5 }}>
-                  Sessions on this environment attach a hands sandbox from an Environment Worker
-                  at the start of each turn. Start an external Environment Worker with this
-                  environment ID and API key before running sessions.
-                </p>
+                <p style={{ margin: '-14px 0 20px', color: '#64748b', fontSize: '0.82rem', lineHeight: 1.5 }}>{translate("Sessions on this environment attach a hands sandbox from an Environment Worker at the start of each turn. Start an external Environment Worker with this environment ID and API key before running sessions.")}</p>
               )}
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button type="button" style={S.rowBtn} onClick={() => setCreating(false)}>Cancel</button>
+                <button type="button" style={S.rowBtn} onClick={() => setCreating(false)}>{translate("Cancel")}</button>
                 <button type="submit" style={S.primaryBtn} disabled={busyId === 'create'}>
-                  {busyId === 'create' ? 'Creating…' : 'Create'}
+                  {busyId === 'create' ? translate("Creating…") : translate("Create")}
                 </button>
               </div>
             </form>
@@ -287,27 +277,27 @@ export default function EnvironmentsHubPage() {
       {editing && (
         <div style={S.modal} onClick={() => setEditing(null)}>
           <div style={S.modalBody} onClick={e => e.stopPropagation()}>
-            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>Edit environment</h2>
+            <h2 style={{ margin: '0 0 18px', fontSize: '1.2rem' }}>{translate("Edit environment")}</h2>
             <form onSubmit={handleUpdate}>
-              <label style={S.formField}>Name</label>
+              <label style={S.formField}>{translate("Name")}</label>
               <input
                 style={{ ...S.input, marginBottom: 14 }}
                 value={editName}
                 onChange={e => setEditName(e.target.value)}
                 autoFocus
               />
-              <label style={S.formField}>Type (read-only)</label>
+              <label style={S.formField}>{translate("Type (read-only)")}</label>
               <input style={{ ...S.input, marginBottom: 14, color: '#94a3b8' }} value={editing.type} disabled />
-              <label style={S.formField}>Config (JSON)</label>
+              <label style={S.formField}>{translate("Config (JSON)")}</label>
               <textarea
                 style={{ ...S.input, marginBottom: 20, minHeight: 140, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.82rem' }}
                 value={editConfigText}
                 onChange={e => setEditConfigText(e.target.value)}
               />
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button type="button" style={S.rowBtn} onClick={() => setEditing(null)}>Cancel</button>
+                <button type="button" style={S.rowBtn} onClick={() => setEditing(null)}>{translate("Cancel")}</button>
                 <button type="submit" style={S.primaryBtn} disabled={busyId === editing.id}>
-                  {busyId === editing.id ? 'Saving…' : 'Save'}
+                  {busyId === editing.id ? translate("Saving…") : translate("Save")}
                 </button>
               </div>
             </form>

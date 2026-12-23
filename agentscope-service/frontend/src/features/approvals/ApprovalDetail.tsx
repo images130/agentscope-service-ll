@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -27,6 +28,7 @@ import { WorkEmpty, WorkLoadingRows, WorkStatusBadge } from "@/features/work/Wor
 import { managedToolApprovalExpiry, managedToolApprovalRequest } from "./managedToolApproval";
 
 export default function ApprovalDetail({ approvalId, note, onNoteChange, onReady }: { approvalId: string; note: string; onNoteChange: (note: string) => void; onReady: () => void }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const qc = useQueryClient();
   const [now, setNow] = useState(Date.now());
@@ -55,40 +57,40 @@ export default function ApprovalDetail({ approvalId, note, onNoteChange, onReady
     onError: () => void approval.refetch(),
   });
   if (approval.isPending) return <WorkLoadingRows />;
-  if (approval.isError || !item) return <WorkEmpty title="Approval unavailable" description="The request could not be loaded. Your message has not been marked as read." action={<Button variant="outline" onClick={() => void approval.refetch()}>Retry</Button>} />;
+  if (approval.isError || !item) return <WorkEmpty title={translate("Approval unavailable")} description={translate("The request could not be loaded. Your message has not been marked as read.")} action={<Button variant="outline" onClick={() => void approval.refetch()}>{translate("Retry")}</Button>} />;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6 sm:p-8">
       <div className="flex items-start gap-3">
         <span className="rounded-xl bg-amber-50 p-3 text-amber-700"><ShieldCheck className="h-6 w-6" /></span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-amber-700">Approval</span><WorkStatusBadge status={item.status} /></div>
-          <h2 className="mt-2 break-words text-xl font-semibold text-slate-900">{request ? `Confirm tool: ${request.toolName}` : <EntityIdentityText identities={identities} type={item.targetType} entityRef={item.targetRef} />}</h2>
-          <p className="mt-1 text-xs text-slate-500">Requested {new Date(item.createdAt).toLocaleString()}</p>
+          <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-amber-700">{translate("Approval")}</span><WorkStatusBadge status={item.status} /></div>
+          <h2 className="mt-2 break-words text-xl font-semibold text-slate-900">{request ? translate("Confirm tool: {{value0}}", { value0: (request.toolName) }) : <EntityIdentityText identities={identities} type={item.targetType} entityRef={item.targetRef} />}</h2>
+          <p className="mt-1 text-xs text-slate-500">{translate("Requested")} {new Date(item.createdAt).toLocaleString()}</p>
         </div>
       </div>
-      <p className="whitespace-pre-wrap text-sm leading-7 text-slate-700">{item.reason || "Approval is required before this action can continue."}</p>
+      <p className="whitespace-pre-wrap text-sm leading-7 text-slate-700">{item.reason || translate("Approval is required before this action can continue.")}</p>
       <dl className="grid grid-cols-[7rem_1fr] gap-3 rounded-xl border border-slate-200 p-4 text-sm">
-        <dt className="text-slate-500">Requested by</dt><dd><EntityIdentityText identities={identities} type={item.requestedBy.type} entityRef={item.requestedBy.ref} /></dd>
-        <dt className="text-slate-500">Approver</dt><dd><EntityIdentityText identities={identities} type="human" entityRef={item.approverRef} /></dd>
-        <dt className="text-slate-500">Target</dt><dd className="break-all"><EntityIdentityText identities={identities} type={item.targetType} entityRef={item.targetRef} /></dd>
-        {expiresAt != null && <><dt className="text-slate-500">Expires</dt><dd className={expired ? "text-red-700" : "text-amber-700"}>{new Date(expiresAt).toLocaleString()}{expired && " · Expired"}</dd></>}
+        <dt className="text-slate-500">{translate("Requested by")}</dt><dd><EntityIdentityText identities={identities} type={item.requestedBy.type} entityRef={item.requestedBy.ref} /></dd>
+        <dt className="text-slate-500">{translate("Approver")}</dt><dd><EntityIdentityText identities={identities} type="human" entityRef={item.approverRef} /></dd>
+        <dt className="text-slate-500">{translate("Target")}</dt><dd className="break-all"><EntityIdentityText identities={identities} type={item.targetType} entityRef={item.targetRef} /></dd>
+        {expiresAt != null && <><dt className="text-slate-500">{translate("Expires")}</dt><dd className={expired ? "text-red-700" : "text-amber-700"}>{new Date(expiresAt).toLocaleString()}{expired && translate("· Expired")}</dd></>}
       </dl>
       <div className="flex flex-wrap gap-4 text-sm font-medium text-indigo-600">
-        {item.issueId && <Link to={scope.scopedPath(`/work/issues/${item.issueId}`)}>Related issue ↗</Link>}
-        {item.runId && <Link to={scope.scopedPath(`/work/executions/${item.runId}`)}>Execution ↗</Link>}
-        {request && <Link to={scope.scopedPath(`/work/executions/tasks/${request.agentTaskId}`)}>Agent task ↗</Link>}
-        {request?.sessionRef && <Link to={scope.scopedPath(`/work/sessions/${request.sessionRef}`)}>Session ↗</Link>}
+        {item.issueId && <Link to={scope.scopedPath(`/work/issues/${item.issueId}`)}>{translate("Related issue ↗")}</Link>}
+        {item.runId && <Link to={scope.scopedPath(`/work/executions/${item.runId}`)}>{translate("Execution ↗")}</Link>}
+        {request && <Link to={scope.scopedPath(`/work/executions/tasks/${request.agentTaskId}`)}>{translate("Agent task ↗")}</Link>}
+        {request?.sessionRef && <Link to={scope.scopedPath(`/work/sessions/${request.sessionRef}`)}>{translate("Session ↗")}</Link>}
       </div>
-      {request?.inputPreview != null && <div><h3 className="mb-2 text-sm font-semibold">Tool input (redacted)</h3><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-50 p-4 text-xs leading-6">{JSON.stringify(request.inputPreview, null, 2)}</pre></div>}
-      {item.request != null && <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer text-sm font-medium">Request details</summary><pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-all text-xs leading-6">{JSON.stringify(item.request, null, 2)}</pre></details>}
+      {request?.inputPreview != null && <div><h3 className="mb-2 text-sm font-semibold">{translate("Tool input (redacted)")}</h3><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-50 p-4 text-xs leading-6">{JSON.stringify(request.inputPreview, null, 2)}</pre></div>}
+      {item.request != null && <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer text-sm font-medium">{translate("Request details")}</summary><pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-all text-xs leading-6">{JSON.stringify(item.request, null, 2)}</pre></details>}
       {item.status === "pending" ? <div className="space-y-3 border-t border-slate-200 pt-5">
-        <label className="block text-sm font-medium" htmlFor="approval-note">Decision note</label>
-        <Textarea id="approval-note" value={note} onChange={event => onNoteChange(event.target.value)} placeholder="Add a decision note (optional)" disabled={decide.isPending || expired} />
-        {expired && <p className="text-sm text-amber-800">This request has expired and can no longer be approved. The execution status will update automatically.</p>}
-        <div className="flex gap-2"><Button disabled={decide.isPending || expired} onClick={() => decide.mutate("approved")}><Check className="h-4 w-4" />Approve</Button><Button variant="outline" disabled={decide.isPending || expired} onClick={() => decide.mutate("rejected")}><X className="h-4 w-4" />Reject</Button></div>
-      </div> : <div className="rounded-xl bg-slate-50 p-4"><p className="text-sm font-medium">This request is {item.status}.</p>{item.decision != null && <pre className="mt-2 whitespace-pre-wrap break-words text-xs leading-6 text-slate-600">{JSON.stringify(item.decision, null, 2)}</pre>}</div>}
-      {decide.isError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">The decision could not be saved. The request has been refreshed; review its current status and retry.</p>}
+        <label className="block text-sm font-medium" htmlFor="approval-note">{translate("Decision note")}</label>
+        <Textarea id="approval-note" value={note} onChange={event => onNoteChange(event.target.value)} placeholder={translate("Add a decision note (optional)")} disabled={decide.isPending || expired} />
+        {expired && <p className="text-sm text-amber-800">{translate("This request has expired and can no longer be approved. The execution status will update automatically.")}</p>}
+        <div className="flex gap-2"><Button disabled={decide.isPending || expired} onClick={() => decide.mutate("approved")}><Check className="h-4 w-4" />{translate("Approve")}</Button><Button variant="outline" disabled={decide.isPending || expired} onClick={() => decide.mutate("rejected")}><X className="h-4 w-4" />{translate("Reject")}</Button></div>
+      </div> : <div className="rounded-xl bg-slate-50 p-4"><p className="text-sm font-medium">{translate("This request is {{value0}}.", { value0: (item.status) })}</p>{item.decision != null && <pre className="mt-2 whitespace-pre-wrap break-words text-xs leading-6 text-slate-600">{JSON.stringify(item.decision, null, 2)}</pre>}</div>}
+      {decide.isError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{translate("The decision could not be saved. The request has been refreshed; review its current status and retry.")}</p>}
     </div>
   );
 }

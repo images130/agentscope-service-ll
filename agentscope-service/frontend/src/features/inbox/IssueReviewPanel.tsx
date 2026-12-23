@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, MessageSquare } from "lucide-react";
@@ -38,6 +39,7 @@ export default function IssueReviewPanel({ item, note, onNoteChange }: {
   note: string;
   onNoteChange: (note: string) => void;
 }) {
+  const { t: translate } = useTranslation();
   const qc = useQueryClient();
   const issueId = item.issueId!;
   const [editing, setEditing] = useState(false);
@@ -66,23 +68,23 @@ export default function IssueReviewPanel({ item, note, onNoteChange }: {
     onError: () => { void refresh(); },
   });
   const busy = decision.isPending;
-  return <section aria-label="Issue review" className="max-h-[60%] shrink-0 space-y-3 overflow-y-auto border-b border-indigo-100 bg-indigo-50/60 px-5 py-4">
+  return <section aria-label={translate("Issue review")} className="max-h-[60%] shrink-0 space-y-3 overflow-y-auto border-b border-indigo-100 bg-indigo-50/60 px-5 py-4">
     <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-      <div className="min-w-0 flex-1"><h2 className="text-sm font-semibold text-slate-900">Review result</h2>
-        <p className="mt-1 text-xs leading-5 text-slate-600">{actionable ? "Review the result and sub-issues below, then accept it or describe the changes needed. Resolving a comment does not accept the work." : issue.isPending ? "Loading current review status…" : current?.archivedAt ? "This issue is archived. Review is unavailable." : current?.status === "done" ? "This issue has already been accepted." : current?.status === "in_review" ? "This notification is no longer actionable. Open the latest review request." : current ? `This issue is ${current.status.replace(/_/g, " ")}; it is not awaiting acceptance.` : "Review status is unavailable."}</p>
+      <div className="min-w-0 flex-1"><h2 className="text-sm font-semibold text-slate-900">{translate("Review result")}</h2>
+        <p className="mt-1 text-xs leading-5 text-slate-600">{actionable ? translate("Review the result and sub-issues below, then accept it or describe the changes needed. Resolving a comment does not accept the work.") : issue.isPending ? translate("Loading current review status…") : current?.archivedAt ? translate("This issue is archived. Review is unavailable.") : current?.status === "done" ? translate("This issue has already been accepted.") : current?.status === "in_review" ? translate("This notification is no longer actionable. Open the latest review request.") : current ? translate("This issue is {{value0}}; it is not awaiting acceptance.", { value0: (current.status.replace(/_/g, " ")) }) : translate("Review status is unavailable.")}</p>
       </div>
       {actionable && <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={busy || editing} onClick={() => decision.mutate("accept")}><Check className="h-4 w-4" />Accept result</Button>
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => { decision.reset(); setEditing(true); }}><MessageSquare className="h-4 w-4" />Request changes</Button>
+        <Button size="sm" disabled={busy || editing} onClick={() => decision.mutate("accept")}><Check className="h-4 w-4" />{translate("Accept result")}</Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => { decision.reset(); setEditing(true); }}><MessageSquare className="h-4 w-4" />{translate("Request changes")}</Button>
       </div>}
     </div>
     {editing && actionable && <form className="space-y-2" onSubmit={event => { event.preventDefault(); decision.mutate("reject"); }}>
-      <label className="block text-xs font-medium text-slate-700" htmlFor={`review-note-${item.id}`}>Changes needed (required)</label>
-      <Textarea id={`review-note-${item.id}`} autoFocus required maxLength={10000} disabled={busy} className="min-h-24 max-h-40 bg-white" value={note} onChange={event => onNoteChange(event.target.value)} placeholder="Describe what is missing and what would make the result acceptable…" />
-      <p className="text-xs text-slate-500">Returns the issue to In progress and records this feedback. It does not automatically start another execution.</p>
-      <div className="flex gap-2"><Button size="sm" type="submit" disabled={busy || !note.trim()}>{busy ? "Submitting…" : "Send review"}</Button><Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(false)}>Cancel</Button></div>
+      <label className="block text-xs font-medium text-slate-700" htmlFor={`review-note-${item.id}`}>{translate("Changes needed (required)")}</label>
+      <Textarea id={`review-note-${item.id}`} autoFocus required maxLength={10000} disabled={busy} className="min-h-24 max-h-40 bg-white" value={note} onChange={event => onNoteChange(event.target.value)} placeholder={translate("Describe what is missing and what would make the result acceptable…")} />
+      <p className="text-xs text-slate-500">{translate("Returns the issue to In progress and records this feedback. It does not automatically start another execution.")}</p>
+      <div className="flex gap-2"><Button size="sm" type="submit" disabled={busy || !note.trim()}>{busy ? translate("Submitting…") : translate("Send review")}</Button><Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(false)}>{translate("Cancel")}</Button></div>
     </form>}
     {outcome && <p role="status" className="text-sm text-emerald-800">{outcome}</p>}
-    {(decision.isError || issue.isError) && <div role="alert" className="text-sm text-red-700"><p>{decision.isError ? reviewErrorMessage(decision.error) : "Unable to load the issue. Review actions are unavailable."}</p><p className="mt-1 text-xs">Check the current result and acceptance criteria before trying again.</p><Button size="sm" variant="ghost" disabled={busy} onClick={() => void refresh()}>Refresh review</Button></div>}
+    {(decision.isError || issue.isError) && <div role="alert" className="text-sm text-red-700"><p>{decision.isError ? reviewErrorMessage(decision.error) : translate("Unable to load the issue. Review actions are unavailable.")}</p><p className="mt-1 text-xs">{translate("Check the current result and acceptance criteria before trying again.")}</p><Button size="sm" variant="ghost" disabled={busy} onClick={() => void refresh()}>{translate("Refresh review")}</Button></div>}
   </section>;
 }

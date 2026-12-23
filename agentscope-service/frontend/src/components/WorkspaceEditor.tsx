@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import { readFile, writeFile } from '../api/workspace';
 
@@ -49,6 +50,7 @@ const S: Record<string, React.CSSProperties> = {
 const TEXT_EXT = /\.(md|txt|json|jsonl|ndjson|log|yaml|yml|toml|properties|conf|ini|csv|tsv|xml|html?|css|sql|sh|bash|zsh|java|py|ts|tsx|js|jsx|kt|go|rs|c|cpp|h|hpp)$/i;
 
 export default function WorkspaceEditor({ agentId, path, canEdit = false }: Props) {
+  const { t: translate } = useTranslation();
   const [content, setContent] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -77,28 +79,28 @@ export default function WorkspaceEditor({ agentId, path, canEdit = false }: Prop
   }, [agentId, path, viewable]);
 
   if (!path) {
-    return <div style={S.root}><div style={S.empty}>Select a file from the tree to view.</div></div>;
+    return <div style={S.root}><div style={S.empty}>{translate("Select a file from the tree to view.")}</div></div>;
   }
 
   return (
     <div style={S.root}>
       <div style={S.bar}>
         <span style={S.pathTxt}>{path}</span>
-        <span style={S.readonlyBadge}>{canEdit ? 'draft' : 'read-only'}</span>
+        <span style={S.readonlyBadge}>{canEdit ? translate("draft") : translate("read-only")}</span>
         {canEdit && viewable && <button disabled={loading || saving} onClick={async () => {
           setSaving(true); setErr(null); try { await writeFile(agentId, path, content); } catch (e) { setErr(String(e)); } finally { setSaving(false); }
-        }}>{saving ? 'Saving…' : 'Save draft'}</button>}
+        }}>{saving ? translate("Saving…") : translate("Save draft")}</button>}
         {err && <span style={{ ...S.status, ...S.err }}>{err}</span>}
       </div>
       {loading ? (
-        <div style={S.empty}>Loading…</div>
+        <div style={S.empty}>{translate("Loading…")}</div>
       ) : !viewable ? (
-        <div style={S.empty}>{err ?? 'Cannot view this file in the browser.'}</div>
+        <div style={S.empty}>{err ?? translate("Cannot view this file in the browser.")}</div>
       ) : (
         <textarea
           style={S.textarea}
           value={content}
-          aria-label="Definition file content"
+          aria-label={translate("Definition file content")}
           readOnly={!canEdit || saving}
           onChange={e => setContent(e.target.value)}
           spellCheck={false}

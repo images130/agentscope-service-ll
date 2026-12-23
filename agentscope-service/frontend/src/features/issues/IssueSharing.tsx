@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Issue } from '@/api/collaboration';
@@ -24,6 +25,7 @@ import { Input } from '@/components/ui/input';
 
 function currentAccount() { try { return String(JSON.parse(atob((getToken() || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || ''); } catch { return ''; } }
 export function IssueSharing({ issue }: { issue: Issue }) {
+  const { t: translate } = useTranslation();
   const qc = useQueryClient();
   const [policy, setPolicy] = useState<IssueAccess>(issue.access ?? { mode: 'private' });
   const [account, setAccount] = useState('');
@@ -31,19 +33,19 @@ export function IssueSharing({ issue }: { issue: Issue }) {
   useEffect(() => setPolicy(issue.access ?? { mode: 'private' }), [issue.access, issue.id]);
   const owned = issue.creator.type === 'human' && [currentAccount(), getUsername()].includes(issue.creator.ref || '');
   const save = useMutation({ mutationFn: () => updateIssueAccess(issue.id, issue.version, policy), onSuccess: () => qc.invalidateQueries() });
-  if (issue.parentIssueId) return <section className="border-t pt-4 text-xs text-muted-foreground">Sharing is inherited from the root Issue.</section>;
-  return <section className="space-y-3 border-t pt-4"><h2 className="text-sm font-semibold">Sharing</h2>
+  if (issue.parentIssueId) return <section className="border-t pt-4 text-xs text-muted-foreground">{translate("Sharing is inherited from the root Issue.")}</section>;
+  return <section className="space-y-3 border-t pt-4"><h2 className="text-sm font-semibold">{translate("Sharing")}</h2>
     {owned ? <>
-      <select aria-label="Issue sharing" className="h-9 w-full rounded-md border bg-white px-2 text-sm" value={policy.mode} onChange={e => setPolicy({ mode: e.target.value as IssueAccess['mode'], members: undefined })}><option value="private">Private</option><option value="shared">Selected members</option><option value="namespace">Namespace members</option></select>
+      <select aria-label={translate("Issue sharing")} className="h-9 w-full rounded-md border bg-white px-2 text-sm" value={policy.mode} onChange={e => setPolicy({ mode: e.target.value as IssueAccess['mode'], members: undefined })}><option value="private">{translate("Private")}</option><option value="shared">{translate("Selected members")}</option><option value="namespace">{translate("Namespace members")}</option></select>
       {policy.mode === 'shared' && <>
-        {Object.entries(policy.members ?? {}).map(([id, r]) => <div key={id} className="flex items-center gap-1 text-xs"><span className="min-w-0 flex-1 truncate" title={id}>{id}</span><span>{r}</span><Button variant="ghost" size="sm" onClick={() => { const members = { ...policy.members }; delete members[id]; setPolicy({ ...policy, members }); }}>Remove</Button></div>)}
-        <Input aria-label="Collaborator account ID" value={account} onChange={e => setAccount(e.target.value)} placeholder="Namespace member account ID" />
-        <div className="flex gap-2"><select aria-label="Collaborator permission" className="min-w-0 flex-1 rounded border px-2 text-xs" value={role} onChange={e => setRole(e.target.value as typeof role)}><option value="reader">Reader</option><option value="contributor">Contributor</option></select><Button variant="outline" size="sm" disabled={!account.trim()} onClick={() => { setPolicy({ ...policy, members: { ...policy.members, [account.trim()]: role } }); setAccount(''); }}>Add</Button></div>
+        {Object.entries(policy.members ?? {}).map(([id, r]) => <div key={id} className="flex items-center gap-1 text-xs"><span className="min-w-0 flex-1 truncate" title={id}>{id}</span><span>{r}</span><Button variant="ghost" size="sm" onClick={() => { const members = { ...policy.members }; delete members[id]; setPolicy({ ...policy, members }); }}>{translate("Remove")}</Button></div>)}
+        <Input aria-label={translate("Collaborator account ID")} value={account} onChange={e => setAccount(e.target.value)} placeholder={translate("Namespace member account ID")} />
+        <div className="flex gap-2"><select aria-label={translate("Collaborator permission")} className="min-w-0 flex-1 rounded border px-2 text-xs" value={role} onChange={e => setRole(e.target.value as typeof role)}><option value="reader">{translate("Reader")}</option><option value="contributor">{translate("Contributor")}</option></select><Button variant="outline" size="sm" disabled={!account.trim()} onClick={() => { setPolicy({ ...policy, members: { ...policy.members, [account.trim()]: role } }); setAccount(''); }}>{translate("Add")}</Button></div>
       </>}
-      <Button size="sm" disabled={save.isPending} onClick={() => save.mutate()}>Save sharing</Button>
+      <Button size="sm" disabled={save.isPending} onClick={() => save.mutate()}>{translate("Save sharing")}</Button>
       {save.error && <p role="alert" className="text-xs text-destructive">{save.error.message}</p>}
-      {save.isSuccess && <p className="text-xs text-emerald-700">Sharing saved.</p>}
-    </> : <p className="text-xs capitalize">{issue.access?.mode || 'private'}</p>}
-    <p className="text-xs text-muted-foreground">Applies to child Issues, comments, execution records and attachments. Agent developers do not automatically receive access.</p>
+      {save.isSuccess && <p className="text-xs text-emerald-700">{translate("Sharing saved.")}</p>}
+    </> : <p className="text-xs capitalize">{issue.access?.mode || translate("private")}</p>}
+    <p className="text-xs text-muted-foreground">{translate("Applies to child Issues, comments, execution records and attachments. Agent developers do not automatically receive access.")}</p>
   </section>;
 }

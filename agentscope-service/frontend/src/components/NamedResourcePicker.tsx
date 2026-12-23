@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -44,6 +45,7 @@ export function NamedResourcePicker({
   className,
   'aria-label': ariaLabel = resourceLabel,
 }: NamedResourcePickerProps) {
+  const { t: translate } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const listboxId = useId();
   const [open, setOpen] = useState(false);
@@ -114,7 +116,7 @@ export function NamedResourcePicker({
             setHighlighted(0);
           }}
           onKeyDown={onKeyDown}
-          placeholder={loading ? `Loading ${resourceLabel}s…` : emptyLabel}
+          placeholder={loading ? translate("Loading {{value0}}s…", { value0: (resourceLabel) }) : emptyLabel}
           disabled={loading}
           aria-label={ariaLabel}
           aria-expanded={open}
@@ -129,7 +131,7 @@ export function NamedResourcePicker({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => open ? setOpen(false) : openPicker()}
           disabled={loading}
-          aria-label={`Open ${ariaLabel} options`}
+          aria-label={translate("Open {{value0}} options", { value0: (ariaLabel) })}
         >
           <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
         </button>
@@ -140,9 +142,9 @@ export function NamedResourcePicker({
           role="listbox"
           className="absolute z-50 mt-1 max-h-64 w-full min-w-64 overflow-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg"
         >
-          {error && <div className="px-3 py-2 text-sm text-destructive">Failed to load {resourceLabel}s.</div>}
+          {error && <div className="px-3 py-2 text-sm text-destructive">{translate("Failed to load {{value0}}s.", { value0: (resourceLabel) })}</div>}
           {!loading && !error && visibleOptions.length === 0 && (
-            <div className="px-3 py-2 text-sm text-muted-foreground">No matching {resourceLabel}.</div>
+            <div className="px-3 py-2 text-sm text-muted-foreground">{translate("No matching {{value0}}.", { value0: (resourceLabel) })}</div>
           )}
           {visibleOptions.map((option, index) => (
             <button

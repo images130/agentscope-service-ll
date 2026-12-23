@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useId } from "react";
 import { Badge } from "@/components/ui/badge";
 import { graphLayout } from "./workflowModel";
@@ -29,6 +30,7 @@ export function WorkflowGraph({
   selected?: string;
   onSelect: (id: string) => void;
 }) {
+  const { t: translate } = useTranslation();
   const marker = useId().replace(/:/g, "");
   const points = graphLayout(
     nodes.map((n) => n.id),
@@ -40,7 +42,7 @@ export function WorkflowGraph({
   return (
     <div
       role="region"
-      aria-label="Workflow graph"
+      aria-label={translate("Workflow graph")}
       tabIndex={0}
       className="min-w-0 max-w-full max-h-[600px] overflow-auto rounded-xl border border-border bg-slate-50"
     >
@@ -118,9 +120,7 @@ export function WorkflowGraph({
         })}
       </div>
       {!nodes.length && (
-        <p className="p-4 text-sm text-muted-foreground">
-          Add a node to begin designing this workflow.
-        </p>
+        <p className="p-4 text-sm text-muted-foreground">{translate("Add a node to begin designing this workflow.")}</p>
       )}
     </div>
   );

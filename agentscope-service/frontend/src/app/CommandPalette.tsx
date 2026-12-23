@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react'
 import { getRoles } from '@/api/auth'
 
@@ -31,6 +32,7 @@ export function useCommandPaletteShortcut(open: () => void) {
 }
 
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t: translate } = useTranslation();
   if (!open) return null
   const roles = getRoles().map(role => role.toLowerCase())
   const admin = roles.includes('admin')
@@ -56,10 +58,10 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   return (
     <div className="fixed inset-0 z-50 bg-black/30 p-6" onClick={() => onOpenChange(false)}>
       <div className="mx-auto max-w-lg rounded-xl bg-white p-4 shadow-xl" onClick={(event) => event.stopPropagation()}>
-        <div className="mb-3 font-semibold">Go to</div>
+        <div className="mb-3 font-semibold">{translate("Go to")}</div>
         {links.map(([label, to]) => (
           <a key={to} href={to} className="block rounded-lg px-3 py-2 hover:bg-muted">
-            {label}
+            {translate(label || '')}
           </a>
         ))}
       </div>

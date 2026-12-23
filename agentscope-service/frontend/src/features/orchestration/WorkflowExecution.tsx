@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import {
   entityDisplayName,
   useEntityIdentities,
@@ -38,6 +39,7 @@ export function WorkflowExecution({
   graph: RunGraph;
   canEdit: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const qc = useQueryClient();
   const identities = useEntityIdentities(
@@ -63,7 +65,7 @@ export function WorkflowExecution({
       links.push({
         from: parent.runNodeId,
         to: task.runNodeId,
-        label: "Delegates",
+        label: translate("Delegates"),
       });
   }
 
@@ -95,22 +97,20 @@ export function WorkflowExecution({
             `/agent-center/workflows/${graph.definition.id}`,
           )}
         >
-          {graph.definition.name} · Published version {graph.revision?.revision}{" "}
+          {graph.definition.name} {translate("· Published version")} {graph.revision?.revision}{" "}
           ↗
         </Link>
       )}
       <section className="rounded-xl border border-border p-4">
-        <h2 className="font-semibold">Result & current state</h2>
+        <h2 className="font-semibold">{translate("Result & current state")}</h2>
         <p className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words text-sm">
           {outcome}
         </p>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Execution completion and Issue acceptance are tracked separately.
-        </p>
+        <p className="mt-2 text-xs text-muted-foreground">{translate("Execution completion and Issue acceptance are tracked separately.")}</p>
       </section>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="space-y-3">
-          <h2 className="font-semibold">Execution path</h2>
+          <h2 className="font-semibold">{translate("Execution path")}</h2>
           <WorkflowGraph
             nodes={graph.nodes.map((n) => ({
               id: n.id,
@@ -122,10 +122,7 @@ export function WorkflowExecution({
             selected={node?.id}
             onSelect={setSelected}
           />
-          <p className="text-xs text-muted-foreground">
-            This graph belongs to this execution. Skipped steps and branch
-            conditions remain visible. Dashed links show Team delegation.
-          </p>
+          <p className="text-xs text-muted-foreground">{translate("This graph belongs to this execution. Skipped steps and branch conditions remain visible. Dashed links show Team delegation.")}</p>
         </div>
         {node && (
           <section className="min-w-0 space-y-3 rounded-xl border border-border p-4">
@@ -138,8 +135,8 @@ export function WorkflowExecution({
             <p className="text-xs text-muted-foreground">
               {node.type} ·{" "}
               {node.startedAt
-                ? `Started ${new Date(node.startedAt).toLocaleString()}`
-                : "Not started"}
+                ? translate("Started {{value0}}", { value0: (new Date(node.startedAt).toLocaleString()) })
+                : translate("Not started")}
             </p>
             {node.failureMessage && (
               <p className="text-sm text-destructive">
@@ -147,11 +144,11 @@ export function WorkflowExecution({
               </p>
             )}
             {node.waitReason && (
-              <p className="text-sm">Waiting for {node.waitReason}</p>
+              <p className="text-sm">{translate("Waiting for")} {node.waitReason}</p>
             )}
             {node.type === "timer" && node.state === "waiting" && (
               <p className="text-sm">
-                Wake time:{" "}
+                {translate("Wake time:")}{" "}
                 {String(
                   (node.output as Record<string, unknown>)?.wakeAt || "Pending",
                 )}
@@ -161,22 +158,18 @@ export function WorkflowExecution({
               <Link
                 className="block text-sm text-primary"
                 to={scope.scopedPath("/work/approvals")}
-              >
-                Review pending approvals ↗
-              </Link>
+              >{translate("Review pending approvals ↗")}</Link>
             )}
             {node.type === "subrun" && !!childRun && (
               <Link
                 className="block text-sm text-primary"
                 to={scope.scopedPath(`/work/executions/${childRun?.id}`)}
-              >
-                Open child execution ↗
-              </Link>
+              >{translate("Open child execution ↗")}</Link>
             )}
             {["input", "output"].map((field) => (
               <details key={field} open={field === "output"}>
                 <summary className="cursor-pointer text-sm font-medium capitalize">
-                  {field}
+                  {translate(field || '')}
                 </summary>
                 <pre className="mt-2 max-h-52 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted p-3 text-xs">
                   {JSON.stringify(
@@ -188,9 +181,7 @@ export function WorkflowExecution({
               </details>
             ))}
             <details>
-              <summary className="cursor-pointer text-sm font-medium">
-                Incoming paths
-              </summary>
+              <summary className="cursor-pointer text-sm font-medium">{translate("Incoming paths")}</summary>
               {graph.edges
                 .filter((e) => e.toNodeId === node.id)
                 .map((e) => (
@@ -214,7 +205,7 @@ export function WorkflowExecution({
                       className="text-primary"
                       to={scope.scopedPath(`/work/executions/tasks/${task.id}`)}
                     >
-                      Task {task.id.slice(0, 8)} ↗
+                      {translate("Task")} {task.id.slice(0, 8)} ↗
                     </Link>
                     <Badge tone={teamTone(task.status)}>
                       {stateLabel(task.status)}
@@ -224,19 +215,17 @@ export function WorkflowExecution({
                     .filter((a) => a.agentTaskId === task.id)
                     .map((a) => (
                       <div className="mt-2 text-xs" key={a.id}>
-                        {a.backendKind} · Attempt {a.attempt} · {a.state}
+                        {a.backendKind} {translate("· Attempt")} {a.attempt} · {translate(a.state || '')}
                         {a.sessionRef && (
                           <Link
                             className="ml-2 text-primary"
                             to={scope.scopedPath(
                               `/work/sessions/${a.sessionRef}`,
                             )}
-                          >
-                            Session ↗
-                          </Link>
+                          >{translate("Session ↗")}</Link>
                         )}
                         {a.sessionId && !a.sessionRef && (
-                          <span className="ml-2 text-muted-foreground">Session diagnostics are not available yet. See this task’s execution details.</span>
+                          <span className="ml-2 text-muted-foreground">{translate("Session diagnostics are not available yet. See this task’s execution details.")}</span>
                         )}
                       </div>
                     ))}
@@ -253,9 +242,9 @@ export function WorkflowExecution({
                   }}
                 >
                   <label className="block text-sm">
-                    Send signal: {String(cfg.signalName)}
+                    {translate("Send signal:")} {String(cfg.signalName)}
                     <Textarea
-                      aria-label="Signal payload"
+                      aria-label={translate("Signal payload")}
                       className="mt-2 font-mono text-xs"
                       value={payload}
                       onChange={(e) => setPayload(e.target.value)}
@@ -267,11 +256,9 @@ export function WorkflowExecution({
                     </p>
                   )}
                   {send.isSuccess && (
-                    <p className="text-xs">Signal recorded.</p>
+                    <p className="text-xs">{translate("Signal recorded.")}</p>
                   )}
-                  <Button size="sm" disabled={send.isPending}>
-                    Send signal
-                  </Button>
+                  <Button size="sm" disabled={send.isPending}>{translate("Send signal")}</Button>
                 </form>
               )}
           </section>

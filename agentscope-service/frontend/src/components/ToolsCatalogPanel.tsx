@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import { getAgent } from '../api/agents';
 import {
@@ -114,17 +115,14 @@ const S: Record<string, React.CSSProperties> = {
 };
 
 export default function ToolsCatalogPanel({ agentId, onSaved, allowMcp = true }: Props) {
+  const { t: translate } = useTranslation();
   const [tab, setTab] = useState<Tab>('builtin');
   const activeTab = allowMcp ? tab : 'builtin';
   return (
     <div style={S.root}>
       <div style={S.tabs}>
-        <button style={tabStyle(tab === 'builtin')} onClick={() => setTab('builtin')}>
-          Built-in tools
-        </button>
-        {allowMcp && <button style={tabStyle(activeTab === 'mcp')} onClick={() => setTab('mcp')}>
-          MCP servers
-        </button>}
+        <button style={tabStyle(tab === 'builtin')} onClick={() => setTab('builtin')}>{translate("Built-in tools")}</button>
+        {allowMcp && <button style={tabStyle(activeTab === 'mcp')} onClick={() => setTab('mcp')}>{translate("MCP servers")}</button>}
       </div>
       {activeTab === 'builtin' ? (
         <BuiltinTab agentId={agentId} onSaved={onSaved} />
@@ -136,6 +134,7 @@ export default function ToolsCatalogPanel({ agentId, onSaved, allowMcp = true }:
 }
 
 function BuiltinTab({ agentId, onSaved }: { agentId: string; onSaved: () => void }) {
+  const { t: translate } = useTranslation();
   const [catalog, setCatalog] = useState<BuiltinToolInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -220,7 +219,7 @@ function BuiltinTab({ agentId, onSaved }: { agentId: string; onSaved: () => void
   return (
     <>
       <div style={S.body}>
-        {loading && <div style={{ color: '#64748b' }}>Loading…</div>}
+        {loading && <div style={{ color: '#64748b' }}>{translate("Loading…")}</div>}
         {err && <div style={S.err}>{err}</div>}
         {!loading && Array.from(groups.entries()).map(([group, items]) => (
           <div key={group}>
@@ -243,10 +242,10 @@ function BuiltinTab({ agentId, onSaved }: { agentId: string; onSaved: () => void
                   disabled={!enabled.has(b.id)}
                   onClick={e => e.stopPropagation()}
                   onChange={e => setPolicy(b.id, e.target.value as ToolPermissionType)}
-                  title="Auto runs without asking; Ask pauses for confirmation"
+                  title={translate("Auto runs without asking; Ask pauses for confirmation")}
                 >
-                  <option value="always_allow">Auto</option>
-                  <option value="always_ask">Ask</option>
+                  <option value="always_allow">{translate("Auto")}</option>
+                  <option value="always_ask">{translate("Ask")}</option>
                 </select>
               </label>
             ))}
@@ -255,14 +254,14 @@ function BuiltinTab({ agentId, onSaved }: { agentId: string; onSaved: () => void
       </div>
       <div style={S.footer}>
         <span style={S.status}>
-          {dirty ? `${enabled.size} of ${catalog.length} enabled — unsaved` : `${enabled.size} of ${catalog.length} enabled`}
+          {dirty ? translate("{{value0}} of {{value1}} enabled — unsaved", { value0: (enabled.size), value1: (catalog.length) }) : translate("{{value0}} of {{value1}} enabled", { value0: (enabled.size), value1: (catalog.length) })}
         </span>
         <button
           style={{ ...S.saveBtn, ...((!dirty || saving) ? S.saveBtnDisabled : {}) }}
           onClick={save}
           disabled={!dirty || saving}
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? translate("Saving…") : translate("Save")}
         </button>
       </div>
     </>
@@ -270,6 +269,7 @@ function BuiltinTab({ agentId, onSaved }: { agentId: string; onSaved: () => void
 }
 
 function McpTab({ agentId, onSaved }: { agentId: string; onSaved: () => void }) {
+  const { t: translate } = useTranslation();
   const [catalog, setCatalog] = useState<McpCatalogEntry[]>([]);
   const [installed, setInstalled] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -300,11 +300,11 @@ function McpTab({ agentId, onSaved }: { agentId: string; onSaved: () => void }) 
   return (
     <>
       <div style={S.body}>
-        {loading && <div style={{ color: '#64748b' }}>Loading…</div>}
+        {loading && <div style={{ color: '#64748b' }}>{translate("Loading…")}</div>}
         {err && <div style={S.err}>{err}</div>}
         {!loading && catalog.length === 0 && (
           <div style={{ color: '#94a3b8', padding: 24, textAlign: 'center' }}>
-            No MCP servers in the catalog. Add servers via Agent body <code>mcpServers</code>.
+            {translate("No MCP servers in the catalog. Add servers via Agent body")} <code>mcpServers</code>.
           </div>
         )}
         {catalog.map(entry => {
@@ -320,15 +320,13 @@ function McpTab({ agentId, onSaved }: { agentId: string; onSaved: () => void }) 
                     target="_blank"
                     rel="noreferrer"
                     style={{ fontSize: '0.78rem', color: '#4338ca', marginTop: 4, display: 'inline-block' }}
-                  >
-                    docs ↗
-                  </a>
+                  >{translate("docs ↗")}</a>
                 )}
               </div>
               {isInstalled ? (
-                <span style={S.installedTag}>installed</span>
+                <span style={S.installedTag}>{translate("installed")}</span>
               ) : (
-                <button style={S.addBtn} onClick={() => setAdding(entry)}>+ Add</button>
+                <button style={S.addBtn} onClick={() => setAdding(entry)}>{translate("+ Add")}</button>
               )}
             </div>
           );
@@ -354,6 +352,7 @@ interface AddFormProps {
 }
 
 function McpAddForm({ entry, existingNames, onCancel, onSubmit }: AddFormProps) {
+  const { t: translate } = useTranslation();
   const [name, setName] = useState(entry.id);
   const [envValues, setEnvValues] = useState<Record<string, string>>(() => {
     const out: Record<string, string> = {};
@@ -392,28 +391,26 @@ function McpAddForm({ entry, existingNames, onCancel, onSubmit }: AddFormProps) 
     <div style={S.formOverlay} onClick={onCancel}>
       <div style={S.formCard} onClick={e => e.stopPropagation()}>
         <div style={{ fontSize: '1.02rem', fontWeight: 600, color: '#0f172a' }}>
-          Add MCP server: {entry.name}
+          {translate("Add MCP server:")} {entry.name}
         </div>
         <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: 4 }}>
-          Transport: <b>{entry.transport}</b>
-          {entry.url && <> &middot; URL: <code>{entry.url}</code></>}
+          {translate("Transport:")} <b>{entry.transport}</b>
+          {entry.url && <> {translate("· URL:")} <code>{entry.url}</code></>}
         </div>
 
-        <label style={S.formLabel}>Server name (key in Agent mcpServers)</label>
+        <label style={S.formLabel}>{translate("Server name (key in Agent mcpServers)")}</label>
         <input
           style={S.formInput}
           value={name}
           onChange={e => setName(e.target.value)}
           disabled={busy}
-          placeholder="e.g. amap"
+          placeholder={translate("e.g. amap")}
         />
 
         {(entry.requiredEnv ?? []).length > 0 && (
           <>
-            <div style={{ ...S.formLabel, marginTop: 18 }}>Environment variables</div>
-            <div style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: 6 }}>
-              Leave blank to use the process environment (recommended for secrets).
-            </div>
+            <div style={{ ...S.formLabel, marginTop: 18 }}>{translate("Environment variables")}</div>
+            <div style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: 6 }}>{translate("Leave blank to use the process environment (recommended for secrets).")}</div>
             {(entry.requiredEnv ?? []).map(envKey => (
               <div key={envKey} style={{ marginBottom: 8 }}>
                 <label style={{ fontSize: '0.78rem', color: '#475569', fontFamily: 'ui-monospace, monospace' }}>
@@ -443,9 +440,7 @@ function McpAddForm({ entry, existingNames, onCancel, onSubmit }: AddFormProps) 
               color: '#475569', borderRadius: 7, cursor: busy ? 'not-allowed' : 'pointer',
               fontSize: '0.86rem', fontWeight: 500,
             }}
-          >
-            Cancel
-          </button>
+          >{translate("Cancel")}</button>
           <button
             onClick={submit}
             disabled={busy || !name.trim()}
@@ -457,7 +452,7 @@ function McpAddForm({ entry, existingNames, onCancel, onSubmit }: AddFormProps) 
               opacity: busy || !name.trim() ? 0.6 : 1,
             }}
           >
-            {busy ? 'Adding…' : 'Add server'}
+            {busy ? translate("Adding…") : translate("Add server")}
           </button>
         </div>
       </div>

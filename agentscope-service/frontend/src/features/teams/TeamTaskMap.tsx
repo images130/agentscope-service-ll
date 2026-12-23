@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useId, useState } from "react";
 import { AgentIdentity } from "@/components/AgentPicker";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,7 @@ export function TeamTaskMap({
   selected?: string;
   onSelect: (id: string) => void;
 }) {
+  const { t: translate } = useTranslation();
   const marker = useId().replace(/:/g, "");
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? steps : steps.slice(0, 24);
@@ -67,15 +69,15 @@ export function TeamTaskMap({
     <div className="min-w-0 rounded-xl border border-border bg-slate-50">
       <div className="flex items-center justify-between gap-3 border-b border-border p-3 text-xs text-muted-foreground">
         <span>
-          {steps.length} work steps · {linked.length} visible task links
+          {steps.length} {translate("work steps ·")} {linked.length} {translate("visible task links")}
         </span>
-        <span>Click a step to inspect</span>
+        <span>{translate("Click a step to inspect")}</span>
       </div>
       <div
         className="max-h-[560px] overflow-auto"
         tabIndex={0}
         role="region"
-        aria-label="Scrollable collaboration task graph"
+        aria-label={translate("Scrollable collaboration task graph")}
       >
         <div className="relative" style={{ width, height }}>
           <svg
@@ -129,8 +131,8 @@ export function TeamTaskMap({
                   <span className="truncate text-xs font-medium text-muted-foreground">
                     #{steps.indexOf(step) + 1} ·{" "}
                     {step.latest.leaderTask
-                      ? "Lead"
-                      : step.latest.teamRole || "Worker"}
+                      ? translate("Lead")
+                      : step.latest.teamRole || translate("Worker")}
                   </span>
                   <Badge tone={teamTone(step.latest.status)}>
                     {stateLabel(step.latest.status)}
@@ -143,15 +145,15 @@ export function TeamTaskMap({
                   {step.latest.taskTitle ||
                     step.latest.errorMessage ||
                     resultSummary(step.latest.result) ||
-                    "No result recorded yet."}
+                    translate("No result recorded yet.")}
                 </span>
                 <span className="mt-auto text-[11px] text-muted-foreground">
                   {step.tasks.length > 1
-                    ? `${step.tasks.length - 1} retries · `
+                    ? translate("{{value0}} retries ·", { value0: (step.tasks.length - 1) })
                     : ""}
                   {step.parentId && byId.has(step.parentId)
-                    ? `${step.relation} from #${steps.findIndex((p) => p.id === step.parentId) + 1}`
-                    : "No recorded parent task"}
+                    ? translate("{{value0}} from #{{value1}}", { value0: (step.relation), value1: (steps.findIndex((p) => p.id === step.parentId) + 1) })
+                    : translate("No recorded parent task")}
                 </span>
               </button>
             );
@@ -159,9 +161,7 @@ export function TeamTaskMap({
         </div>
       </div>
       {!linked.length && (
-        <p className="border-t border-border p-3 text-xs text-muted-foreground">
-          No explicit task links were recorded. Steps appear in creation order.
-        </p>
+        <p className="border-t border-border p-3 text-xs text-muted-foreground">{translate("No explicit task links were recorded. Steps appear in creation order.")}</p>
       )}
       {steps.length > 24 && (
         <div className="border-t border-border p-2">
@@ -171,8 +171,8 @@ export function TeamTaskMap({
             onClick={() => setExpanded(!expanded)}
           >
             {expanded
-              ? "Show first 24 steps"
-              : `Show all ${steps.length} steps`}
+              ? translate("Show first 24 steps")
+              : translate("Show all {{value0}} steps", { value0: (steps.length) })}
           </Button>
         </div>
       )}

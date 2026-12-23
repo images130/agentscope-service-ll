@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, CircleDotDashed, Plus, Search } from "lucide-react";
@@ -59,13 +60,14 @@ const issueViews: Array<{ value: IssueView; label: string }> = [
 ];
 
 function IssueOwnerOrTarget({ issue, identities }: { issue: Issue; identities: EntityIdentityMap }) {
+  const { t: translate } = useTranslation();
   if (issue.assigneeRef) {
     return <EntityIdentityText identities={identities} type={issue.assigneeType} entityRef={issue.assigneeRef} />;
   }
   if (issue.executionTargetRef) {
     return <EntityIdentityText identities={identities} type={issue.executionTargetType} entityRef={issue.executionTargetRef} secondary />;
   }
-  return <span className="text-slate-400">Unassigned</span>;
+  return <span className="text-slate-400">{translate("Unassigned")}</span>;
 }
 
 function priorityTone(priority: string): "default" | "warning" | "danger" {
@@ -75,6 +77,7 @@ function priorityTone(priority: string): "default" | "warning" | "danger" {
 }
 
 export default function IssuesPage() {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -184,11 +187,11 @@ export default function IssuesPage() {
   return (
     <WorkPage>
       <WorkPageHeader
-        title="Issues"
-        description="Plan work, keep discussion in context, and follow every execution through review."
+        title={translate("Issues")}
+        description={translate("Plan work, keep discussion in context, and follow every execution through review.")}
         actions={
           <Button onClick={() => setParam("new", "1")}>
-            <Plus className="h-4 w-4" /> New issue
+            <Plus className="h-4 w-4" /> {translate("New issue")}
           </Button>
         }
       />
@@ -207,7 +210,7 @@ export default function IssuesPage() {
                   : "text-slate-500 hover:text-slate-800",
               )}
             >
-              {item.label}
+              {translate(item.label || '')}
             </button>
           ))}
         </div>
@@ -218,37 +221,37 @@ export default function IssuesPage() {
               className="pl-9 shadow-none"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search issues"
+              placeholder={translate("Search issues")}
             />
           </label>
           <select
             className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-ring"
-            aria-label="Issue source"
+            aria-label={translate("Issue source")}
             value={source}
             onChange={(event) => setParam("source", event.target.value === "all" ? undefined : event.target.value)}
           >
-            <option value="all">All sources</option>
-            <option value="work">Work Hub</option>
-            <option value="endpoint_jobs">Session tasks</option>
+            <option value="all">{translate("All sources")}</option>
+            <option value="work">{translate("Work Hub")}</option>
+            <option value="endpoint_jobs">{translate("Session tasks")}</option>
           </select>
         </div>
       </div>
 
       <WorkPanel>
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3 text-xs text-slate-500">
-          <span>{issues.isLoading ? "Loading issues…" : `${items.length} issue${items.length === 1 ? "" : "s"}`}</span>
-          <span className="hidden sm:block">Updated automatically</span>
+          <span>{issues.isLoading ? translate("Loading issues…") : translate("{{value0}} issue{{value1}}", { value0: (items.length), value1: (items.length === 1 ? ("") : (translate("s"))) })}</span>
+          <span className="hidden sm:block">{translate("Updated automatically")}</span>
         </div>
         {issues.isLoading ? (
           <WorkLoadingRows rows={6} />
         ) : issues.isError ? (
-          <WorkEmpty title="Issues could not be loaded" description="Check the control plane connection and try again." />
+          <WorkEmpty title={translate("Issues could not be loaded")} description={translate("Check the control plane connection and try again.")} />
         ) : !items.length ? (
           <WorkEmpty
-            title={search ? "No matching issues" : "No issues here"}
-            description={emptyDescription}
+            title={search ? translate("No matching issues") : translate("No issues here")}
+            description={translate(emptyDescription)}
             action={!search && source !== "endpoint_jobs" && view !== "archived" ? (
-              <Button size="sm" onClick={() => setParam("new", "1")}>Create issue</Button>
+              <Button size="sm" onClick={() => setParam("new", "1")}>{translate("Create issue")}</Button>
             ) : undefined}
           />
         ) : (
@@ -257,12 +260,12 @@ export default function IssuesPage() {
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
                   <tr>
-                    <th className="px-5 py-3">Issue</th>
-                    <th className="px-4 py-3">Priority</th>
-                    <th className="px-4 py-3">Owner / target</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Updated</th>
-                    <th className="w-12 px-4 py-3"><span className="sr-only">Open</span></th>
+                    <th className="px-5 py-3">{translate("Issue")}</th>
+                    <th className="px-4 py-3">{translate("Priority")}</th>
+                    <th className="px-4 py-3">{translate("Owner / target")}</th>
+                    <th className="px-4 py-3">{translate("Status")}</th>
+                    <th className="px-4 py-3">{translate("Updated")}</th>
+                    <th className="w-12 px-4 py-3"><span className="sr-only">{translate("Open")}</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -274,7 +277,7 @@ export default function IssuesPage() {
                         </Link>
                         <div className="mt-1 flex items-center gap-2 font-mono text-[11px] text-slate-400">
                           <span>{issue.identifier || issue.id.slice(0, 8)}</span>
-                          {issue.kind === "endpoint_job" && <Badge>Session task</Badge>}
+                          {issue.kind === "endpoint_job" && <Badge>{translate("Session task")}</Badge>}
                         </div>
                       </td>
                       <td className="px-4 py-4"><Badge tone={priorityTone(issue.priority)} className="capitalize">{issue.priority}</Badge></td>
@@ -309,44 +312,44 @@ export default function IssuesPage() {
       <Dialog open={dialogOpen} onOpenChange={(nextOpen) => nextOpen ? setParam("new", "1") : closeCreate()}>
         <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>Create issue</DialogTitle>
-            <DialogDescription>Capture the outcome, context, and the first owner or execution Workflow for this work.</DialogDescription>
+            <DialogTitle>{translate("Create issue")}</DialogTitle>
+            <DialogDescription>{translate("Capture the outcome, context, and the first owner or execution Workflow for this work.")}</DialogDescription>
           </DialogHeader>
           <DialogBody>
-          <label className="grid gap-2 text-sm font-medium">Sharing<select aria-label="New issue sharing" className="h-9 rounded-md border bg-white px-2" value={accessMode} onChange={e => setAccessMode(e.target.value as typeof accessMode)}><option value="private">Private — only you</option><option value="namespace">Namespace members</option></select><span className="text-xs font-normal text-muted-foreground">Includes execution records and attachments. Add individual collaborators after creating the Issue.</span></label>
+          <label className="grid gap-2 text-sm font-medium">{translate("Sharing")}<select aria-label={translate("New issue sharing")} className="h-9 rounded-md border bg-white px-2" value={accessMode} onChange={e => setAccessMode(e.target.value as typeof accessMode)}><option value="private">{translate("Private — only you")}</option><option value="namespace">{translate("Namespace members")}</option></select><span className="text-xs font-normal text-muted-foreground">{translate("Includes execution records and attachments. Add individual collaborators after creating the Issue.")}</span></label>
             <form onSubmit={submit} className="space-y-5">
               <label className="block space-y-2 text-sm font-medium text-slate-700">
-                Title
-                <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="What needs to be done?" required autoFocus />
+                {translate("Title")}
+                <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={translate("What needs to be done?")} required autoFocus />
               </label>
               <label className="block space-y-2 text-sm font-medium text-slate-700">
-                Description
-                <Textarea className="min-h-32" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Add context, constraints, or acceptance notes…" />
+                {translate("Description")}
+                <Textarea className="min-h-32" value={description} onChange={(event) => setDescription(event.target.value)} placeholder={translate("Add context, constraints, or acceptance notes…")} />
               </label>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block space-y-2 text-sm font-medium text-slate-700">
-                  Priority
+                  {translate("Priority")}
                   <select className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm" value={priority} onChange={(event) => setPriority(event.target.value)}>
-                    <option value="low">Low</option>
-                    <option value="normal">Normal</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
+                    <option value="low">{translate("Low")}</option>
+                    <option value="normal">{translate("Normal")}</option>
+                    <option value="high">{translate("High")}</option>
+                    <option value="urgent">{translate("Urgent")}</option>
                   </select>
                 </label>
                 <label className="block space-y-2 text-sm font-medium text-slate-700">
-                  Owner or execution type
+                  {translate("Owner or execution type")}
                   <select className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm" value={assigneeType} onChange={(event) => { setAssigneeType(event.target.value); setAssigneeRef(""); }}>
-                    <option value="agent">Agent</option>
-                    <option value="team">Team</option>
-                    <option value="workflow">Workflow</option>
-                    <option value="human">Human</option>
+                    <option value="agent">{translate("Agent")}</option>
+                    <option value="team">{translate("Team")}</option>
+                    <option value="workflow">{translate("Workflow")}</option>
+                    <option value="human">{translate("Human")}</option>
                   </select>
                 </label>
               </div>
               <label className="block space-y-2 text-sm font-medium text-slate-700">
-                {assigneeType === "workflow" ? "Execution Workflow" : "Owner"} <span className="font-normal text-slate-400">(optional)</span>
+                {assigneeType === "workflow" ? translate("Execution Workflow") : translate("Owner")} <span className="font-normal text-slate-400">{translate("(optional)")}</span>
                 {assigneeType === "agent" ? (
-                  <AgentPicker value={assigneeRef} onChange={setAssigneeRef} emptyLabel="Select an Agent" aria-label="Issue assignee Agent" />
+                  <AgentPicker value={assigneeRef} onChange={setAssigneeRef} emptyLabel="Select an Agent" aria-label={translate("Issue assignee Agent")} />
                 ) : assigneeType === "team" ? (
                   <NamedResourcePicker
                     value={assigneeRef}
@@ -356,7 +359,7 @@ export default function IssuesPage() {
                     loading={teams.isLoading}
                     error={teams.isError}
                     emptyLabel="Select a Team"
-                    aria-label="Issue assignee Team"
+                    aria-label={translate("Issue assignee Team")}
                   />
                 ) : assigneeType === "workflow" ? (
                   <NamedResourcePicker
@@ -367,22 +370,20 @@ export default function IssuesPage() {
                     loading={workflows.isLoading}
                     error={workflows.isError}
                     emptyLabel="Select a Workflow"
-                    aria-label="Issue execution Workflow"
+                    aria-label={translate("Issue execution Workflow")}
                   />
                 ) : (
-                  <Input value={assigneeRef} onChange={(event) => setAssigneeRef(event.target.value)} placeholder={`${assigneeType} reference`} />
+                  <Input value={assigneeRef} onChange={(event) => setAssigneeRef(event.target.value)} placeholder={translate("{{value0}} reference", { value0: (assigneeType) })} />
                 )}
                 {assigneeType === "workflow" && (
-                  <span className="block text-xs font-normal text-slate-500">
-                    Starts the latest published revision and records it as this Issue&apos;s execution target.
-                  </span>
+                  <span className="block text-xs font-normal text-slate-500">{translate("Starts the latest published revision and records it as this Issue's execution target.")}</span>
                 )}
               </label>
-              {create.isError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{create.error instanceof Error ? create.error.message : "Unable to create this issue. Please verify the fields and try again."}</p>}
+              {create.isError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{create.error instanceof Error ? create.error.message : translate("Unable to create this issue. Please verify the fields and try again.")}</p>}
               <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-                <Button type="button" variant="ghost" onClick={closeCreate}>Cancel</Button>
+                <Button type="button" variant="ghost" onClick={closeCreate}>{translate("Cancel")}</Button>
                 <Button type="submit" disabled={create.isPending || !title.trim()}>
-                  {create.isPending ? "Creating…" : "Create issue"}
+                  {create.isPending ? translate("Creating…") : translate("Create issue")}
                 </Button>
               </div>
             </form>

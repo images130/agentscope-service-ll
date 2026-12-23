@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import ReactMarkdown from "react-markdown";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -71,6 +72,7 @@ export function TeamActivityPanel({
   filter?: ActivityFilter;
   onFilter?: (value: ActivityFilter) => void;
 }) {
+  const { t: translate } = useTranslation();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string>();
@@ -100,19 +102,17 @@ export function TeamActivityPanel({
       <Card>
         <CardHeader>
           <CardTitle>
-            {compact ? "Current & recent collaborations" : "Collaborations"}
+            {compact ? translate("Current & recent collaborations") : translate("Collaborations")}
           </CardTitle>
-          <CardDescription>
-            One record per execution Run, including its Lead and worker tasks.
-          </CardDescription>
+          <CardDescription>{translate("One record per execution Run, including its Lead and worker tasks.")}</CardDescription>
         </CardHeader>
         <CardContent>
           {!compact && (
             <div className="mb-4 flex flex-wrap gap-3">
               <Input
                 className="min-w-48 flex-1"
-                aria-label="Search collaborations"
-                placeholder="Search goals, results or roles…"
+                aria-label={translate("Search collaborations")}
+                placeholder={translate("Search goals, results or roles…")}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -120,7 +120,7 @@ export function TeamActivityPanel({
                 }}
               />
               <select
-                aria-label="Collaboration status"
+                aria-label={translate("Collaboration status")}
                 className="rounded-md border border-border bg-background px-3 py-2 text-sm"
                 value={filter}
                 onChange={(e) => {
@@ -128,16 +128,16 @@ export function TeamActivityPanel({
                   setPage(0);
                 }}
               >
-                <option value="all">All collaborations</option>
-                <option value="active">In progress</option>
-                <option value="attention">Needs attention</option>
-                <option value="completed">Succeeded in last 24 hours</option>
+                <option value="all">{translate("All collaborations")}</option>
+                <option value="active">{translate("In progress")}</option>
+                <option value="attention">{translate("Needs attention")}</option>
+                <option value="completed">{translate("Succeeded in last 24 hours")}</option>
               </select>
             </div>
           )}
           {!!error && (
             <p role="alert" className="mb-3 text-sm text-destructive">
-              Activity could not refresh: {String(error)}
+              {translate("Activity could not refresh:")} {String(error)}
             </p>
           )}
           {warning && (
@@ -149,9 +149,7 @@ export function TeamActivityPanel({
             </p>
           )}
           {loading && !records.length ? (
-            <p className="py-8 text-sm text-muted-foreground">
-              Loading collaboration history…
-            </p>
+            <p className="py-8 text-sm text-muted-foreground">{translate("Loading collaboration history…")}</p>
           ) : (
             <div className="divide-y divide-border">
               {visible.map((record) => (
@@ -180,15 +178,15 @@ export function TeamActivityPanel({
                       <span className="inline-flex items-center gap-1">
                         <Users className="h-3 w-3" />
                         {new Set(record.tasks.map((t) => t.agentId)).size}{" "}
-                        participants
+                        {translate("participants")}
                       </span>
                       <span>
-                        {buildTaskSteps(record.tasks).length} work steps ·{" "}
-                        {record.tasks.length} task attempts
+                        {buildTaskSteps(record.tasks).length} {translate("work steps ·")}{" "}
+                        {record.tasks.length} {translate("task attempts")}
                       </span>
                       <span>{formatRelative(record.updatedAt)}</span>
                       {record.run?.parentRunId && (
-                        <span>Child collaboration</span>
+                        <span>{translate("Child collaboration")}</span>
                       )}
                     </div>
                   </div>
@@ -201,13 +199,13 @@ export function TeamActivityPanel({
             <EmptyState
               title={
                 records.length
-                  ? "No matching collaborations"
-                  : "No collaboration history"
+                  ? translate("No matching collaborations")
+                  : translate("No collaboration history")
               }
               description={
                 records.length
-                  ? "Try another search or status filter."
-                  : "Assign an Issue or invoke a published Team API to start work."
+                  ? translate("Try another search or status filter.")
+                  : translate("Assign an Issue or invoke a published Team API to start work.")
               }
             />
           )}
@@ -215,7 +213,7 @@ export function TeamActivityPanel({
             <div className="mt-4 flex items-center justify-between border-t border-border pt-4 text-sm">
               <span>
                 {safePage * pageSize + 1}–
-                {Math.min((safePage + 1) * pageSize, filtered.length)} of{" "}
+                {Math.min((safePage + 1) * pageSize, filtered.length)} {translate("of")}{" "}
                 {filtered.length}
               </span>
               <div className="flex gap-2">
@@ -224,17 +222,13 @@ export function TeamActivityPanel({
                   size="sm"
                   disabled={!safePage}
                   onClick={() => setPage(safePage - 1)}
-                >
-                  Previous
-                </Button>
+                >{translate("Previous")}</Button>
                 <Button
                   variant="outline"
                   size="sm"
                   disabled={(safePage + 1) * pageSize >= filtered.length}
                   onClick={() => setPage(safePage + 1)}
-                >
-                  Next
-                </Button>
+                >{translate("Next")}</Button>
               </div>
             </div>
           )}
@@ -248,11 +242,8 @@ export function TeamActivityPanel({
       >
         <DialogContent size="xl">
           <DialogHeader>
-            <DialogTitle>{activeRecord?.title || "Collaboration"}</DialogTitle>
-            <DialogDescription>
-              Recorded participation and task relationships for this
-              collaboration.
-            </DialogDescription>
+            <DialogTitle>{activeRecord?.title || translate("Collaboration")}</DialogTitle>
+            <DialogDescription>{translate("Recorded participation and task relationships for this collaboration.")}</DialogDescription>
           </DialogHeader>
           <DialogBody>
             {activeRecord && (
@@ -268,6 +259,7 @@ export function TeamActivityPanel({
   );
 }
 function CollaborationDetail({ record }: { record: TeamActivity }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const steps = buildTaskSteps(record.tasks);
   const [selected, setSelected] = useState(
@@ -297,41 +289,33 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
           <Link
             className="text-sm text-primary hover:underline"
             to={scope.scopedPath(`/work/issues/${record.issueId}`)}
-          >
-            Source Issue ↗
-          </Link>
+          >{translate("Source Issue ↗")}</Link>
         )}
         {record.run && (
           <Link
             className="text-sm text-primary hover:underline"
             to={scope.scopedPath(`/work/executions/${record.id}`)}
-          >
-            Execution details ↗
-          </Link>
+          >{translate("Execution details ↗")}</Link>
         )}
         {record.run?.parentRunId && (
           <Link
             className="text-sm text-primary hover:underline"
             to={scope.scopedPath(`/work/executions/${record.run.parentRunId}`)}
-          >
-            Parent collaboration ↗
-          </Link>
+          >{translate("Parent collaboration ↗")}</Link>
         )}
       </div>
       <section className="rounded-xl border border-border bg-muted/20 p-4">
         <h3 className="text-sm font-semibold">
           {record.run?.failureMessage
-            ? "What needs attention"
-            : "Result & current state"}
+            ? translate("What needs attention")
+            : translate("Result & current state")}
         </h3>
         <div className="md-text mt-2 max-h-56 overflow-auto break-words text-sm leading-6">
           <ReactMarkdown>{record.summary}</ReactMarkdown>
         </div>
         {!!resultSummary(record.run?.input) && (
           <details className="mt-3 text-sm">
-            <summary className="cursor-pointer text-muted-foreground">
-              Original request
-            </summary>
+            <summary className="cursor-pointer text-muted-foreground">{translate("Original request")}</summary>
             <p className="mt-2 whitespace-pre-wrap break-words">
               {resultSummary(record.run?.input)}
             </p>
@@ -339,11 +323,8 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
         )}
       </section>
       <div>
-        <h3 className="font-semibold">Collaboration map</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Each card is a work step; retries are grouped. Arrows show recorded
-          delegation or parent task relationships.
-        </p>
+        <h3 className="font-semibold">{translate("Collaboration map")}</h3>
+        <p className="mt-1 text-xs text-muted-foreground">{translate("Each card is a work step; retries are grouped. Arrows show recorded delegation or parent task relationships.")}</p>
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
         <TeamTaskMap steps={steps} selected={selected} onSelect={setSelected} />
@@ -352,12 +333,12 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
             <>
               <div className="flex items-center gap-2">
                 <h4 className="font-semibold">
-                  Step {steps.indexOf(step) + 1}
+                  {translate("Step")} {steps.indexOf(step) + 1}
                 </h4>
                 <Badge>
                   {step.latest.leaderTask
-                    ? "Lead"
-                    : step.latest.teamRole || "Worker"}
+                    ? translate("Lead")
+                    : step.latest.teamRole || translate("Worker")}
                 </Badge>
               </div>
               <div className="mt-2 text-sm">
@@ -371,14 +352,12 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
               <Link
                 className="mt-1 block text-xs text-primary hover:underline"
                 to={scope.scopedPath(`/work/issues/${step.latest.issueId}`)}
-              >
-                Task Issue ↗
-              </Link>
+              >{translate("Task Issue ↗")}</Link>
               <p className="mt-3 whitespace-pre-wrap break-words text-sm">
                 {step.latest.errorMessage ||
                   resultSummary(step.latest.result) ||
                   step.latest.waitReason ||
-                  "No result recorded yet."}
+                  translate("No result recorded yet.")}
               </p>
               <div className="mt-4 space-y-3 border-t border-border pt-3">
                 {step.tasks.map((task, index) => (
@@ -390,16 +369,16 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
                           `/work/executions/tasks/${task.id}`,
                         )}
                       >
-                        {index ? `Retry ${index}` : "Initial task"} ↗
+                        {index ? translate("Retry {{value0}}", { value0: (index) }) : translate("Initial task")} ↗
                       </Link>
                       <Badge tone={teamTone(task.status)}>
                         {stateLabel(task.status)}
                       </Badge>
                     </div>
                     <p className="mt-1 text-muted-foreground">
-                      Created {formatRelative(task.createdAt)}
+                      {translate("Created")} {formatRelative(task.createdAt)}
                       {task.completedAt
-                        ? ` · Ended ${formatRelative(task.completedAt)}`
+                        ? translate("· Ended {{value0}}", { value0: (formatRelative(task.completedAt)) })
                         : ""}
                     </p>
                     {(graph.data?.attempts || [])
@@ -415,7 +394,7 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
                             `/work/sessions/${encodeURIComponent(attempt.sessionRef!)}`,
                           )}
                         >
-                          Runtime session · attempt {attempt.attempt} ↗
+                          {translate("Runtime session · attempt")} {attempt.attempt} ↗
                         </Link>
                       ))}
                   </div>
@@ -424,15 +403,13 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
             </>
           )}
           {graph.isError && (
-            <p className="mt-3 text-xs text-destructive">
-              Runtime session links could not be loaded.
-            </p>
+            <p className="mt-3 text-xs text-destructive">{translate("Runtime session links could not be loaded.")}</p>
           )}
         </div>
       </div>
       <details className="rounded-lg border border-border p-4">
         <summary className="cursor-pointer text-sm font-medium">
-          Task timeline · {record.tasks.length} attempts
+          {translate("Task timeline ·")} {record.tasks.length} {translate("attempts")}
         </summary>
         <div className="mt-3 space-y-3">
           {record.tasks.map((task) => (
@@ -444,7 +421,7 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
                 </span>
                 <p className="mt-1">
                   <AgentIdentity agentId={task.agentId} showId={false} /> ·{" "}
-                  {task.teamRole || "Member"} · {stateLabel(task.status)}
+                  {task.teamRole || translate("Member")} · {stateLabel(task.status)}
                 </p>
                 {task.errorMessage && (
                   <p className="mt-1 text-destructive">{task.errorMessage}</p>

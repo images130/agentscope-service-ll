@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -80,8 +81,9 @@ function StringListSetting({ label, value, disabled, placeholder, description, o
   description?: string;
   onChange: (value: string[] | '') => void;
 }) {
+  const { t: translate } = useTranslation();
   return <label className="grid gap-1.5 text-sm">
-    <span className="font-medium">{label}</span>
+    <span className="font-medium">{translate(label || '')}</span>
     <Textarea
       className="min-h-20 font-mono text-xs"
       value={stringList(value).join('\n')}
@@ -103,15 +105,16 @@ function BooleanSetting({ label, value, disabled, description, onChange }: {
   description?: string;
   onChange: (value: boolean | '') => void;
 }) {
+  const { t: translate } = useTranslation();
   const selected = typeof value === 'boolean' ? String(value) : '';
   return <label className="grid gap-1.5 text-sm">
-    <span className="font-medium">{label}</span>
+    <span className="font-medium">{translate(label || '')}</span>
     <select className="h-10 rounded-md border bg-background px-3" value={selected} disabled={disabled} onChange={event => {
       onChange(event.target.value === '' ? '' : event.target.value === 'true');
     }}>
-      <option value="">Runtime Profile default</option>
-      <option value="true">Enabled</option>
-      <option value="false">Disabled</option>
+      <option value="">{translate("Runtime Profile default")}</option>
+      <option value="true">{translate("Enabled")}</option>
+      <option value="false">{translate("Disabled")}</option>
     </select>
     {description && <span className="text-xs text-muted-foreground">{description}</span>}
   </label>;
@@ -123,19 +126,21 @@ function PermissionModeSetting({ provider, value, disabled, onChange }: {
   disabled: boolean;
   onChange: (value: string) => void;
 }) {
+  const { t: translate } = useTranslation();
   const options = provider === 'qoder' ? qoderPermissionModes : claudePermissionModes;
   return <label className="grid gap-1.5 text-sm">
-    <span className="font-medium">Permission mode</span>
+    <span className="font-medium">{translate("Permission mode")}</span>
     <select className="h-10 rounded-md border bg-background px-3" value={String(value ?? '')} disabled={disabled} onChange={event => onChange(event.target.value)}>
-      {options.map(([mode, label]) => <option key={mode || 'inherit'} value={mode}>{label}</option>)}
+      {options.map(([mode, label]) => <option key={mode || 'inherit'} value={mode}>{translate(label || '')}</option>)}
     </select>
-    {provider === 'claude-code' && <span className="text-xs text-muted-foreground">Dangerous permission bypass modes are intentionally not offered as Agent-level presets.</span>}
-    {provider === 'qoder' && value === 'bypass_permissions' && <span className="text-xs text-muted-foreground">Tools run without Qoder approval prompts, with the permissions of the Host process. Applies to new executions after saving.</span>}
-    {provider === 'qoder' && <span className="text-xs text-muted-foreground">In default mode, sensitive tool requests are forwarded to AgentScope Approvals. Auto mode may decide without a human review.</span>}
+    {provider === 'claude-code' && <span className="text-xs text-muted-foreground">{translate("Dangerous permission bypass modes are intentionally not offered as Agent-level presets.")}</span>}
+    {provider === 'qoder' && value === 'bypass_permissions' && <span className="text-xs text-muted-foreground">{translate("Tools run without Qoder approval prompts, with the permissions of the Host process. Applies to new executions after saving.")}</span>}
+    {provider === 'qoder' && <span className="text-xs text-muted-foreground">{translate("In default mode, sensitive tool requests are forwarded to AgentScope Approvals. Auto mode may decide without a human review.")}</span>}
   </label>;
 }
 
 export function HostedAgentSettings({ agent, canEdit }: { agent: AgentDefinition; canEdit: boolean }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const queryClient = useQueryClient();
   const settingsQuery = useQuery({
@@ -231,21 +236,21 @@ export function HostedAgentSettings({ agent, canEdit }: { agent: AgentDefinition
     }
   }
 
-  if (settingsQuery.isLoading) return <p className="text-sm text-muted-foreground">Loading Hosted settings…</p>;
-  if (!settings) return <p className="text-sm text-red-600">{settingsQuery.error instanceof Error ? settingsQuery.error.message : 'Hosted settings are unavailable.'}</p>;
+  if (settingsQuery.isLoading) return <p className="text-sm text-muted-foreground">{translate("Loading Hosted settings…")}</p>;
+  if (!settings) return <p className="text-sm text-red-600">{settingsQuery.error instanceof Error ? settingsQuery.error.message : translate("Hosted settings are unavailable.")}</p>;
 
   return <div className="grid gap-5">
     <Card>
-      <CardHeader><CardTitle>Execution</CardTitle><CardDescription>Per-Agent choices layered over the shared Runtime Profile. Existing attempts keep their frozen snapshot.</CardDescription></CardHeader>
+      <CardHeader><CardTitle>{translate("Execution")}</CardTitle><CardDescription>{translate("Per-Agent choices layered over the shared Runtime Profile. Existing attempts keep their frozen snapshot.")}</CardDescription></CardHeader>
       <CardContent className="grid gap-4">
-        <label className="grid gap-1.5 text-sm"><span className="font-medium">Runtime</span><select className="h-10 rounded-md border bg-background px-3" value={runtimeId} disabled={!canEdit} onChange={event => {
+        <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Runtime")}</span><select className="h-10 rounded-md border bg-background px-3" value={runtimeId} disabled={!canEdit} onChange={event => {
           setRuntimeId(event.target.value); setModel(''); setReasoningEffort(''); setServiceTier(''); setProviderConfiguration({});
         }}>{!runtimes.some(runtime => runtime.id === runtimeId) && <option value={runtimeId}>{settings.runtimeProfile.provider} · {settings.runtimePool.name}</option>}{runtimes.map(runtime => <option key={runtime.id} value={runtime.id}>{runtime.name}</option>)}</select></label>
-        <label className="grid gap-1.5 text-sm"><span className="font-medium">Model</span><Input value={model} disabled={!canEdit} onChange={event => setModel(event.target.value)} placeholder="Follow runtime / CLI configuration" /></label>
+        <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Model")}</span><Input value={model} disabled={!canEdit} onChange={event => setModel(event.target.value)} placeholder={translate("Follow runtime / CLI configuration")} /></label>
         <div className="grid gap-4 md:grid-cols-3">
-          <label className="grid gap-1.5 text-sm"><span className="font-medium">Thinking</span><select className="h-10 rounded-md border bg-background px-3" value={reasoningEffort} disabled={!canEdit} onChange={event => setReasoningEffort(event.target.value)}>{reasoningLevels.map(level => <option key={level || 'default'} value={level}>{level || 'Follow CLI config'}</option>)}</select></label>
-          <label className="grid gap-1.5 text-sm"><span className="font-medium">Speed</span><select className="h-10 rounded-md border bg-background px-3" value={serviceTier} disabled={!canEdit || provider !== 'codex'} onChange={event => setServiceTier(event.target.value)}><option value="">Runtime default</option><option value="priority">Priority / fast</option></select></label>
-          <label className="grid gap-1.5 text-sm"><span className="font-medium">Agent concurrency</span><Input type="number" min="0" max="50" value={maxConcurrency} disabled={!canEdit} onChange={event => setMaxConcurrency(event.target.value)} /><span className="text-xs text-muted-foreground">Per-Agent limit. 0 uses the scheduler default; maximum 50. Host capacity can further limit parallel execution.</span></label>
+          <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Thinking")}</span><select className="h-10 rounded-md border bg-background px-3" value={reasoningEffort} disabled={!canEdit} onChange={event => setReasoningEffort(event.target.value)}>{reasoningLevels.map(level => <option key={level || 'default'} value={level}>{level || translate("Follow CLI config")}</option>)}</select></label>
+          <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Speed")}</span><select className="h-10 rounded-md border bg-background px-3" value={serviceTier} disabled={!canEdit || provider !== 'codex'} onChange={event => setServiceTier(event.target.value)}><option value="">{translate("Runtime default")}</option><option value="priority">{translate("Priority / fast")}</option></select></label>
+          <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Agent concurrency")}</span><Input type="number" min="0" max="50" value={maxConcurrency} disabled={!canEdit} onChange={event => setMaxConcurrency(event.target.value)} /><span className="text-xs text-muted-foreground">{translate("Per-Agent limit. 0 uses the scheduler default; maximum 50. Host capacity can further limit parallel execution.")}</span></label>
         </div>
       </CardContent>
     </Card>
@@ -253,69 +258,69 @@ export function HostedAgentSettings({ agent, canEdit }: { agent: AgentDefinition
     <RuntimeHostCapacity poolName={settings.runtimePool.name} />
 
     <Card>
-      <CardHeader><CardTitle>Provider settings</CardTitle><CardDescription>Structured overrides for {provider || 'the selected provider'}; the shared profile remains unchanged.</CardDescription></CardHeader>
+      <CardHeader><CardTitle>{translate("Provider settings")}</CardTitle><CardDescription>{translate("Structured overrides for")} {provider || translate("the selected provider")}{translate("; the shared profile remains unchanged.")}</CardDescription></CardHeader>
       <CardContent className="grid gap-4">
         {provider === 'codex' && <>
-          <label className="grid gap-1.5 text-sm"><span className="font-medium">Codex profile</span><Input value={String(providerConfiguration.profile ?? '')} disabled={!canEdit} onChange={event => setProviderValue('profile', event.target.value)} placeholder="Follow ~/.codex/config.toml" /><span className="text-xs text-muted-foreground">Optional named Codex profile. Leave blank to inherit the local CLI configuration.</span></label>
-          <label className="grid gap-1.5 text-sm"><span className="font-medium">Sandbox</span><select className="h-10 rounded-md border bg-background px-3" value={String(providerConfiguration.sandbox ?? '')} disabled={!canEdit} onChange={event => setProviderValue('sandbox', event.target.value)}><option value="">Runtime Profile default</option><option value="read-only">read-only</option><option value="workspace-write">workspace-write</option></select><span className="text-xs text-muted-foreground">An Agent may make the Profile sandbox stricter, but cannot relax it.</span></label>
-          <span className="text-xs text-muted-foreground">Codex app-server natively supports AgentScope-created non-Git workspaces and routes sensitive-action approvals through the control plane.</span>
+          <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Codex profile")}</span><Input value={String(providerConfiguration.profile ?? '')} disabled={!canEdit} onChange={event => setProviderValue('profile', event.target.value)} placeholder={translate("Follow ~/.codex/config.toml")} /><span className="text-xs text-muted-foreground">{translate("Optional named Codex profile. Leave blank to inherit the local CLI configuration.")}</span></label>
+          <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Sandbox")}</span><select className="h-10 rounded-md border bg-background px-3" value={String(providerConfiguration.sandbox ?? '')} disabled={!canEdit} onChange={event => setProviderValue('sandbox', event.target.value)}><option value="">{translate("Runtime Profile default")}</option><option value="read-only">{translate("read-only")}</option><option value="workspace-write">{translate("workspace-write")}</option></select><span className="text-xs text-muted-foreground">{translate("An Agent may make the Profile sandbox stricter, but cannot relax it.")}</span></label>
+          <span className="text-xs text-muted-foreground">{translate("Codex app-server natively supports AgentScope-created non-Git workspaces and routes sensitive-action approvals through the control plane.")}</span>
         </>}
         {provider === 'claude-code' && <>
           <PermissionModeSetting provider="claude-code" value={providerConfiguration.permissionMode} disabled={!canEdit} onChange={value => setProviderValue('permissionMode', value)} />
-          <StringListSetting label="Allowed tools" value={providerConfiguration.allowedTools} disabled={!canEdit} onChange={value => setProviderValue('allowedTools', value)} placeholder={'mcp__agentscope-collaboration__*\nRead\nGrep'} description="One Claude tool rule per line. AgentScope collaboration is pre-authorized by the automatic Runtime Profile." />
-          <StringListSetting label="Disallowed tools" value={providerConfiguration.disallowedTools} disabled={!canEdit} onChange={value => setProviderValue('disallowedTools', value)} placeholder={'Bash(rm -rf:*)'} description="Deny rules take precedence over allow rules." />
-          <label className="grid gap-1.5 text-sm"><span className="font-medium">Max turns</span><Input type="number" min="0" value={String(providerConfiguration.maxTurns ?? '')} disabled={!canEdit} onChange={event => setProviderValue('maxTurns', event.target.value ? Number(event.target.value) : '')} placeholder="Provider default" /><span className="text-xs text-muted-foreground">Bounds unattended agent loops; 0 or blank follows the Runtime Profile.</span></label>
+          <StringListSetting label={translate("Allowed tools")} value={providerConfiguration.allowedTools} disabled={!canEdit} onChange={value => setProviderValue('allowedTools', value)} placeholder={'mcp__agentscope-collaboration__*\nRead\nGrep'} description={translate("One Claude tool rule per line. AgentScope collaboration is pre-authorized by the automatic Runtime Profile.")} />
+          <StringListSetting label={translate("Disallowed tools")} value={providerConfiguration.disallowedTools} disabled={!canEdit} onChange={value => setProviderValue('disallowedTools', value)} placeholder={'Bash(rm -rf:*)'} description={translate("Deny rules take precedence over allow rules.")} />
+          <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Max turns")}</span><Input type="number" min="0" value={String(providerConfiguration.maxTurns ?? '')} disabled={!canEdit} onChange={event => setProviderValue('maxTurns', event.target.value ? Number(event.target.value) : '')} placeholder={translate("Provider default")} /><span className="text-xs text-muted-foreground">{translate("Bounds unattended agent loops; 0 or blank follows the Runtime Profile.")}</span></label>
         </>}
         {provider === 'qoder' && <>
           <PermissionModeSetting provider="qoder" value={providerConfiguration.permissionMode} disabled={!canEdit} onChange={value => setProviderValue('permissionMode', value)} />
-          <StringListSetting label="Allowed tools" value={providerConfiguration.allowedTools} disabled={!canEdit} onChange={value => setProviderValue('allowedTools', value)} placeholder={'mcp__agentscope-collaboration__*\nRead\nGrep'} description="One Qoder permission rule per line. Exact allow rules keep headless jobs usable without enabling YOLO mode." />
-          <StringListSetting label="Disallowed tools" value={providerConfiguration.disallowedTools} disabled={!canEdit} onChange={value => setProviderValue('disallowedTools', value)} placeholder={'Bash(rm -rf:*)'} description="Deny and safety rules take precedence over allow rules." />
+          <StringListSetting label={translate("Allowed tools")} value={providerConfiguration.allowedTools} disabled={!canEdit} onChange={value => setProviderValue('allowedTools', value)} placeholder={'mcp__agentscope-collaboration__*\nRead\nGrep'} description={translate("One Qoder permission rule per line. Exact allow rules keep headless jobs usable without enabling YOLO mode.")} />
+          <StringListSetting label={translate("Disallowed tools")} value={providerConfiguration.disallowedTools} disabled={!canEdit} onChange={value => setProviderValue('disallowedTools', value)} placeholder={'Bash(rm -rf:*)'} description={translate("Deny and safety rules take precedence over allow rules.")} />
           <div className="grid gap-4 md:grid-cols-3">
-            <label className="grid gap-1.5 text-sm"><span className="font-medium">Max turns</span><Input type="number" min="0" value={String(providerConfiguration.maxTurns ?? '')} disabled={!canEdit} onChange={event => setProviderValue('maxTurns', event.target.value ? Number(event.target.value) : '')} placeholder="Default" /></label>
-            <label className="grid gap-1.5 text-sm"><span className="font-medium">Max output tokens</span><Input type="number" min="0" value={String(providerConfiguration.maxOutputTokens ?? '')} disabled={!canEdit} onChange={event => setProviderValue('maxOutputTokens', event.target.value ? Number(event.target.value) : '')} placeholder="Default" /></label>
-            <label className="grid gap-1.5 text-sm"><span className="font-medium">Context window</span><Input type="number" min="0" value={String(providerConfiguration.contextWindow ?? '')} disabled={!canEdit} onChange={event => setProviderValue('contextWindow', event.target.value ? Number(event.target.value) : '')} placeholder="Model default" /></label>
+            <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Max turns")}</span><Input type="number" min="0" value={String(providerConfiguration.maxTurns ?? '')} disabled={!canEdit} onChange={event => setProviderValue('maxTurns', event.target.value ? Number(event.target.value) : '')} placeholder={translate("Default")} /></label>
+            <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Max output tokens")}</span><Input type="number" min="0" value={String(providerConfiguration.maxOutputTokens ?? '')} disabled={!canEdit} onChange={event => setProviderValue('maxOutputTokens', event.target.value ? Number(event.target.value) : '')} placeholder={translate("Default")} /></label>
+            <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Context window")}</span><Input type="number" min="0" value={String(providerConfiguration.contextWindow ?? '')} disabled={!canEdit} onChange={event => setProviderValue('contextWindow', event.target.value ? Number(event.target.value) : '')} placeholder={translate("Model default")} /></label>
           </div>
-          <BooleanSetting label="Strict MCP configuration" value={providerConfiguration.strictMCPConfig} disabled={!canEdit} onChange={value => setProviderValue('strictMCPConfig', value)} description="Use only MCP servers materialized by AgentScope for this attempt; enabled in the automatic Qoder Profile." />
-          <label className="grid gap-1.5 text-sm"><span className="font-medium">Qoder Agent</span><Input value={String(providerConfiguration.agent ?? '')} disabled={!canEdit} onChange={event => setProviderValue('agent', event.target.value)} placeholder="Default agent" /><span className="text-xs text-muted-foreground">Optional installed Qoder Agent name passed through --agent.</span></label>
+          <BooleanSetting label={translate("Strict MCP configuration")} value={providerConfiguration.strictMCPConfig} disabled={!canEdit} onChange={value => setProviderValue('strictMCPConfig', value)} description={translate("Use only MCP servers materialized by AgentScope for this attempt; enabled in the automatic Qoder Profile.")} />
+          <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Qoder Agent")}</span><Input value={String(providerConfiguration.agent ?? '')} disabled={!canEdit} onChange={event => setProviderValue('agent', event.target.value)} placeholder={translate("Default agent")} /><span className="text-xs text-muted-foreground">{translate("Optional installed Qoder Agent name passed through --agent.")}</span></label>
         </>}
         {provider === 'qwenpaw' && <>
-          <label className="grid gap-1.5 text-sm"><span className="font-medium">QwenPaw Agent</span><Input value={String(providerConfiguration.agent ?? '')} disabled={!canEdit} onChange={event => setProviderValue('agent', event.target.value)} placeholder="Default agent" /></label>
-          <label className="grid gap-1.5 text-sm"><span className="font-medium">Runtime provider</span><Input value={String(providerConfiguration.runtimeProvider ?? '')} disabled={!canEdit} onChange={event => setProviderValue('runtimeProvider', event.target.value)} placeholder="QwenPaw default" /></label>
-          <BooleanSetting label="Local diagnostics" value={providerConfiguration.localDiagnostics} disabled={!canEdit} onChange={value => setProviderValue('localDiagnostics', value)} description="Include QwenPaw local diagnostic events for troubleshooting." />
+          <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("QwenPaw Agent")}</span><Input value={String(providerConfiguration.agent ?? '')} disabled={!canEdit} onChange={event => setProviderValue('agent', event.target.value)} placeholder={translate("Default agent")} /></label>
+          <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Runtime provider")}</span><Input value={String(providerConfiguration.runtimeProvider ?? '')} disabled={!canEdit} onChange={event => setProviderValue('runtimeProvider', event.target.value)} placeholder={translate("QwenPaw default")} /></label>
+          <BooleanSetting label={translate("Local diagnostics")} value={providerConfiguration.localDiagnostics} disabled={!canEdit} onChange={value => setProviderValue('localDiagnostics', value)} description={translate("Include QwenPaw local diagnostic events for troubleshooting.")} />
         </>}
         {provider === 'openclaw' && <>
           <div className="grid gap-4 md:grid-cols-3">
-            <label className="grid gap-1.5 text-sm"><span className="font-medium">Thinking</span><select className="h-10 rounded-md border bg-background px-3" value={String(providerConfiguration.thinking ?? '')} disabled={!canEdit} onChange={event => setProviderValue('thinking', event.target.value)}><option value="">Follow model default</option>{['minimal', 'low', 'medium', 'high', 'xhigh'].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-            <label className="grid gap-1.5 text-sm"><span className="font-medium">Code mode</span><select className="h-10 rounded-md border bg-background px-3" value={String(providerConfiguration.codeMode ?? '')} disabled={!canEdit} onChange={event => setProviderValue('codeMode', event.target.value)}><option value="">Runtime Profile default</option><option value="direct">direct</option><option value="auto">auto</option><option value="code">code</option></select></label>
-            <label className="grid gap-1.5 text-sm"><span className="font-medium">Timeout seconds</span><Input type="number" min="0" value={String(providerConfiguration.timeoutSeconds ?? '')} disabled={!canEdit} onChange={event => setProviderValue('timeoutSeconds', event.target.value ? Number(event.target.value) : '')} placeholder="600" /></label>
+            <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Thinking")}</span><select className="h-10 rounded-md border bg-background px-3" value={String(providerConfiguration.thinking ?? '')} disabled={!canEdit} onChange={event => setProviderValue('thinking', event.target.value)}><option value="">{translate("Follow model default")}</option>{['minimal', 'low', 'medium', 'high', 'xhigh'].map(value => <option key={value} value={value}>{translate(value || '')}</option>)}</select></label>
+            <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Code mode")}</span><select className="h-10 rounded-md border bg-background px-3" value={String(providerConfiguration.codeMode ?? '')} disabled={!canEdit} onChange={event => setProviderValue('codeMode', event.target.value)}><option value="">{translate("Runtime Profile default")}</option><option value="direct">{translate("direct")}</option><option value="auto">{translate("auto")}</option><option value="code">{translate("code")}</option></select></label>
+            <label className="grid gap-1.5 text-sm"><span className="font-medium">{translate("Timeout seconds")}</span><Input type="number" min="0" value={String(providerConfiguration.timeoutSeconds ?? '')} disabled={!canEdit} onChange={event => setProviderValue('timeoutSeconds', event.target.value ? Number(event.target.value) : '')} placeholder="600" /></label>
           </div>
-          <StringListSetting label="Fallback models" value={providerConfiguration.fallbacks} disabled={!canEdit} onChange={value => setProviderValue('fallbacks', value)} placeholder={'anthropic/claude-sonnet\nollama/qwen'} description="One provider/model per line, tried in order after the primary model." />
+          <StringListSetting label={translate("Fallback models")} value={providerConfiguration.fallbacks} disabled={!canEdit} onChange={value => setProviderValue('fallbacks', value)} placeholder={'anthropic/claude-sonnet\nollama/qwen'} description={translate("One provider/model per line, tried in order after the primary model.")} />
           <div className="grid gap-4 md:grid-cols-3">
-            <BooleanSetting label="Local-model lean tools" value={providerConfiguration.localModelLean} disabled={!canEdit} onChange={value => setProviderValue('localModelLean', value)} />
-            <BooleanSetting label="Isolated configuration" value={providerConfiguration.isolated} disabled={!canEdit} onChange={value => setProviderValue('isolated', value)} description="Ignore ambient OpenClaw configuration." />
-            <BooleanSetting label="Environment auth only" value={providerConfiguration.authEnvOnly} disabled={!canEdit} onChange={value => setProviderValue('authEnvOnly', value)} description="Ignore stored and external CLI credentials." />
+            <BooleanSetting label={translate("Local-model lean tools")} value={providerConfiguration.localModelLean} disabled={!canEdit} onChange={value => setProviderValue('localModelLean', value)} />
+            <BooleanSetting label={translate("Isolated configuration")} value={providerConfiguration.isolated} disabled={!canEdit} onChange={value => setProviderValue('isolated', value)} description={translate("Ignore ambient OpenClaw configuration.")} />
+            <BooleanSetting label={translate("Environment auth only")} value={providerConfiguration.authEnvOnly} disabled={!canEdit} onChange={value => setProviderValue('authEnvOnly', value)} description={translate("Ignore stored and external CLI credentials.")} />
           </div>
         </>}
-        {!['codex', 'claude-code', 'qoder', 'qwenpaw', 'openclaw'].includes(provider) && <p className="text-sm text-muted-foreground">This provider currently exposes model and execution preferences only. Use Custom Args for supported non-reserved CLI options.</p>}
+        {!['codex', 'claude-code', 'qoder', 'qwenpaw', 'openclaw'].includes(provider) && <p className="text-sm text-muted-foreground">{translate("This provider currently exposes model and execution preferences only. Use Custom Args for supported non-reserved CLI options.")}</p>}
       </CardContent>
     </Card>
 
     <Card>
       <details>
-        <summary className="cursor-pointer list-none"><CardHeader><CardTitle>Advanced CLI arguments</CardTitle><CardDescription>Optional escape hatch for supported provider flags that do not yet have a structured field.</CardDescription></CardHeader></summary>
+        <summary className="cursor-pointer list-none"><CardHeader><CardTitle>{translate("Advanced CLI arguments")}</CardTitle><CardDescription>{translate("Optional escape hatch for supported provider flags that do not yet have a structured field.")}</CardDescription></CardHeader></summary>
         <CardContent className="grid gap-4">
-          <p className="text-xs text-muted-foreground">One argv token per line. Workspace, model, sandbox, protocol, resume, MCP, and permission arguments are reserved by AgentScope.</p>
+          <p className="text-xs text-muted-foreground">{translate("One argv token per line. Workspace, model, sandbox, protocol, resume, MCP, and permission arguments are reserved by AgentScope.")}</p>
           <Textarea className="min-h-32 font-mono text-xs" value={customArgsText} disabled={!canEdit} onChange={event => setCustomArgsText(event.target.value)} placeholder={'--profile\nwork'} />
-          <div><div className="mb-2 text-sm font-medium">Custom argument preview</div><code className="block overflow-auto rounded-lg bg-slate-950 p-4 text-xs text-slate-100">{[commandHeader(provider), ...customArgs.map(quoteArgument)].join(' ')}</code></div>
+          <div><div className="mb-2 text-sm font-medium">{translate("Custom argument preview")}</div><code className="block overflow-auto rounded-lg bg-slate-950 p-4 text-xs text-slate-100">{[commandHeader(provider), ...customArgs.map(quoteArgument)].join(' ')}</code></div>
         </CardContent>
       </details>
     </Card>
 
     <Card>
-      <CardHeader><CardTitle>Effective configuration preview</CardTitle><CardDescription>Profile v{settings.runtimeProfile.version} baseline plus this Agent's structured overrides. The immutable attempt snapshot is authoritative after dispatch.</CardDescription></CardHeader>
+      <CardHeader><CardTitle>{translate("Effective configuration preview")}</CardTitle><CardDescription>{translate("Profile v")}{settings.runtimeProfile.version} {translate("baseline plus this Agent's structured overrides. The immutable attempt snapshot is authoritative after dispatch.")}</CardDescription></CardHeader>
       <CardContent><JsonViewer value={resolvedConfiguration} className="max-h-72" /></CardContent>
     </Card>
 
-    <div className="flex items-center justify-end gap-3">{message && <span className={`mr-auto text-sm ${message.tone === 'ok' ? 'text-emerald-600' : 'text-red-600'}`}>{message.text}</span>}<Button onClick={() => void save()} disabled={!canEdit || saving}>{saving ? 'Saving…' : 'Save settings'}</Button></div>
+    <div className="flex items-center justify-end gap-3">{message && <span className={`mr-auto text-sm ${message.tone === 'ok' ? 'text-emerald-600' : 'text-red-600'}`}>{message.text}</span>}<Button onClick={() => void save()} disabled={!canEdit || saving}>{saving ? translate("Saving…") : translate("Save settings")}</Button></div>
   </div>;
 }

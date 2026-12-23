@@ -38,6 +38,7 @@ import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.extensions.jdbc.dialect.AbstractJdbcDialect;
 import io.agentscope.extensions.jdbc.store.JdbcStore;
 import io.agentscope.extensions.model.dashscope.DashScopeChatModel;
+import io.agentscope.extensions.model.ollama.OllamaChatModel;
 import io.agentscope.harness.agent.filesystem.remote.store.BaseStore;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -47,6 +48,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -57,9 +59,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <ul>
  *   <li>{@link ObjectMapper} — shared JSON helper when Jackson auto-configuration does not expose
  *       one (WebFlux / Boot 4 setups);
- *   <li>{@link Model} — optional default DashScope model for agents whose snapshot does not pin a
- *       model name; skipped when no api-key is configured so {@code Optional<Model>} injection
- *       sites receive {@code Optional.empty()};
+ *   <li>{@link Model} — default model selected by {@code builder.model-provider} for agents whose
+ *       snapshot does not pin a model name; DashScope additionally requires an api-key;
  *   <li>{@link BaseStore} — JDBC-backed shared key/value store. The control plane writes agent
  *       definition files (skills, subagents, mirrors) through it; the data plane reads the same
  *       namespaces from the shared database when materializing agents;
@@ -103,6 +104,10 @@ public class DataPlaneConfig {
     @Bean
     @ConditionalOnMissingBean(Model.class)
     @ConditionalOnExpression("'${builder.dashscope.api-key:${claw.dashscope.api-key:}}' != ''")
+    @ConditionalOnProperty(
+            name = "builder.model-provider",
+            havingValue = "dashscope",
+            matchIfMissing = true)
     public Model dashscopeModel() {
         log.info("Building DashScopeChatModel: model={}", dashscopeModelName);
         return DashScopeChatModel.builder()
@@ -110,6 +115,16 @@ public class DataPlaneConfig {
                 .modelName(dashscopeModelName)
                 .stream(dashscopeStream)
                 .build();
+    }
+
+    /** Creates the native Ollama default model without cloud credentials. */
+    @Bean
+    @ConditionalOnMissingBean(Model.class)
+    @ConditionalOnProperty(name = "builder.model-provider", havingValue = "ollama")
+    public Model ollamaModel(
+            @Value("${builder.ollama.base-url}") String baseUrl,
+            @Value("${builder.ollama.model-name}") String modelName) {
+        return OllamaChatModel.builder().baseUrl(baseUrl).modelName(modelName).stream(true).build();
     }
 
     /**

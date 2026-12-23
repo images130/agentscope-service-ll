@@ -19,6 +19,7 @@
  * Licensed under the Apache License, Version 2.0.
  */
 
+import { useTranslation } from 'react-i18next';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '@/lib/apiClient';
@@ -56,6 +57,7 @@ function stored(key: string): string {
 }
 
 export function ScopeProvider({ children }: { children: ReactNode }) {
+  const { t: translate } = useTranslation();
   const [params, setParams] = useSearchParams();
   const qc = useQueryClient();
   const [refresh, setRefresh] = useState(0);
@@ -203,7 +205,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
     return <div className="flex h-full items-center justify-center px-6 text-center text-sm text-destructive">{scopeError}</div>;
   }
   if (!descriptor) {
-    return <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Loading console…</div>;
+    return <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{translate("Loading console…")}</div>;
   }
   return <ScopeContext.Provider key={`${token}:${tenant}:${namespace}:${authorityVersion}`} value={value}>{children}</ScopeContext.Provider>;
 }

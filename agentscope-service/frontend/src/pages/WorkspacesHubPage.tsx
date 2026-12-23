@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, FolderOpen, Plus, Trash2 } from 'lucide-react';
@@ -27,6 +28,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, Dia
 import { Input } from '../components/ui/input';
 
 export default function WorkspacesHubPage() {
+  const { t: translate } = useTranslation();
   const navigate = useNavigate();
   const scope = useControlPlaneScope();
   const [items, setItems] = useState<WorkspaceSummary[]>([]);
@@ -66,14 +68,14 @@ export default function WorkspacesHubPage() {
   return (
     <Page className="max-w-[1200px]">
       <PageHeader
-        title="Workspaces"
-        description="Author skills, tools, subagents, and AGENTS.md in a reusable workspace, then link Agents to it."
-        actions={<Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />New workspace</Button>}
+        title={translate("Workspaces")}
+        description={translate("Author skills, tools, subagents, and AGENTS.md in a reusable workspace, then link Agents to it.")}
+        actions={<Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />{translate("New workspace")}</Button>}
       />
       {err && <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{err}</div>}
       {items.length ? (
         <Card className="overflow-hidden">
-          <div className="border-b border-slate-100 px-5 py-3 text-xs text-slate-500">{items.length} workspace{items.length === 1 ? '' : 's'}</div>
+          <div className="border-b border-slate-100 px-5 py-3 text-xs text-slate-500">{items.length} {translate("workspace")}{items.length === 1 ? '' : 's'}</div>
           <div className="divide-y divide-slate-100">
             {items.map((workspace) => (
               <div key={workspace.id} className="group flex items-center gap-3 px-5 py-4 hover:bg-slate-50/70">
@@ -81,14 +83,14 @@ export default function WorkspacesHubPage() {
                 <button className="min-w-0 flex-1 text-left" onClick={() => navigate(scope.scopedPath(`/agent-center/workspaces/${encodeURIComponent(workspace.id)}`))}>
                   <div className="truncate text-sm font-semibold text-slate-900 group-hover:text-indigo-700">{workspace.name}</div>
                   <div className="mt-1 truncate text-xs text-slate-500">
-                    {workspace.description || workspace.id} · v{workspace.version}{workspace.agentsMdExists ? ' · AGENTS.md' : ''} · {workspace.skillCount ?? 0} skills · {workspace.subagentCount ?? 0} subagents
+                    {workspace.description || workspace.id} · v{workspace.version}{workspace.agentsMdExists ? ' · AGENTS.md' : ''} · {workspace.skillCount ?? 0} {translate("skills ·")} {workspace.subagentCount ?? 0} {translate("subagents")}
                   </div>
                 </button>
                 <Button
                   variant="ghost"
                   size="icon"
                   className="text-slate-400 hover:text-red-600"
-                  aria-label={`Delete ${workspace.name}`}
+                  aria-label={translate("Delete {{value0}}", { value0: (workspace.name) })}
                   onClick={async () => {
                     if (!confirm(`Delete workspace ${workspace.name}?`)) return;
                     try {
@@ -106,15 +108,15 @@ export default function WorkspacesHubPage() {
             ))}
           </div>
         </Card>
-      ) : !err && <EmptyState title="No workspaces yet" description="Create a workspace to share tools, skills, and operating instructions across Agents." action={<Button size="sm" onClick={() => setCreateOpen(true)}>Create workspace</Button>} />}
+      ) : !err && <EmptyState title={translate("No workspaces yet")} description={translate("Create a workspace to share tools, skills, and operating instructions across Agents.")} action={<Button size="sm" onClick={() => setCreateOpen(true)}>{translate("Create workspace")}</Button>} />}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent size="md">
-          <DialogHeader><DialogTitle>Create workspace</DialogTitle><DialogDescription>Start a reusable home for Agent tools, skills, and instructions.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{translate("Create workspace")}</DialogTitle><DialogDescription>{translate("Start a reusable home for Agent tools, skills, and instructions.")}</DialogDescription></DialogHeader>
           <DialogBody>
             <form onSubmit={(event) => { event.preventDefault(); void onCreate(); }} className="space-y-5">
-              <label className="block space-y-2 text-sm font-medium text-slate-700">Name<Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Research workspace" autoFocus required /></label>
-              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>Cancel</Button><Button type="submit" disabled={creating || !name.trim()}>{creating ? 'Creating…' : 'Create workspace'}</Button></div>
+              <label className="block space-y-2 text-sm font-medium text-slate-700">{translate("Name")}<Input value={name} onChange={(event) => setName(event.target.value)} placeholder={translate("Research workspace")} autoFocus required /></label>
+              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>{translate("Cancel")}</Button><Button type="submit" disabled={creating || !name.trim()}>{creating ? translate("Creating…") : translate("Create workspace")}</Button></div>
             </form>
           </DialogBody>
         </DialogContent>

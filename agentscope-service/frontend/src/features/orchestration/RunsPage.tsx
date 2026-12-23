@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { WorkflowExecution } from "./WorkflowExecution";
 import { namespaceCan } from "@/lib/namespaceScope";
 import { allowedRunControls } from "./model";
@@ -62,6 +63,7 @@ function tone(state: string) {
 }
 
 function RunList() {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const runs = useQuery({
     queryKey: ["orchestration-runs", scope.tenant, scope.namespace],
@@ -78,24 +80,24 @@ function RunList() {
   return (
     <Page>
       <PageHeader
-        title="Orchestration Runs"
-        description="Direct, adaptive, declared, and subrun execution across Managed, External Application, and Hosted Runtime backends."
+        title={translate("Orchestration Runs")}
+        description={translate("Direct, adaptive, declared, and subrun execution across Managed, External Application, and Hosted Runtime backends.")}
       />
       {!runs.isLoading && !runs.data?.runs.length ? (
         <EmptyState
-          title="No runs"
-          description="Assign an Issue or start a published Definition."
+          title={translate("No runs")}
+          description={translate("Assign an Issue or start a published Definition.")}
         />
       ) : (
         <div className="overflow-hidden rounded-xl border bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-muted/40">
               <tr>
-                <th className="p-4">Run</th>
-                <th>Mode</th>
-                <th>Issue</th>
-                <th>State</th>
-                <th>Created</th>
+                <th className="p-4">{translate("Run")}</th>
+                <th>{translate("Mode")}</th>
+                <th>{translate("Issue")}</th>
+                <th>{translate("State")}</th>
+                <th>{translate("Created")}</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -109,7 +111,7 @@ function RunList() {
                       {run.id.slice(0, 10)}
                     </Link>
                   </td>
-                  <td>{run.mode}</td>
+                  <td>{translate(run.mode || '')}</td>
                   <td>
                     <Link
                       to={scope.scopedPath(`/work/issues/${run.rootIssueId}`)}
@@ -123,7 +125,7 @@ function RunList() {
                     </Link>
                   </td>
                   <td>
-                    <Badge tone={tone(run.state)}>{run.state}</Badge>
+                    <Badge tone={tone(run.state)}>{translate(run.state || '')}</Badge>
                   </td>
                   <td>{formatRelative(run.createdAt)}</td>
                 </tr>
@@ -137,6 +139,7 @@ function RunList() {
 }
 
 function RunDetail({ id }: { id: string }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -202,10 +205,10 @@ function RunDetail({ id }: { id: string }) {
         {graph.error ? (
           <>
             <p role="alert">{String(graph.error)}</p>
-            <Button onClick={() => graph.refetch()}>Retry</Button>
+            <Button onClick={() => graph.refetch()}>{translate("Retry")}</Button>
           </>
         ) : (
-          "Loading execution…"
+          translate("Loading execution…")
         )}
       </Page>
     );
@@ -234,19 +237,17 @@ function RunDetail({ id }: { id: string }) {
       <Link
         to={scope.scopedPath(`/work/issues/${run.rootIssueId}`)}
         className="text-sm text-muted-foreground"
-      >
-        ← Issue
-      </Link>
+      >{translate("← Issue")}</Link>
       <PageHeader
         title={
           <span className="flex gap-3">
             Execution {run.id.slice(0, 10)}{" "}
-            <Badge tone={tone(run.state)}>{run.state}</Badge>
+            <Badge tone={tone(run.state)}>{translate(run.state || '')}</Badge>
           </span>
         }
         description={
           <span className="break-words">
-            {run.mode} run ·{" "}
+            {translate(run.mode || '')} run ·{" "}
             {entityDisplayName(identities, "issue", run.rootIssueId)}
           </span>
         }
@@ -257,31 +258,23 @@ function RunDetail({ id }: { id: string }) {
                 variant="outline"
                 disabled={mutate.isPending}
                 onClick={() => mutate.mutate("pause")}
-              >
-                Pause
-              </Button>
+              >{translate("Pause")}</Button>
             )}
             {canEdit && run.state === "paused" && (
               <Button
                 disabled={mutate.isPending}
                 onClick={() => mutate.mutate("resume")}
-              >
-                Resume
-              </Button>
+              >{translate("Resume")}</Button>
             )}
             {canEdit && allowedRunControls(run.state).includes("cancel") && (
               <Button
                 variant="destructive"
                 disabled={mutate.isPending}
                 onClick={() => mutate.mutate("cancel")}
-              >
-                Cancel
-              </Button>
+              >{translate("Cancel")}</Button>
             )}
             {canEdit && terminal.has(run.state) && run.definitionRevisionId && (
-              <Button onClick={() => rerun.mutate()} disabled={rerun.isPending}>
-                Rerun
-              </Button>
+              <Button onClick={() => rerun.mutate()} disabled={rerun.isPending}>{translate("Rerun")}</Button>
             )}
           </div>
         }
@@ -303,27 +296,23 @@ function RunDetail({ id }: { id: string }) {
       )}
       <WorkflowExecution graph={graph.data} canEdit={canEdit} />
       <details>
-        <summary className="cursor-pointer text-sm font-medium">
-          Execution diagnostics · tasks, attempts and events
-        </summary>
+        <summary className="cursor-pointer text-sm font-medium">{translate("Execution diagnostics · tasks, attempts and events")}</summary>
         {toolFailures.length > 0 && (
           <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
             <div className="flex items-center justify-between gap-3">
               <div className="font-semibold">
-                {toolFailures.length} tool failure
-                {toolFailures.length === 1 ? "" : "s"} recorded
+                {toolFailures.length} {translate("tool failure")}
+                {toolFailures.length === 1 ? "" : "s"} {translate("recorded")}
               </div>
               {failureSessionRef && (
                 <Link
                   className="shrink-0 font-medium underline"
                   to={scope.scopedPath(`/work/sessions/${failureSessionRef}`)}
-                >
-                  Open agent session
-                </Link>
+                >{translate("Open agent session")}</Link>
               )}
             </div>
             <div className="mt-1 break-words text-xs">
-              First failure: {String(firstToolFailure?.toolName || "tool")} —{" "}
+              {translate("First failure:")} {String(firstToolFailure?.toolName || "tool")} —{" "}
               {String(firstToolFailure?.message || "No error message")}
             </div>
           </div>
@@ -331,9 +320,8 @@ function RunDetail({ id }: { id: string }) {
         {dispatchDeferrals.length > 0 && (
           <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             <div className="font-semibold">
-              {dispatchDeferrals.length} Agent task
-              {dispatchDeferrals.length === 1 ? "" : "s"} waiting for runtime
-              dispatch
+              {dispatchDeferrals.length} {translate("Agent task")}
+              {dispatchDeferrals.length === 1 ? "" : "s"} {translate("waiting for runtime dispatch")}
             </div>
             <div className="mt-1 break-words text-xs">
               {String(
@@ -347,7 +335,7 @@ function RunDetail({ id }: { id: string }) {
           <section className="space-y-5">
             {run.input != null && (
               <div className="rounded-xl border bg-white p-5">
-                <h2 className="font-semibold">Original request input</h2>
+                <h2 className="font-semibold">{translate("Original request input")}</h2>
                 <pre className="mt-3 whitespace-pre-wrap break-words rounded bg-muted p-3 text-sm">
                   {typeof run.input === "string"
                     ? run.input
@@ -356,22 +344,22 @@ function RunDetail({ id }: { id: string }) {
               </div>
             )}
             <div className="rounded-xl border bg-white p-5">
-              <h2 className="font-semibold">Execution graph</h2>
+              <h2 className="font-semibold">{translate("Execution graph")}</h2>
               <div className="mt-4 grid gap-3 md:grid-cols-2">
                 {nodes.map((node) => (
                   <article key={node.id} className="rounded-lg border p-3">
                     <div className="flex justify-between">
                       <strong>{node.nodeKey}</strong>
-                      <Badge tone={tone(node.state)}>{node.state}</Badge>
+                      <Badge tone={tone(node.state)}>{translate(node.state || '')}</Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {node.type}
                       {node.role ? ` · ${node.role}` : ""}
                     </p>
                     <div className="mt-2 text-xs">
-                      in{" "}
+                      {translate("in")}{" "}
                       {edges.filter((edge) => edge.toNodeId === node.id).length}{" "}
-                      · out{" "}
+                      {translate("· out")}{" "}
                       {
                         edges.filter((edge) => edge.fromNodeId === node.id)
                           .length
@@ -387,9 +375,7 @@ function RunDetail({ id }: { id: string }) {
               </div>
             </div>
             <div className="rounded-xl border bg-white p-5">
-              <h2 className="font-semibold">
-                Agent steps and runtime attempts
-              </h2>
+              <h2 className="font-semibold">{translate("Agent steps and runtime attempts")}</h2>
               <div className="mt-3 space-y-3">
                 {tasks.map((task) => (
                   <div
@@ -409,7 +395,7 @@ function RunDetail({ id }: { id: string }) {
                       entityRef={task.agentId}
                       secondary
                     />{" "}
-                    · {task.status}
+                    · {translate(task.status || '')}
                     <div className="mt-1 text-xs">
                       <Link
                         className="text-primary"
@@ -423,7 +409,7 @@ function RunDetail({ id }: { id: string }) {
                           entityRef={String(task.issueId)}
                         />
                       </Link>{" "}
-                      · {task.leaderTask ? "Lead decision" : "Worker task"}
+                      · {task.leaderTask ? translate("Lead decision") : translate("Worker task")}
                     </div>
                     <div className="mt-2 space-y-2">
                       {attempts
@@ -436,7 +422,7 @@ function RunDetail({ id }: { id: string }) {
                             <div className="flex flex-wrap gap-2">
                               <Badge>
                                 {attempt.backendKind} #{attempt.attempt} ·{" "}
-                                {attempt.state}
+                                {translate(attempt.state || '')}
                               </Badge>
                               <code>{attempt.id}</code>
                               {attempt.hostId && (
@@ -452,21 +438,18 @@ function RunDetail({ id }: { id: string }) {
                                     to={scope.scopedPath(
                                       `/work/sessions/${attempt.sessionRef}`,
                                     )}
-                                  >
-                                    Session
-                                  </Link>
+                                  >{translate("Session")}</Link>
                                 </Button>
                               )}
                             </div>
                             {attempt.sessionId && !attempt.sessionRef && (
                               <div className="mt-1 text-xs text-amber-700">
-                                Runtime session {attempt.sessionId} has no
-                                resolved diagnostics link.
+                                {translate("Runtime session")} {attempt.sessionId} {translate("has no resolved diagnostics link.")}
                               </div>
                             )}
                             {attempt.providerSessionId && (
                               <div className="mt-1 text-xs text-muted-foreground">
-                                Provider session: {attempt.providerSessionId}
+                                {translate("Provider session:")} {attempt.providerSessionId}
                               </div>
                             )}
                             {attempt.failureMessage && (
@@ -494,12 +477,12 @@ function RunDetail({ id }: { id: string }) {
           </section>
           <aside className="space-y-4">
             <div className="rounded-xl border bg-white p-4">
-              <h2 className="font-semibold">Signal</h2>
+              <h2 className="font-semibold">{translate("Signal")}</h2>
               <div className="mt-3 flex gap-2">
                 <Input
                   value={signal}
                   onChange={(event) => setSignal(event.target.value)}
-                  placeholder="signal name"
+                  placeholder={translate("signal name")}
                 />
                 <Button
                   disabled={
@@ -509,13 +492,11 @@ function RunDetail({ id }: { id: string }) {
                     terminal.has(run.state)
                   }
                   onClick={() => send.mutate()}
-                >
-                  Send
-                </Button>
+                >{translate("Send")}</Button>
               </div>
             </div>
             <div className="rounded-xl border bg-white p-4">
-              <h2 className="font-semibold">Usage / policy</h2>
+              <h2 className="font-semibold">{translate("Usage / policy")}</h2>
               <pre className="mt-3 overflow-auto rounded bg-muted p-3 text-xs">
                 {JSON.stringify(
                   { usage: run.usage, policy: run.policySnapshot },
@@ -525,11 +506,8 @@ function RunDetail({ id }: { id: string }) {
               </pre>
             </div>
             <div className="rounded-xl border bg-white p-4">
-              <h2 className="font-semibold">Events</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Provider-native events, dispatch diagnostics, and structured
-                tool failures are retained on the same Run timeline.
-              </p>
+              <h2 className="font-semibold">{translate("Events")}</h2>
+              <p className="mt-1 text-xs text-muted-foreground">{translate("Provider-native events, dispatch diagnostics, and structured tool failures are retained on the same Run timeline.")}</p>
               <ol className="mt-3 max-h-[40rem] space-y-2 overflow-auto">
                 {events.data?.events.map((event) => {
                   const eventTask = tasks.find(
@@ -581,12 +559,12 @@ function RunDetail({ id }: { id: string }) {
                                 `/work/executions/tasks/${eventTask.id}`,
                               )}
                             >
-                              Task {eventTask.id.slice(0, 8)}
+                              {translate("Task")} {eventTask.id.slice(0, 8)}
                             </Link>
                           </>
                         )}
                         {event.attemptId && (
-                          <> · Attempt {event.attemptId.slice(0, 8)}</>
+                          <> {translate("· Attempt")} {event.attemptId.slice(0, 8)}</>
                         )}
                       </div>
                       <div
@@ -611,9 +589,7 @@ function RunDetail({ id }: { id: string }) {
                           className="mt-1"
                           open={failed || deferred || recovered}
                         >
-                          <summary className="cursor-pointer text-muted-foreground">
-                            Payload
-                          </summary>
+                          <summary className="cursor-pointer text-muted-foreground">{translate("Payload")}</summary>
                           <pre className="mt-1 overflow-auto whitespace-pre-wrap rounded bg-muted p-2">
                             {JSON.stringify(event.payload, null, 2)}
                           </pre>

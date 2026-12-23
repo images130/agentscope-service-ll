@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -42,6 +43,7 @@ import {
 } from "./WorkSurface";
 
 export default function WorkOverviewPage() {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const roles = getRoles().map((role) => role.toLowerCase());
   const canUseAgentCenter = roles.includes("admin") || roles.includes("operator") || roles.includes("agent_developer");
@@ -70,21 +72,21 @@ export default function WorkOverviewPage() {
   ]);
   const cards = [
     {
-      label: "Open issues",
+      label: translate("Open issues"),
       value: issueItems.filter((issue) => !["done", "cancelled"].includes(issue.status)).length,
       loading: issues.isLoading,
       to: "/work/issues",
       icon: CircleDotDashed,
     },
     ...(canUseAgentCenter ? [{
-      label: "Teams",
+      label: translate("Teams"),
       value: teams.data?.items.length || 0,
       loading: teams.isLoading,
       to: "/agent-center/teams",
       icon: Users,
     }] : []),
     {
-      label: "Needs attention",
+      label: translate("Needs attention"),
       value: attentionCount,
       loading: inbox.isLoading,
       to: "/work/inbox",
@@ -95,12 +97,12 @@ export default function WorkOverviewPage() {
   return (
     <WorkPage>
       <WorkPageHeader
-        title="Overview"
-        description="Track durable work, agent execution, and the decisions that need your attention."
+        title={translate("Overview")}
+        description={translate("Track durable work, agent execution, and the decisions that need your attention.")}
         actions={
           <Button asChild>
             <Link to={scope.scopedPath("/work/issues?new=1")}>
-              <Plus className="h-4 w-4" /> New issue
+              <Plus className="h-4 w-4" /> {translate("New issue")}
             </Link>
           </Button>
         }
@@ -132,12 +134,12 @@ export default function WorkOverviewPage() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(320px,0.8fr)]">
         <WorkPanel>
           <WorkPanelHeader
-            title="Recent issues"
-            description={scope.selectorVisible ? "The latest work in this namespace" : "The latest work"}
+            title={translate("Recent issues")}
+            description={scope.selectorVisible ? translate("The latest work in this namespace") : translate("The latest work")}
             action={
               <Button variant="ghost" size="sm" asChild>
                 <Link to={scope.scopedPath("/work/issues")}>
-                  View all <ArrowRight className="h-4 w-4" />
+                  {translate("View all")} <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
             }
@@ -162,7 +164,7 @@ export default function WorkOverviewPage() {
                     <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
                       <span className="font-mono">{issue.identifier || issue.id.slice(0, 8)}</span>
                       <span aria-hidden="true">·</span>
-                      {issue.assigneeRef ? <EntityIdentityText identities={identities} type={issue.assigneeType} entityRef={issue.assigneeRef} /> : <span>Unassigned</span>}
+                      {issue.assigneeRef ? <EntityIdentityText identities={identities} type={issue.assigneeType} entityRef={issue.assigneeRef} /> : <span>{translate("Unassigned")}</span>}
                     </div>
                   </div>
                   <span className="hidden text-xs text-slate-400 sm:block">{formatRelative(issue.updatedAt)}</span>
@@ -172,11 +174,11 @@ export default function WorkOverviewPage() {
             </div>
           ) : (
             <WorkEmpty
-              title="No issues yet"
-              description="Create the first issue to start a durable work thread."
+              title={translate("No issues yet")}
+              description={translate("Create the first issue to start a durable work thread.")}
               action={
                 <Button size="sm" asChild>
-                  <Link to={scope.scopedPath("/work/issues?new=1")}>Create issue</Link>
+                  <Link to={scope.scopedPath("/work/issues?new=1")}>{translate("Create issue")}</Link>
                 </Button>
               }
             />
@@ -185,11 +187,11 @@ export default function WorkOverviewPage() {
 
         <WorkPanel>
           <WorkPanelHeader
-            title="Needs attention"
-            description={attentionCount ? `${attentionCount} messages need attention` : "You are all caught up"}
+            title={translate("Needs attention")}
+            description={attentionCount ? translate("{{value0}} messages need attention", { value0: (attentionCount) }) : translate("You are all caught up")}
             action={
               <Button variant="ghost" size="sm" asChild>
-                <Link to={scope.scopedPath("/work/inbox")}>Open inbox</Link>
+                <Link to={scope.scopedPath("/work/inbox")}>{translate("Open inbox")}</Link>
               </Button>
             }
           />
@@ -215,8 +217,8 @@ export default function WorkOverviewPage() {
           ) : (
             <WorkEmpty
               className="min-h-64"
-              title="Nothing needs attention"
-              description="Mentions, blocked work, and approval requests will appear here."
+              title={translate("Nothing needs attention")}
+              description={translate("Mentions, blocked work, and approval requests will appear here.")}
             />
           )}
         </WorkPanel>

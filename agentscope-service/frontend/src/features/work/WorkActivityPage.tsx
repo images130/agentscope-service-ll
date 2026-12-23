@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -92,6 +93,7 @@ function dayLabel(value: string) {
 }
 
 export default function WorkActivityPage() {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const queryClient = useQueryClient();
   const roles = getRoles().map((role) => role.toLowerCase());
@@ -152,11 +154,11 @@ export default function WorkActivityPage() {
   return (
     <WorkPage>
       <WorkPageHeader
-        title="Activity"
-        description="A chronological view of work changes, decisions, comments, and agent execution."
+        title={translate("Activity")}
+        description={translate("A chronological view of work changes, decisions, comments, and agent execution.")}
         actions={
           <Button variant="outline" onClick={() => void feed.refetch()} disabled={feed.isFetching}>
-            <RefreshCw className={feed.isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} /> Refresh
+            <RefreshCw className={feed.isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} /> {translate("Refresh")}
           </Button>
         }
       />
@@ -164,15 +166,15 @@ export default function WorkActivityPage() {
       <div className="flex justify-end">
         <label className="relative w-full sm:w-80">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input className="pl-9 shadow-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search activity" />
+          <Input className="pl-9 shadow-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={translate("Search activity")} />
         </label>
       </div>
 
       {canOperate && !!deadLetters.data?.items.length && (
         <WorkPanel>
           <WorkPanelHeader
-            title="Delivery failures"
-            description="Control-plane events that exhausted automatic retries. Replay after the underlying problem is resolved."
+            title={translate("Delivery failures")}
+            description={translate("Control-plane events that exhausted automatic retries. Replay after the underlying problem is resolved.")}
           />
           <div className="divide-y divide-slate-100">
             {deadLetters.data.items.map((event) => (
@@ -183,12 +185,10 @@ export default function WorkActivityPage() {
                 <div className="min-w-0 flex-1">
                   <div className="font-medium text-slate-900">{event.eventType}</div>
                   <div className="truncate text-xs text-slate-500">
-                    {event.aggregateType}/{event.aggregateId} · attempts {event.attempts} · {event.lastError}
+                    {event.aggregateType}/{event.aggregateId} {translate("· attempts")} {event.attempts} · {event.lastError}
                   </div>
                 </div>
-                <Button size="sm" variant="outline" disabled={replay.isPending} onClick={() => replay.mutate(event.id)}>
-                  Replay
-                </Button>
+                <Button size="sm" variant="outline" disabled={replay.isPending} onClick={() => replay.mutate(event.id)}>{translate("Replay")}</Button>
               </div>
             ))}
           </div>
@@ -197,13 +197,13 @@ export default function WorkActivityPage() {
 
       <WorkPanel>
         <WorkPanelHeader
-          title="Workspace timeline"
-          description={feed.isLoading ? "Loading activity…" : `${filtered.length} event${filtered.length === 1 ? "" : "s"} across recent issues`}
+          title={translate("Workspace timeline")}
+          description={feed.isLoading ? translate("Loading activity…") : translate("{{value0}} event{{value1}} across recent issues", { value0: (filtered.length), value1: (filtered.length === 1 ? ("") : (translate("s"))) })}
         />
         {feed.isLoading ? (
           <WorkLoadingRows rows={7} />
         ) : feed.isError ? (
-          <WorkEmpty title="Activity could not be loaded" description="Check the control plane connection and try again." />
+          <WorkEmpty title={translate("Activity could not be loaded")} description={translate("Check the control plane connection and try again.")} />
         ) : groups.length ? (
           <div>
             {groups.map((group) => (
@@ -243,8 +243,8 @@ export default function WorkActivityPage() {
           </div>
         ) : (
           <WorkEmpty
-            title={search ? "No matching activity" : "No activity yet"}
-            description={search ? "Try another search term." : "Issue updates, discussions, and agent results will appear here."}
+            title={search ? translate("No matching activity") : translate("No activity yet")}
+            description={search ? translate("Try another search term.") : translate("Issue updates, discussions, and agent results will appear here.")}
           />
         )}
       </WorkPanel>

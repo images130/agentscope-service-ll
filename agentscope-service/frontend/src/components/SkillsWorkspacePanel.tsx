@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   WorkspaceSkillInfo,
@@ -133,6 +134,7 @@ export default function SkillsWorkspacePanel({
   onRequestBrowse,
   readOnly = false,
 }: Props) {
+  const { t: translate } = useTranslation();
   const [allSkills, setAllSkills] = useState<WorkspaceSkillInfo[]>([]);
   const [selectedDir, setSelectedDir] = useState<string | null>(null);
   const [detail, setDetail] = useState<WorkspaceSkillDetail | null>(null);
@@ -240,23 +242,18 @@ export default function SkillsWorkspacePanel({
       <div style={sidebarStyle}>
         <div style={sidebarHeaderStyle}>
           <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0f172a' }}>
-            Installed Skills ({skills.length})
+            {translate("Installed Skills (")}{skills.length})
           </span>
           {!readOnly && onRequestBrowse && (
-            <button onClick={onRequestBrowse} style={buttonStyle} disabled={busy}>
-              + Install
-            </button>
+            <button onClick={onRequestBrowse} style={buttonStyle} disabled={busy}>{translate("+ Install")}</button>
           )}
         </div>
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {skills.length === 0 ? (
             <div style={{ padding: 16, color: '#94a3b8', fontSize: '0.85rem' }}>
-              <div style={{ fontWeight: 600, color: '#475569', marginBottom: 6 }}>
-                No skills yet.
-              </div>
-              Author a skill under
-              <code> workspace/skills/&lt;name&gt;/SKILL.md </code>via the Workspace file tree —
-              it will show up here.
+              <div style={{ fontWeight: 600, color: '#475569', marginBottom: 6 }}>{translate("No skills yet.")}</div>
+              {translate("Author a skill under")}
+              <code> workspace/skills/&lt;name&gt;/SKILL.md </code>{translate("via the Workspace file tree — it will show up here.")}
             </div>
           ) : (
             skills.map(s => (
@@ -288,9 +285,7 @@ export default function SkillsWorkspacePanel({
                     // Custom (workspace-authored) skills get a "custom" badge so they aren't
                     // visually mistaken for an unbadged marketplace entry — the same visual slot
                     // is reused so list items stay aligned regardless of origin.
-                    <span style={customBadgeStyle} title="Authored in this workspace">
-                      custom
-                    </span>
+                    <span style={customBadgeStyle} title={translate("Authored in this workspace")}>{translate("custom")}</span>
                   )}
                 </div>
                 {s.description && (
@@ -319,9 +314,9 @@ export default function SkillsWorkspacePanel({
                   }}
                 >
                   <span>{(s.sizeBytes / 1024).toFixed(1)} KB</span>
-                  {s.resourceCount > 0 && <span>{s.resourceCount} resources</span>}
-                  {s.hasReferences && <span>references/</span>}
-                  {s.hasScripts && <span>scripts/</span>}
+                  {s.resourceCount > 0 && <span>{s.resourceCount} {translate("resources")}</span>}
+                  {s.hasReferences && <span>{translate("references/")}</span>}
+                  {s.hasScripts && <span>{translate("scripts/")}</span>}
                 </div>
               </div>
             ))
@@ -330,9 +325,9 @@ export default function SkillsWorkspacePanel({
       </div>
       <div style={detailStyle}>
         {!selectedDir ? (
-          <div style={{ padding: 24, color: '#94a3b8' }}>Select a skill to view or edit.</div>
+          <div style={{ padding: 24, color: '#94a3b8' }}>{translate("Select a skill to view or edit.")}</div>
         ) : !detail ? (
-          <div style={{ padding: 24, color: '#94a3b8' }}>Loading…</div>
+          <div style={{ padding: 24, color: '#94a3b8' }}>{translate("Loading…")}</div>
         ) : (
           <>
             <div style={toolbarStyle}>
@@ -340,26 +335,26 @@ export default function SkillsWorkspacePanel({
               {selectedSkill?.marketplace ? (
                 <span
                   style={{ fontSize: '0.78rem', color: '#64748b' }}
-                  title={`Installed from ${selectedSkill.marketplace.repoType}: ${selectedSkill.marketplace.repoLocation}`}
+                  title={translate("Installed from {{value0}}: {{value1}}", { value0: (selectedSkill.marketplace.repoType), value1: (selectedSkill.marketplace.repoLocation) })}
                 >
-                  · from <b>{selectedSkill.marketplace.repoType}</b>
+                  {translate("· from")} <b>{selectedSkill.marketplace.repoType}</b>
                   {selectedSkill.marketplace.originalName &&
                     selectedSkill.marketplace.originalName !== selectedDir &&
-                    ` (orig: ${selectedSkill.marketplace.originalName})`}
+                    translate("(orig: {{value0}})", { value0: (selectedSkill.marketplace.originalName) })}
                 </span>
               ) : (
                 selectedSkill && (
                   <span
                     style={{ fontSize: '0.78rem', color: '#64748b' }}
-                    title="Authored directly in this workspace (no marketplace lineage)"
+                    title={translate("Authored directly in this workspace (no marketplace lineage)")}
                   >
-                    · <b>custom</b>
+                    · <b>{translate("custom")}</b>
                   </span>
                 )
               )}
               <span style={{ flex: 1 }} />
               {!readOnly && dirty && (
-                <span style={{ fontSize: '0.78rem', color: '#d97706' }}>unsaved</span>
+                <span style={{ fontSize: '0.78rem', color: '#d97706' }}>{translate("unsaved")}</span>
               )}
               {!readOnly && (
                 <>
@@ -372,11 +367,9 @@ export default function SkillsWorkspacePanel({
                       border: dirty ? '1px solid #6366f1' : '1px solid #c7d2fe',
                     }}
                     disabled={!dirty || busy}
-                  >
-                    Save
-                  </button>
+                  >{translate("Save")}</button>
                   <button onClick={handleDelete} style={dangerButtonStyle} disabled={busy}>
-                    {selectedSkill?.origin === 'marketplace' ? 'Uninstall' : 'Delete'}
+                    {selectedSkill?.origin === 'marketplace' ? translate("Uninstall") : translate("Delete")}
                   </button>
                 </>
               )}
@@ -412,7 +405,7 @@ export default function SkillsWorkspacePanel({
                     letterSpacing: '0.04em',
                   }}
                 >
-                  Resources ({resourceList.length})
+                  {translate("Resources (")}{resourceList.length})
                 </div>
                 {resourceList.map(r => (
                   <div

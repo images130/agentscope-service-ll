@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/apiClient';
@@ -34,6 +35,7 @@ export function CompressButton({
   pending?: boolean;
   onCompress: (opts: { force?: boolean; queue?: boolean }) => Promise<{ queued?: boolean } | void>;
 }) {
+  const { t: translate } = useTranslation();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -80,30 +82,23 @@ export function CompressButton({
   return (
     <div className="flex flex-col items-end gap-1">
       <Button size="sm" variant="outline" disabled={disabled || pending || working} onClick={onClick}>
-        {working || pending ? 'Compressing…' : 'Compress'}
+        {working || pending ? translate("Compressing…") : translate("Compress")}
       </Button>
       {note && <p className="max-w-xs text-right text-xs text-muted-foreground">{note}</p>}
       {confirmOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md space-y-4 rounded-lg border border-border bg-background p-4 shadow-lg">
-            <h2 className="text-sm font-semibold">Confirm compress</h2>
-            <p className="text-sm text-muted-foreground">
-              This data plane did not report whether the session is mid-turn. Compressing may interrupt
-              in-flight reasoning. Continue anyway?
-            </p>
+            <h2 className="text-sm font-semibold">{translate("Confirm compress")}</h2>
+            <p className="text-sm text-muted-foreground">{translate("This data plane did not report whether the session is mid-turn. Compressing may interrupt in-flight reasoning. Continue anyway?")}</p>
             <div className="flex justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={() => setConfirmOpen(false)}>
-                Cancel
-              </Button>
+              <Button size="sm" variant="outline" onClick={() => setConfirmOpen(false)}>{translate("Cancel")}</Button>
               <Button
                 size="sm"
                 onClick={() => {
                   setConfirmOpen(false);
                   void run({ force: true, queue: true });
                 }}
-              >
-                Force compress
-              </Button>
+              >{translate("Force compress")}</Button>
             </div>
           </div>
         </div>

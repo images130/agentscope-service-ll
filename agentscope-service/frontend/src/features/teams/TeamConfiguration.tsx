@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -82,17 +83,18 @@ export function TeamStructure({
   overview: TeamOverview;
   compact?: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const [selected, setSelected] = useState(team.leaderAgentId);
   const member = overview.members.find((item) => item.agentId === selected);
   const definition = team.members?.find((item) => item.agentId === selected);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Team structure</CardTitle>
+        <CardTitle>{translate("Team structure")}</CardTitle>
         <CardDescription>
           {compact
-            ? `${overview.members.length} Agents · Lead coordinates and accepts worker results`
-            : "Configured roles and current runtime readiness. The Lead chooses whom to involve for each request."}
+            ? translate("{{value0}} Agents · Lead coordinates and accepts worker results", { value0: (overview.members.length) })
+            : translate("Configured roles and current runtime readiness. The Lead chooses whom to involve for each request.")}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -110,7 +112,7 @@ export function TeamStructure({
             <>
               <div className="flex flex-col items-center py-2 text-xs text-muted-foreground">
                 <ArrowDown className="h-5 w-5" />
-                <span>Delegate · receive results</span>
+                <span>{translate("Delegate · receive results")}</span>
               </div>
               <div
                 className={`grid gap-2 ${compact ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}
@@ -127,7 +129,7 @@ export function TeamStructure({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-medium text-muted-foreground">
-                          {item.role}
+                          {translate(item.role || '')}
                         </span>
                         <Badge tone={teamTone(readiness)}>{readiness}</Badge>
                       </div>
@@ -145,10 +147,10 @@ export function TeamStructure({
           <div className="mt-4 text-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium">
-                {member.leader ? "Lead" : member.role}
+                {member.leader ? translate("Lead") : member.role}
               </span>
               <Badge tone={teamTone(member.readiness.state)}>
-                {member.readiness.state}
+                {translate(member.readiness.state || '')}
               </Badge>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -157,9 +159,9 @@ export function TeamStructure({
             {!compact && (
               <p className="mt-3 whitespace-pre-wrap">
                 {member.leader
-                  ? "Coordinates requests, delegates work, reviews results and submits the final response."
+                  ? translate("Coordinates requests, delegates work, reviews results and submits the final response.")
                   : definition?.instructions ||
-                    "No role-specific instructions configured."}
+                    translate("No role-specific instructions configured.")}
               </p>
             )}
           </div>
@@ -179,6 +181,7 @@ export function TeamOrchestration({
   canEdit: boolean;
   onSaved: () => void;
 }) {
+  const { t: translate } = useTranslation();
   const [params, setParams] = useSearchParams();
   const section = ["rules", "limits"].includes(params.get("section") || "")
     ? params.get("section")!
@@ -204,13 +207,13 @@ export function TeamOrchestration({
               aria-pressed={section === key}
               onClick={() => setSection(key)}
             >
-              {label}
+              {translate(label || '')}
             </Button>
           ))}
         </div>
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <GitBranch className="h-3 w-3" />
-          Changes apply to new collaborations.
+          {translate("Changes apply to new collaborations.")}
         </p>
       </div>
       {section === "roles" && (
@@ -225,7 +228,7 @@ export function TeamOrchestration({
             />
             <div>
               <h3 className="mb-3 font-semibold">
-                Workers · {team.members?.length || 0}
+                {translate("Workers ·")} {team.members?.length || 0}
               </h3>
               <MembersEditor
                 teamId={team.id}
@@ -259,6 +262,7 @@ function LeaderEditor({
   canEdit: boolean;
   onSaved: () => void;
 }) {
+  const { t: translate } = useTranslation();
   const [leader, setLeader] = useState(team.leaderAgentId);
   const save = useMutation({
     mutationFn: () => patchTeam(team, { leaderAgentId: leader }),
@@ -267,10 +271,8 @@ function LeaderEditor({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Lead Agent</CardTitle>
-        <CardDescription>
-          The entry point for new requests and owner of the final response.
-        </CardDescription>
+        <CardTitle>{translate("Lead Agent")}</CardTitle>
+        <CardDescription>{translate("The entry point for new requests and owner of the final response.")}</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -286,16 +288,14 @@ function LeaderEditor({
             disabled={!canEdit}
             excludeIds={(team.members || []).map((member) => member.agentId)}
             required
-            aria-label="Team lead Agent"
+            aria-label={translate("Team lead Agent")}
           />
           {canEdit && (
             <Button
               type="submit"
               size="sm"
               disabled={save.isPending || leader === team.leaderAgentId}
-            >
-              Save Lead
-            </Button>
+            >{translate("Save Lead")}</Button>
           )}
           {save.error && (
             <p role="alert" className="text-sm text-destructive">
@@ -318,6 +318,7 @@ function RulesEditor({
   section: string;
   onSaved: () => void;
 }) {
+  const { t: translate } = useTranslation();
   const [instructions, setInstructions] = useState(team.instructions || "");
   const [policy, setPolicy] = useState<Record<string, unknown>>(
     (team.policy || {}) as Record<string, unknown>,
@@ -330,11 +331,9 @@ function RulesEditor({
     <Card>
       <CardHeader>
         <CardTitle>
-          {section === "limits" ? "Execution limits" : "Coordination rules"}
+          {section === "limits" ? translate("Execution limits") : translate("Coordination rules")}
         </CardTitle>
-        <CardDescription>
-          Existing collaborations continue with their saved Team configuration.
-        </CardDescription>
+        <CardDescription>{translate("Existing collaborations continue with their saved Team configuration.")}</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -347,12 +346,12 @@ function RulesEditor({
           <fieldset disabled={!canEdit || save.isPending} className="space-y-5">
             <div className={section === "rules" ? "space-y-5" : "hidden"}>
               <label className="block text-sm font-medium">
-                Team instructions
+                {translate("Team instructions")}
                 <Textarea
                   className="mt-2 min-h-60"
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
-                  placeholder="Explain how the Lead assigns work, accepts results, handles failures and submits the final response."
+                  placeholder={translate("Explain how the Lead assigns work, accepts results, handles failures and submits the final response.")}
                 />
               </label>
               <div className="grid gap-4">
@@ -386,9 +385,9 @@ function RulesEditor({
                       }
                     />
                     <span>
-                      <span className="text-sm font-medium">{label}</span>
+                      <span className="text-sm font-medium">{translate(label || '')}</span>
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        {help}
+                        {translate(help || '')}
                       </span>
                     </span>
                   </label>
@@ -404,7 +403,7 @@ function RulesEditor({
             >
               {limits.map(([field, label, help, max]) => (
                 <label key={field} className="text-sm font-medium">
-                  {label}
+                  {translate(label || '')}
                   <Input
                     className="mt-2"
                     type="number"
@@ -422,16 +421,14 @@ function RulesEditor({
                     }
                   />
                   <span className="mt-2 block text-xs font-normal text-muted-foreground">
-                    {help}
+                    {translate(help || '')}
                   </span>
                 </label>
               ))}
             </div>
           </fieldset>
           {canEdit && (
-            <Button type="submit" disabled={save.isPending}>
-              Save collaboration rules & limits
-            </Button>
+            <Button type="submit" disabled={save.isPending}>{translate("Save collaboration rules & limits")}</Button>
           )}
           {save.error && (
             <p role="alert" className="text-sm text-destructive">
@@ -452,6 +449,7 @@ export function TeamSettings({
   canEdit: boolean;
   onSaved: () => void;
 }) {
+  const { t: translate } = useTranslation();
   const [name, setName] = useState(team.name);
   const [description, setDescription] = useState(team.description || "");
   const [status, setStatus] = useState(team.status);
@@ -463,10 +461,8 @@ export function TeamSettings({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Team settings</CardTitle>
-        <CardDescription>
-          Identity and availability of this Team.
-        </CardDescription>
+        <CardTitle>{translate("Team settings")}</CardTitle>
+        <CardDescription>{translate("Identity and availability of this Team.")}</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -478,7 +474,7 @@ export function TeamSettings({
         >
           <fieldset disabled={!canEdit || save.isPending} className="space-y-4">
             <label className="block text-sm">
-              Name
+              {translate("Name")}
               <Input
                 className="mt-2"
                 value={name}
@@ -487,7 +483,7 @@ export function TeamSettings({
               />
             </label>
             <label className="block text-sm">
-              Description
+              {translate("Description")}
               <Textarea
                 className="mt-2"
                 value={description}
@@ -495,24 +491,22 @@ export function TeamSettings({
               />
             </label>
             <label className="block text-sm">
-              Availability
+              {translate("Availability")}
               <select
                 className="mt-2 block w-full rounded-md border border-border bg-background p-2"
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
               >
-                <option value="active">Active</option>
-                <option value="disabled">Disabled</option>
+                <option value="active">{translate("Active")}</option>
+                <option value="disabled">{translate("Disabled")}</option>
               </select>
             </label>
           </fieldset>
           <p className="break-all text-xs text-muted-foreground">
-            Team ID: {team.id} · Version {team.version}
+            {translate("Team ID:")} {team.id} {translate("· Version")} {team.version}
           </p>
           {canEdit && (
-            <Button type="submit" disabled={save.isPending || !name.trim()}>
-              Save settings
-            </Button>
+            <Button type="submit" disabled={save.isPending || !name.trim()}>{translate("Save settings")}</Button>
           )}
           {save.error && (
             <p role="alert" className="text-sm text-destructive">

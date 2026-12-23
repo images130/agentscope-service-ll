@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -142,6 +143,7 @@ function mountSummary(s: ManagedSession, envNameById: Map<string, string>): stri
  * Top-level Managed Sessions hub (`/sessions`). Optional `?agentId=` filter.
  */
 export default function SessionsHubPage() {
+  const { t: translate } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const agentFilter = searchParams.get('agentId') ?? '';
   const [tab, setTab] = useState<ManagedSessionListStatus>('active');
@@ -197,7 +199,7 @@ export default function SessionsHubPage() {
   return (
     <div className="console-page-legacy" style={S.root}>
       <div style={S.header}>
-        <h2 style={S.title}>Sessions</h2>
+        <h2 style={S.title}>{translate("Sessions")}</h2>
         <select
           style={S.filter}
           value={agentFilter}
@@ -208,12 +210,12 @@ export default function SessionsHubPage() {
             setSearchParams(next, { replace: true });
           }}
         >
-          <option value="">All agents</option>
+          <option value="">{translate("All agents")}</option>
           {agents.map(a => (
             <option key={a.id} value={a.id}>{a.name}</option>
           ))}
         </select>
-        <Link to={newSessionHref} style={S.primary}>New session</Link>
+        <Link to={newSessionHref} style={S.primary}>{translate("New session")}</Link>
       </div>
 
       <div style={S.tabs}>
@@ -227,7 +229,7 @@ export default function SessionsHubPage() {
             style={{ ...S.tab, ...(tab === key ? S.tabActive : {}) }}
             onClick={() => setTab(key)}
           >
-            {label}
+            {translate(label || '')}
           </button>
         ))}
       </div>
@@ -237,11 +239,11 @@ export default function SessionsHubPage() {
       {!err && managedEntries.length === 0 && (
         <div style={S.empty}>
           {tab === 'archived' ? (
-            'No archived sessions.'
+            translate("No archived sessions.")
           ) : (
             <>
-              No managed sessions yet —{' '}
-              <Link to={newSessionHref} style={S.emptyLink}>create a new session</Link>.
+              {translate("No managed sessions yet —")}{' '}
+              <Link to={newSessionHref} style={S.emptyLink}>{translate("create a new session")}</Link>.
             </>
           )}
         </div>
@@ -258,16 +260,16 @@ export default function SessionsHubPage() {
             <div style={S.cardHeader}>
               <span style={S.label}>{s.id}</span>
               {fromTask && <span style={S.teamTag} title={s.externalKey || undefined}>AgentTask</span>}
-              <span style={statusStyle(s.status)}>{s.status}</span>
+              <span style={statusStyle(s.status)}>{translate(s.status || '')}</span>
               <span style={S.time}>{relTime(s.updatedAt)}</span>
             </div>
             <div style={S.agent}>{agentLabel}</div>
             {taskRef && (
               <div style={S.teamMeta}>
-                from AgentTask {taskRef.agentTaskId}
+                {translate("from AgentTask")} {taskRef.agentTaskId}
               </div>
             )}
-            {reason && <div style={S.stopReason}>stop: {reason}</div>}
+            {reason && <div style={S.stopReason}>{translate("stop:")} {reason}</div>}
             <div style={S.mounts}>{mountSummary(s, envNameById)}</div>
             <div style={S.cardFooter}>
               {!archived && (
@@ -277,7 +279,7 @@ export default function SessionsHubPage() {
                   disabled={busyId === s.id}
                   onClick={() => navigate(`/managed/sessions/${encodeURIComponent(s.id)}`)}
                 >
-                  {fromTask ? 'View transcript' : 'Open chat'}
+                  {fromTask ? translate("View transcript") : translate("Open chat")}
                 </button>
               )}
               {taskRef && (
@@ -285,17 +287,13 @@ export default function SessionsHubPage() {
                   type="button"
                   style={S.action}
                   onClick={() => navigate(agentTaskDetailPath(taskRef))}
-                >
-                  Open AgentTask
-                </button>
+                >{translate("Open AgentTask")}</button>
               )}
               <button
                 type="button"
                 style={S.action}
                 onClick={() => navigate(`/managed/sessions/${encodeURIComponent(s.id)}?tab=details`)}
-              >
-                Details
-              </button>
+              >{translate("Details")}</button>
               {!archived ? (
                 <button
                   type="button"
@@ -305,18 +303,14 @@ export default function SessionsHubPage() {
                     if (!confirm('Archive this managed session?')) return;
                     void runAction(s.id, () => archiveManagedSession(s.id));
                   }}
-                >
-                  Archive
-                </button>
+                >{translate("Archive")}</button>
               ) : (
                 <button
                   type="button"
                   style={S.action}
                   disabled={busyId === s.id}
                   onClick={() => void runAction(s.id, () => restoreManagedSession(s.id))}
-                >
-                  Restore
-                </button>
+                >{translate("Restore")}</button>
               )}
               <button
                 type="button"
@@ -326,9 +320,7 @@ export default function SessionsHubPage() {
                   if (!confirm('Delete this session entirely?')) return;
                   void runAction(s.id, () => deleteManagedSession(s.id));
                 }}
-              >
-                Delete
-              </button>
+              >{translate("Delete")}</button>
             </div>
           </div>
         );

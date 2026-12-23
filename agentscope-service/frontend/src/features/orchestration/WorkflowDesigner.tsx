@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useState } from "react";
 import type { DefinitionSpec } from "@/api/orchestration";
 import { AgentPicker } from "@/components/AgentPicker";
@@ -34,6 +35,7 @@ export function WorkflowDesigner({
   teams: { id: string; name: string }[];
   revisions: { id: string; name: string }[];
 }) {
+  const { t: translate } = useTranslation();
   const [selected, setSelected] = useState(spec.nodes[0]?.key || "");
   const [kind, setKind] = useState("agent");
   const [key, setKey] = useState("");
@@ -85,7 +87,7 @@ export function WorkflowDesigner({
               }}
             >
               <select
-                aria-label="New node type"
+                aria-label={translate("New node type")}
                 className="rounded-md border border-border bg-background p-2 text-sm"
                 value={kind}
                 onChange={(e) => setKind(e.target.value)}
@@ -96,8 +98,8 @@ export function WorkflowDesigner({
               </select>
               <Input
                 className="min-w-40 flex-1"
-                aria-label="New node key"
-                placeholder="Unique step name"
+                aria-label={translate("New node key")}
+                placeholder={translate("Unique step name")}
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
               />
@@ -105,17 +107,12 @@ export function WorkflowDesigner({
                 disabled={
                   !key.trim() || spec.nodes.some((n) => n.key === key.trim())
                 }
-              >
-                Add node
-              </Button>
+              >{translate("Add node")}</Button>
             </form>
           )}
           <div className="rounded-xl border border-border p-4">
-            <h3 className="font-medium">Connections & branch conditions</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              A connection runs after its source reaches a matching state. Use a
-              join node for all, any or quorum rules.
-            </p>
+            <h3 className="font-medium">{translate("Connections & branch conditions")}</h3>
+            <p className="mt-1 text-xs text-muted-foreground">{translate("A connection runs after its source reaches a matching state. Use a join node for all, any or quorum rules.")}</p>
             <div className="mt-3 space-y-3">
               {(spec.edges || []).map((edge, i) => (
                 <fieldset
@@ -125,7 +122,7 @@ export function WorkflowDesigner({
                 >
                   <div className="flex gap-2">
                     <select
-                      aria-label={`Connection ${i + 1} source`}
+                      aria-label={translate("Connection {{value0}} source", { value0: (i + 1) })}
                       className="min-w-0 flex-1 rounded border border-border p-2 text-sm"
                       value={edge.from}
                       onChange={(e) =>
@@ -143,7 +140,7 @@ export function WorkflowDesigner({
                     </select>
                     <span className="py-2">→</span>
                     <select
-                      aria-label={`Connection ${i + 1} target`}
+                      aria-label={translate("Connection {{value0}} target", { value0: (i + 1) })}
                       className="min-w-0 flex-1 rounded border border-border p-2 text-sm"
                       value={edge.to}
                       onChange={(e) =>
@@ -161,9 +158,9 @@ export function WorkflowDesigner({
                     </select>
                   </div>
                   <Input
-                    aria-label={`Connection ${i + 1} states`}
+                    aria-label={translate("Connection {{value0}} states", { value0: (i + 1) })}
                     value={(edge.on || ["succeeded"]).join(", ")}
-                    placeholder="succeeded, skipped, failed"
+                    placeholder={translate("succeeded, skipped, failed")}
                     onChange={(e) =>
                       onChange({
                         ...spec,
@@ -182,8 +179,8 @@ export function WorkflowDesigner({
                     }
                   />
                   <Input
-                    aria-label={`Connection ${i + 1} condition`}
-                    placeholder="Optional CEL branch condition"
+                    aria-label={translate("Connection {{value0}} condition", { value0: (i + 1) })}
+                    placeholder={translate("Optional CEL branch condition")}
                     value={edge.condition || ""}
                     onChange={(e) =>
                       onChange({
@@ -204,9 +201,7 @@ export function WorkflowDesigner({
                           edges: spec.edges!.filter((_, j) => j !== i),
                         })
                       }
-                    >
-                      Remove connection
-                    </Button>
+                    >{translate("Remove connection")}</Button>
                   )}
                 </fieldset>
               ))}
@@ -230,9 +225,7 @@ export function WorkflowDesigner({
                     ],
                   })
                 }
-              >
-                Add connection
-              </Button>
+              >{translate("Add connection")}</Button>
             )}
           </div>
         </div>
@@ -247,25 +240,25 @@ export function WorkflowDesigner({
             <fieldset disabled={readOnly} className="mt-4 space-y-4">
               {node.type === "agent" && (
                 <label className="block text-sm">
-                  Agent
+                  {translate("Agent")}
                   <AgentPicker
                     value={String(node.agentId || "")}
                     onChange={(agentId) => patch({ agentId })}
                     disabled={readOnly}
-                    aria-label="Node Agent"
+                    aria-label={translate("Node Agent")}
                   />
                 </label>
               )}
               {node.type === "team" && (
                 <label className="block text-sm">
-                  Team
+                  {translate("Team")}
                   <select
-                    aria-label="Node Team"
+                    aria-label={translate("Node Team")}
                     className="mt-1 block w-full rounded border border-border p-2"
                     value={String(node.teamRef || "")}
                     onChange={(e) => patch({ teamRef: e.target.value })}
                   >
-                    <option value="">Select Team</option>
+                    <option value="">{translate("Select Team")}</option>
                     {teams.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name}
@@ -276,16 +269,16 @@ export function WorkflowDesigner({
               )}
               {node.type === "subrun" && (
                 <label className="block text-sm">
-                  Published Workflow version
+                  {translate("Published Workflow version")}
                   <select
-                    aria-label="Sub-workflow revision"
+                    aria-label={translate("Sub-workflow revision")}
                     className="mt-1 block w-full rounded border border-border p-2"
                     value={String(node.definitionRevisionId || "")}
                     onChange={(e) =>
                       patch({ definitionRevisionId: e.target.value })
                     }
                   >
-                    <option value="">Select published version</option>
+                    <option value="">{translate("Select published version")}</option>
                     {revisions.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.name}
@@ -296,20 +289,17 @@ export function WorkflowDesigner({
               )}
               {node.type === "signal" && (
                 <label className="block text-sm">
-                  Signal name
+                  {translate("Signal name")}
                   <Input
                     value={String(node.signalName || "")}
                     onChange={(e) => patch({ signalName: e.target.value })}
                   />
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    The first matching signal is retained, including signals
-                    received before this step.
-                  </span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{translate("The first matching signal is retained, including signals received before this step.")}</span>
                 </label>
               )}
               {node.type === "timer" && (
                 <label className="block text-sm">
-                  Wait duration (seconds)
+                  {translate("Wait duration (seconds)")}
                   <Input
                     type="number"
                     min={1}
@@ -325,7 +315,7 @@ export function WorkflowDesigner({
               {node.type === "approval" && (
                 <>
                   <label className="block text-sm">
-                    Approver
+                    {translate("Approver")}
                     <Input
                       value={String(object(node.approval).approverRef || "")}
                       onChange={(e) =>
@@ -339,7 +329,7 @@ export function WorkflowDesigner({
                     />
                   </label>
                   <label className="block text-sm">
-                    Review prompt
+                    {translate("Review prompt")}
                     <Textarea
                       value={String(object(node.approval).prompt || "")}
                       onChange={(e) =>
@@ -357,7 +347,7 @@ export function WorkflowDesigner({
               {node.type === "join" && (
                 <>
                   <label className="block text-sm">
-                    Wait for
+                    {translate("Wait for")}
                     <select
                       className="mt-1 block w-full rounded border border-border p-2"
                       value={String(object(node.join).mode || "all")}
@@ -367,14 +357,14 @@ export function WorkflowDesigner({
                         })
                       }
                     >
-                      <option value="all">All incoming paths</option>
-                      <option value="any">Any incoming path</option>
-                      <option value="quorum">A minimum number of paths</option>
+                      <option value="all">{translate("All incoming paths")}</option>
+                      <option value="any">{translate("Any incoming path")}</option>
+                      <option value="quorum">{translate("A minimum number of paths")}</option>
                     </select>
                   </label>
                   {object(node.join).mode === "quorum" && (
                     <label className="block text-sm">
-                      Required paths
+                      {translate("Required paths")}
                       <Input
                         type="number"
                         min={1}
@@ -393,22 +383,22 @@ export function WorkflowDesigner({
                 </>
               )}
               <label className="block text-sm">
-                Run this step when (CEL)
+                {translate("Run this step when (CEL)")}
                 <Input
-                  placeholder="Optional boolean expression"
+                  placeholder={translate("Optional boolean expression")}
                   value={String(node.condition || "")}
                   onChange={(e) => patch({ condition: e.target.value })}
                 />
               </label>
               <label className="block text-sm">
-                Work context
+                {translate("Work context")}
                 <select
                   className="mt-1 block w-full rounded border border-border p-2"
                   value={String(node.issueMode || "inherit")}
                   onChange={(e) => patch({ issueMode: e.target.value })}
                 >
-                  <option value="inherit">Use the original Issue</option>
-                  <option value="child">Create a child Issue</option>
+                  <option value="inherit">{translate("Use the original Issue")}</option>
+                  <option value="child">{translate("Create a child Issue")}</option>
                 </select>
               </label>
               <InputMapping
@@ -417,28 +407,22 @@ export function WorkflowDesigner({
                 onChange={(input) => patch({ input })}
               />
               <details>
-                <summary className="cursor-pointer text-sm font-medium">
-                  Failure handling & runtime
-                </summary>
+                <summary className="cursor-pointer text-sm font-medium">{translate("Failure handling & runtime")}</summary>
                 <div className="mt-3 space-y-3">
                   <label className="block text-sm">
-                    On failure
+                    {translate("On failure")}
                     <select
                       className="mt-1 block w-full rounded border border-border p-2"
                       value={String(node.failurePolicy || "fail_fast")}
                       onChange={(e) => patch({ failurePolicy: e.target.value })}
                     >
-                      <option value="fail_fast">Stop the workflow</option>
-                      <option value="continue">
-                        Continue eligible paths, keep failed outcome
-                      </option>
-                      <option value="partial_success">
-                        Allow partial success
-                      </option>
+                      <option value="fail_fast">{translate("Stop the workflow")}</option>
+                      <option value="continue">{translate("Continue eligible paths, keep failed outcome")}</option>
+                      <option value="partial_success">{translate("Allow partial success")}</option>
                     </select>
                   </label>
                   <label className="block text-sm">
-                    Timeout (seconds, 0 = no node limit)
+                    {translate("Timeout (seconds, 0 = no node limit)")}
                     <Input
                       min={0}
                       type="number"
@@ -449,7 +433,7 @@ export function WorkflowDesigner({
                     />
                   </label>
                   <label className="block text-sm">
-                    Maximum task attempts
+                    {translate("Maximum task attempts")}
                     <Input
                       min={1}
                       type="number"
@@ -465,7 +449,7 @@ export function WorkflowDesigner({
                     />
                   </label>
                   <label className="block text-sm">
-                    Retry delay (seconds)
+                    {translate("Retry delay (seconds)")}
                     <Input
                       min={0}
                       type="number"
@@ -480,10 +464,7 @@ export function WorkflowDesigner({
                       }
                     />
                   </label>
-                  <p className="text-xs text-muted-foreground">
-                    Runtime candidate overrides and absolute timer dates are
-                    available in advanced JSON.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{translate("Runtime candidate overrides and absolute timer dates are available in advanced JSON.")}</p>
                 </div>
               </details>
             </fieldset>
@@ -502,9 +483,7 @@ export function WorkflowDesigner({
                   });
                   setSelected("");
                 }}
-              >
-                Remove node
-              </Button>
+              >{translate("Remove node")}</Button>
             )}
           </div>
         )}
@@ -519,6 +498,7 @@ function InputMapping({
   value: Record<string, unknown>;
   onChange: (v: Record<string, string>) => void;
 }) {
+  const { t: translate } = useTranslation();
   const entries = Object.entries(value).map(([key, expression]) => [
     key,
     String(expression),
@@ -532,11 +512,11 @@ function InputMapping({
   };
   return (
     <div className="space-y-2">
-      <div className="text-sm">Input mapping</div>
+      <div className="text-sm">{translate("Input mapping")}</div>
       {entries.map(([key, expression], i) => (
         <div key={i} className="flex gap-2">
           <Input
-            aria-label={`Input ${i + 1} name`}
+            aria-label={translate("Input {{value0}} name", { value0: (i + 1) })}
             className="w-28"
             value={key}
             onChange={(e) => {
@@ -545,7 +525,7 @@ function InputMapping({
             }}
           />
           <Input
-            aria-label={`Input ${i + 1} expression`}
+            aria-label={translate("Input {{value0}} expression", { value0: (i + 1) })}
             className="min-w-0 flex-1 font-mono text-xs"
             value={expression}
             onChange={(e) => update(i, key, e.target.value)}
@@ -554,7 +534,7 @@ function InputMapping({
           <Button
             type="button"
             variant="ghost"
-            aria-label={`Remove input ${key}`}
+            aria-label={translate("Remove input {{value0}}", { value0: (key) })}
             onClick={() =>
               onChange(Object.fromEntries(entries.filter((_, j) => j !== i)))
             }
@@ -573,13 +553,8 @@ function InputMapping({
           while (key in value) key = `input${i++}`;
           onChange({ ...Object.fromEntries(entries), [key]: "run.input" });
         }}
-      >
-        Add input
-      </Button>
-      <p className="text-xs text-muted-foreground">
-        Map each input name to a CEL expression, such as run.input.request.
-        Changes are included in the draft immediately.
-      </p>
+      >{translate("Add input")}</Button>
+      <p className="text-xs text-muted-foreground">{translate("Map each input name to a CEL expression, such as run.input.request. Changes are included in the draft immediately.")}</p>
     </div>
   );
 }

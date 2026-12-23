@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
@@ -69,6 +70,7 @@ const S: Record<string, React.CSSProperties> = {
 };
 
 export default function AgentChannelsPage() {
+  const { t: translate } = useTranslation();
   const { agentId } = useOutletContext<{ agentId: string }>();
   const [presences, setPresences] = useState<AgentPresence[]>([]);
   const [types, setTypes] = useState<ChannelTypeSpec[]>([]);
@@ -91,27 +93,20 @@ export default function AgentChannelsPage() {
 
   return (
     <div className="console-page-legacy" style={S.root}>
-      <h1 style={S.title}>Channels</h1>
-      <p style={S.subtle}>
-        Connect chat platforms or webhook providers whose default target is this logical Agent.
-        Channel routing never binds to an individual runtime instance.
-      </p>
+      <h1 style={S.title}>{translate("Channels")}</h1>
+      <p style={S.subtle}>{translate("Connect chat platforms or webhook providers whose default target is this logical Agent. Channel routing never binds to an individual runtime instance.")}</p>
 
       {err && <div style={S.err}>{err}</div>}
 
       <div style={S.section}>
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: 14 }}>
-          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Default channels</h2>
+          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>{translate("Default channels")}</h2>
           <span style={{ flex: 1 }} />
-          <button style={{ ...S.btn, ...S.btnPrimary }} onClick={() => setShowCreate(true)}>
-            + Connect channel
-          </button>
+          <button style={{ ...S.btn, ...S.btnPrimary }} onClick={() => setShowCreate(true)}>{translate("+ Connect channel")}</button>
         </div>
 
         {presences.length === 0 ? (
-          <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
-            No channel targets this Agent by default. Connect one here or add a routing rule from the Channels catalog.
-          </div>
+          <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>{translate("No channel targets this Agent by default. Connect one here or add a routing rule from the Channels catalog.")}</div>
         ) : (
           presences.map((p) => {
             const spec = types.find((t) => t.type === p.platform);
@@ -123,19 +118,17 @@ export default function AgentChannelsPage() {
                 <span style={{ fontWeight: 600, flex: 1 }}>{p.channelId}</span>
                 <span style={S.badge}>{spec?.label ?? p.platform}</span>
                 <span style={S.badge}>
-                  {p.isolation === 'shared' ? 'shared inbox' : 'per person'}
+                  {p.isolation === 'shared' ? translate("shared inbox") : translate("per person")}
                 </span>
                 <span style={{
                   ...S.badge,
                   background: p.started ? '#dcfce7' : '#f1f5f9',
                   color: p.started ? '#166534' : '#475569',
                 }}>
-                  {p.enabled ? (p.started ? 'connected' : 'stopped') : 'disabled'}
+                  {p.enabled ? (p.started ? translate("connected") : translate("stopped")) : translate("disabled")}
                 </span>
-                <Link style={{ ...S.btn, textDecoration: 'none' }} to={`/agent-center/entrypoints/${encodeURIComponent(p.channelId)}`}>
-                  Advanced
-                </Link>
-                <button style={S.btn} onClick={() => setEdit(p)}>Edit</button>
+                <Link style={{ ...S.btn, textDecoration: 'none' }} to={`/agent-center/entrypoints/${encodeURIComponent(p.channelId)}`}>{translate("Advanced")}</Link>
+                <button style={S.btn} onClick={() => setEdit(p)}>{translate("Edit")}</button>
                 <button
                   style={{ ...S.btn, color: '#dc2626', borderColor: '#fca5a5' }}
                   onClick={async () => {
@@ -147,9 +140,7 @@ export default function AgentChannelsPage() {
                       setErr(e instanceof Error ? e.message : String(e));
                     }
                   }}
-                >
-                  Disconnect
-                </button>
+                >{translate("Disconnect")}</button>
                 {cb ? (
                   <div style={{ width: '100%', fontSize: '0.78rem', color: '#64748b', fontFamily: 'monospace' }}>
                     {cb}
@@ -179,8 +170,8 @@ export default function AgentChannelsPage() {
       )}
 
       <div style={{ marginTop: 28 }}>
-        <h2 style={{ fontSize: '1.05rem', marginBottom: 8 }}>Transfer rules (advanced)</h2>
-        <p style={S.subtle}>Inspect rules that route selected peers, groups, or events to this logical Agent.</p>
+        <h2 style={{ fontSize: '1.05rem', marginBottom: 8 }}>{translate("Transfer rules (advanced)")}</h2>
+        <p style={S.subtle}>{translate("Inspect rules that route selected peers, groups, or events to this logical Agent.")}</p>
         <ChannelBindingTable agentId={agentId} />
       </div>
     </div>
@@ -200,6 +191,7 @@ function PresenceDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t: translate } = useTranslation();
   const isEdit = initial != null;
   const [platform, setPlatform] = useState(initial?.platform ?? types[0]?.type ?? '');
   const [channelId, setChannelId] = useState(initial?.channelId ?? '');
@@ -263,10 +255,10 @@ function PresenceDialog({
   return (
     <div style={scrim} onClick={onClose}>
       <div style={modal} onClick={(e) => e.stopPropagation()}>
-        <h3 style={{ marginTop: 0 }}>{isEdit ? 'Edit channel' : 'Connect channel'}</h3>
+        <h3 style={{ marginTop: 0 }}>{isEdit ? translate("Edit channel") : translate("Connect channel")}</h3>
         <div style={S.grid2}>
           <div>
-            <label style={S.field}>Platform</label>
+            <label style={S.field}>{translate("Platform")}</label>
             <select
               style={S.input}
               value={platform}
@@ -279,7 +271,7 @@ function PresenceDialog({
             </select>
           </div>
           <div>
-            <label style={S.field}>Channel id</label>
+            <label style={S.field}>{translate("Channel id")}</label>
             <input
               style={S.input}
               value={channelId}
@@ -289,30 +281,30 @@ function PresenceDialog({
             />
           </div>
           <div>
-            <label style={S.field}>Conversation isolation</label>
+            <label style={S.field}>{translate("Conversation isolation")}</label>
             <select
               style={S.input}
               value={isolation}
               onChange={(e) => setIsolation(e.target.value as 'per_person' | 'shared')}
             >
-              <option value="per_person">Per person — each chatter has their own memory</option>
-              <option value="shared">Shared inbox — everyone shares one conversation</option>
+              <option value="per_person">{translate("Per person — each chatter has their own memory")}</option>
+              <option value="shared">{translate("Shared inbox — everyone shares one conversation")}</option>
             </select>
           </div>
           <div>
-            <label style={S.field}>Enabled</label>
+            <label style={S.field}>{translate("Enabled")}</label>
             <select
               style={S.input}
               value={enabled ? 'yes' : 'no'}
               onChange={(e) => setEnabled(e.target.value === 'yes')}
             >
-              <option value="yes">Yes</option>
-              <option value="no">No</option>
+              <option value="yes">{translate("Yes")}</option>
+              <option value="no">{translate("No")}</option>
             </select>
           </div>
         </div>
         <div style={{ marginTop: 16 }}>
-          <label style={S.field}>Credentials</label>
+          <label style={S.field}>{translate("Credentials")}</label>
           <PlatformCredentialsForm
             spec={typeSpec}
             values={creds}
@@ -323,9 +315,9 @@ function PresenceDialog({
         </div>
         {err && <div style={S.err}>{err}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 20 }}>
-          <button style={S.btn} onClick={onClose} disabled={busy}>Cancel</button>
+          <button style={S.btn} onClick={onClose} disabled={busy}>{translate("Cancel")}</button>
           <button style={{ ...S.btn, ...S.btnPrimary }} onClick={save} disabled={busy}>
-            {busy ? 'Saving…' : isEdit ? 'Save' : 'Connect'}
+            {busy ? translate("Saving…") : isEdit ? translate("Save") : translate("Connect")}
           </button>
         </div>
       </div>

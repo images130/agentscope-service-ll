@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -109,6 +110,7 @@ export function ActivitySummary({
   data: ActivityData;
   onSelect?: (status: string) => void;
 }) {
+  const { t: translate } = useTranslation();
   const Metric = onSelect ? "button" : "div";
   const available = data.tasks.isSuccess && data.sessions.isSuccess;
   const entries = [
@@ -140,7 +142,7 @@ export function ActivitySummary({
           onClick={onSelect ? () => onSelect(status) : undefined}
           className={`flex items-center justify-between gap-3 px-5 py-4 ${onSelect ? "text-left hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary" : ""}`}
         >
-          <span className="text-sm text-muted-foreground">{label}</span>
+          <span className="text-sm text-muted-foreground">{translate(label || '')}</span>
           <span className="text-2xl font-semibold tabular-nums">
             {available ? value : "—"}
           </span>
@@ -165,6 +167,7 @@ export function AgentActivityPanel({
   compact?: boolean;
   onOpenActivity?: () => void;
 }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -265,11 +268,11 @@ export function AgentActivityPanel({
       <section className="overflow-hidden rounded-xl border border-border bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
           {compact ? (
-            <h2 className="font-semibold">Recent work</h2>
+            <h2 className="font-semibold">{translate("Recent work")}</h2>
           ) : (
             <div
               className="flex rounded-lg bg-muted p-1"
-              aria-label="Activity view"
+              aria-label={translate("Activity view")}
             >
               <Button
                 size="sm"
@@ -278,7 +281,7 @@ export function AgentActivityPanel({
                 onClick={() => changeView("work")}
               >
                 <ListChecks className="mr-2 h-4 w-4" />
-                Work records
+                {translate("Work records")}
               </Button>
               <Button
                 size="sm"
@@ -287,18 +290,18 @@ export function AgentActivityPanel({
                 onClick={() => changeView("sessions")}
               >
                 <Radio className="mr-2 h-4 w-4" />
-                Runtime sessions
+                {translate("Runtime sessions")}
               </Button>
             </div>
           )}
           {compact ? (
             <Button size="sm" variant="ghost" onClick={onOpenActivity}>
-              View all activity <ArrowUpRight className="ml-1 h-4 w-4" />
+              {translate("View all activity")} <ArrowUpRight className="ml-1 h-4 w-4" />
             </Button>
           ) : (
             <span className="text-xs text-muted-foreground">
               {data.tasks.isFetching || data.sessions.isFetching
-                ? "Updating…"
+                ? translate("Updating…")
                 : `${total} ${sessionsView ? "sessions" : "work records"}`}
             </span>
           )}
@@ -308,11 +311,11 @@ export function AgentActivityPanel({
             <div className="relative min-w-48 flex-1">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
-                aria-label="Search activity"
+                aria-label={translate("Search activity")}
                 placeholder={
                   sessionsView
-                    ? "Search session or instance…"
-                    : "Search work, results, or ID…"
+                    ? translate("Search session or instance…")
+                    : translate("Search work, results, or ID…")
                 }
                 className="pl-9"
                 value={search}
@@ -321,28 +324,28 @@ export function AgentActivityPanel({
             </div>
             <select
               className={selectClass}
-              aria-label="Activity status"
+              aria-label={translate("Activity status")}
               value={status}
               onChange={(e) => reset(() => setStatus(e.target.value))}
             >
-              <option value="all">All statuses</option>
-              <option value="working">In progress</option>
-              <option value="attention">Needs attention</option>
-              <option value="waiting">Waiting</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
-              <option value="idle">Idle</option>
-              <option value="active">Active session</option>
-              <option value="archived">Archived</option>
-              <option value="terminated">Terminated</option>
+              <option value="all">{translate("All statuses")}</option>
+              <option value="working">{translate("In progress")}</option>
+              <option value="attention">{translate("Needs attention")}</option>
+              <option value="waiting">{translate("Waiting")}</option>
+              <option value="completed">{translate("Completed")}</option>
+              <option value="cancelled">{translate("Cancelled")}</option>
+              <option value="idle">{translate("Idle")}</option>
+              <option value="active">{translate("Active session")}</option>
+              <option value="archived">{translate("Archived")}</option>
+              <option value="terminated">{translate("Terminated")}</option>
             </select>
             <select
               className={selectClass}
-              aria-label="Activity source"
+              aria-label={translate("Activity source")}
               value={source}
               onChange={(e) => reset(() => setSource(e.target.value))}
             >
-              <option value="all">All sources</option>
+              <option value="all">{translate("All sources")}</option>
               {[
                 ...new Set(
                   sessionsView
@@ -357,14 +360,14 @@ export function AgentActivityPanel({
             </select>
             <select
               className={selectClass}
-              aria-label="Activity time range"
+              aria-label={translate("Activity time range")}
               value={period}
               onChange={(e) => reset(() => setPeriod(e.target.value))}
             >
-              <option value="all">All time</option>
-              <option value="1">Last 24 hours</option>
-              <option value="7">Last 7 days</option>
-              <option value="30">Last 30 days</option>
+              <option value="all">{translate("All time")}</option>
+              <option value="1">{translate("Last 24 hours")}</option>
+              <option value="7">{translate("Last 7 days")}</option>
+              <option value="30">{translate("Last 30 days")}</option>
             </select>
           </div>
         )}
@@ -373,35 +376,29 @@ export function AgentActivityPanel({
             role="alert"
             className="border-b border-border bg-amber-50 px-5 py-3 text-sm text-amber-800"
           >
-            Some activity could not be loaded.{" "}
-            {data.tasks.isError && "Work records unavailable. "}
-            {data.sessions.isError && "Runtime sessions unavailable. "}
+            {translate("Some activity could not be loaded.")}{" "}
+            {data.tasks.isError && translate("Work records unavailable.")}
+            {data.sessions.isError && translate("Runtime sessions unavailable.")}
             <button
               className="underline"
               onClick={() => {
                 void data.tasks.refetch();
                 void data.sessions.refetch();
               }}
-            >
-              Retry
-            </button>
+            >{translate("Retry")}</button>
           </div>
         )}
         {loading && !total ? (
-          <p className="p-8 text-sm text-muted-foreground" role="status">
-            Loading activity…
-          </p>
+          <p className="p-8 text-sm text-muted-foreground" role="status">{translate("Loading activity…")}</p>
         ) : sessionsView ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-muted/20 text-muted-foreground">
                 <tr>
-                  <th className="px-5 py-3 font-medium">
-                    Session / related work
-                  </th>
-                  <th className="px-4 py-3 font-medium">State</th>
-                  <th className="px-4 py-3 font-medium">Context</th>
-                  <th className="px-5 py-3 font-medium">Last active</th>
+                  <th className="px-5 py-3 font-medium">{translate("Session / related work")}</th>
+                  <th className="px-4 py-3 font-medium">{translate("State")}</th>
+                  <th className="px-4 py-3 font-medium">{translate("Context")}</th>
+                  <th className="px-5 py-3 font-medium">{translate("Last active")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -464,7 +461,7 @@ export function AgentActivityPanel({
             {visible.map((record) => (
               <button
                 key={record.id}
-                aria-label={`Open ${activityTitle(record, identities)} · ${record.status}`}
+                aria-label={translate("Open {{value0}} · {{value1}}", { value0: (activityTitle(record, identities)), value1: (record.status) })}
                 className="group flex w-full items-start gap-4 px-5 py-4 text-left transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                 onClick={() => setSelectedId(record.id)}
               >
@@ -482,7 +479,7 @@ export function AgentActivityPanel({
                     <span className="font-medium">
                       {activityTitle(record, identities)}
                     </span>
-                    <Badge tone={tone(record.status)}>{record.status}</Badge>
+                    <Badge tone={tone(record.status)}>{translate(record.status || '')}</Badge>
                   </span>
                   <span className="mt-1 block truncate text-sm text-muted-foreground">
                     {summary(record)}
@@ -493,9 +490,9 @@ export function AgentActivityPanel({
                       ? ` · ${record.sessions.length} ${record.sessions.length === 1 ? "session" : "sessions"}`
                       : ""}
                     {(record.attempts?.length || 0) > 1
-                      ? ` · ${record.attempts!.length - 1} retries`
+                      ? translate("· {{value0}} retries", { value0: (record.attempts!.length - 1) })
                       : record.task?.triggerType === "retry"
-                        ? " · Retried work"
+                        ? translate("· Retried work")
                         : ""}
                   </span>
                 </span>
@@ -511,10 +508,10 @@ export function AgentActivityPanel({
           <EmptyState
             title={
               search || status !== "all" || source !== "all" || period !== "all"
-                ? "No matching activity"
-                : "No activity yet"
+                ? translate("No matching activity")
+                : translate("No activity yet")
             }
-            description="Work records appear when this Agent handles a request. Idle runtime sessions remain available in the session view."
+            description={translate("Work records appear when this Agent handles a request. Idle runtime sessions remain available in the session view.")}
             className="py-12"
           />
         )}
@@ -522,7 +519,7 @@ export function AgentActivityPanel({
           <div className="flex items-center justify-between border-t border-border px-5 py-3 text-sm text-muted-foreground">
             <span>
               {currentPage * pageSize + 1}–
-              {Math.min((currentPage + 1) * pageSize, total)} of {total}
+              {Math.min((currentPage + 1) * pageSize, total)} {translate("of")} {total}
             </span>
             <div className="flex gap-2">
               <Button
@@ -530,17 +527,13 @@ export function AgentActivityPanel({
                 variant="outline"
                 disabled={currentPage === 0}
                 onClick={() => setPage(currentPage - 1)}
-              >
-                Previous
-              </Button>
+              >{translate("Previous")}</Button>
               <Button
                 size="sm"
                 variant="outline"
                 disabled={(currentPage + 1) * pageSize >= total}
                 onClick={() => setPage(currentPage + 1)}
-              >
-                Next
-              </Button>
+              >{translate("Next")}</Button>
             </div>
           </div>
         )}
@@ -559,15 +552,13 @@ export function AgentActivityPanel({
             <DialogHeader>
               <DialogTitle>{activityTitle(selected, identities)}</DialogTitle>
               <DialogDescription>
-                {selected.source} · {selected.status} ·{" "}
+                {selected.source} · {translate(selected.status || '')} ·{" "}
                 {formatRelative(selected.timestamp)}
               </DialogDescription>
             </DialogHeader>
             <DialogBody className="space-y-6">
               <section>
-                <h3 className="mb-2 text-sm font-semibold">
-                  Result & progress
-                </h3>
+                <h3 className="mb-2 text-sm font-semibold">{translate("Result & progress")}</h3>
                 <p className="whitespace-pre-wrap break-words text-sm leading-6">
                   {summary(selected)}
                 </p>
@@ -584,8 +575,8 @@ export function AgentActivityPanel({
                   <section>
                     <h3 className="mb-3 text-sm font-semibold">
                       {(selected.attempts?.length || 0) > 1
-                        ? "Latest attempt timeline"
-                        : "Execution timeline"}
+                        ? translate("Latest attempt timeline")
+                        : translate("Execution timeline")}
                     </h3>
                     <ol className="space-y-3 border-l-2 border-border pl-4 text-sm">
                       {[
@@ -605,7 +596,7 @@ export function AgentActivityPanel({
                             key={label}
                             className="flex justify-between gap-3"
                           >
-                            <span>{label}</span>
+                            <span>{translate(label || '')}</span>
                             <time className="text-muted-foreground">
                               {new Date(time!).toLocaleString()}
                             </time>
@@ -619,27 +610,21 @@ export function AgentActivityPanel({
                       to={scope.scopedPath(
                         `/work/executions/tasks/${selected.task.id}`,
                       )}
-                    >
-                      Open task & execution attempts ↗
-                    </Link>
+                    >{translate("Open task & execution attempts ↗")}</Link>
                     {selected.task.issueId && (
                       <Link
                         className="text-primary hover:underline"
                         to={scope.scopedPath(
                           `/work/issues/${selected.task.issueId}`,
                         )}
-                      >
-                        Open source Issue ↗
-                      </Link>
+                      >{translate("Open source Issue ↗")}</Link>
                     )}
                   </div>
                 </>
               )}
               {(selected.attempts?.length || 0) > 1 && (
                 <section>
-                  <h3 className="mb-3 text-sm font-semibold">
-                    Execution attempts
-                  </h3>
+                  <h3 className="mb-3 text-sm font-semibold">{translate("Execution attempts")}</h3>
                   <div className="space-y-2">
                     {selected.attempts!.map((attempt, index) => (
                       <Link
@@ -652,11 +637,11 @@ export function AgentActivityPanel({
                         <span className="flex items-center justify-between gap-2">
                           <span>
                             {index === 0
-                              ? "Original attempt"
-                              : `Retry ${index}`}
+                              ? translate("Original attempt")
+                              : translate("Retry {{value0}}", { value0: (index) })}
                           </span>
                           <Badge tone={tone(attempt.status)}>
-                            {attempt.status}
+                            {translate(attempt.status || '')}
                           </Badge>
                         </span>
                         <span className="mt-1 block truncate text-xs text-muted-foreground">
@@ -670,7 +655,7 @@ export function AgentActivityPanel({
                 </section>
               )}
               <section>
-                <h3 className="mb-3 text-sm font-semibold">Runtime context</h3>
+                <h3 className="mb-3 text-sm font-semibold">{translate("Runtime context")}</h3>
                 <div className="space-y-2">
                   {selected.sessions.map((session) => (
                     <Link
@@ -684,24 +669,18 @@ export function AgentActivityPanel({
                         <span className="block truncate font-medium">
                           {session.sessionId}
                         </span>
-                        <span className="text-xs text-muted-foreground">
-                          Messages, events, context and diagnostics
-                        </span>
+                        <span className="text-xs text-muted-foreground">{translate("Messages, events, context and diagnostics")}</span>
                       </span>
                       <Badge>{sessionStatus(session)}</Badge>
                     </Link>
                   ))}
                   {!selected.sessions.length && (
-                    <p className="text-sm text-muted-foreground">
-                      No linked runtime session is available.
-                    </p>
+                    <p className="text-sm text-muted-foreground">{translate("No linked runtime session is available.")}</p>
                   )}
                 </div>
               </section>
               <details className="text-sm">
-                <summary className="cursor-pointer text-muted-foreground">
-                  Record identifiers
-                </summary>
+                <summary className="cursor-pointer text-muted-foreground">{translate("Record identifiers")}</summary>
                 <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-muted p-3 text-xs">
                   {selected.task
                     ? `Task: ${selected.task.id}\nLatest activity: ${activityTime(selected.task)}`

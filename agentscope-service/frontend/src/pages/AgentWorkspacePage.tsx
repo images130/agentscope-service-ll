@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import ResolvedDefinitionFiles from '../components/ResolvedDefinitionFiles';
 import { updateAgent } from '../api/agents';
 import { Button } from '../components/ui/button';
@@ -41,6 +42,7 @@ import LinkedWorkspaceBanner from '../components/LinkedWorkspaceBanner';
 import type { AgentDefinition } from '../api/agents';
 
 export default function AgentWorkspacePage() {
+  const { t: translate } = useTranslation();
   const { agentId, agent, canEdit = false, refreshAgent } = useOutletContext<{ agentId: string; agent: AgentDefinition | null; canEdit?: boolean; refreshAgent?: () => Promise<unknown> }>();
  const [view, setView] = useState('published');
  const [publishError, setPublishError] = useState('');
@@ -52,13 +54,13 @@ export default function AgentWorkspacePage() {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       {linked && <LinkedWorkspaceBanner workspaceId={linked} resource="files" />}
       <div className="flex flex-wrap items-center gap-3 border-b p-3 text-sm">
-        <Button size="sm" variant={view === 'published' ? 'secondary' : 'ghost'} onClick={() => setView('published')}>Published files</Button>
-        {!linked && <Button size="sm" variant={view === 'draft' ? 'secondary' : 'ghost'} onClick={() => setView('draft')}>Private definition draft</Button>}
+        <Button size="sm" variant={view === 'published' ? 'secondary' : 'ghost'} onClick={() => setView('published')}>{translate("Published files")}</Button>
+        {!linked && <Button size="sm" variant={view === 'draft' ? 'secondary' : 'ghost'} onClick={() => setView('draft')}>{translate("Private definition draft")}</Button>}
         {!linked && canEdit && <Button size="sm" disabled={publishing} onClick={async () => {
           if (!agent) return; setPublishError(''); setPublishing(true);
           try { await updateAgent(agentId, { name: agent.name, version: agent.version }); await refreshAgent?.(); setView('published'); }
           catch (e) { setPublishError(String(e)); } finally { setPublishing(false); }
-        }}>{publishing ? 'Publishing…' : 'Publish private files'}</Button>}
+        }}>{publishing ? translate("Publishing…") : translate("Publish private files")}</Button>}
         {publishError && <p role="alert" className="text-red-600">{publishError}</p>}
       </div>
       {(linked || view === 'published') && agent ? <ResolvedDefinitionFiles agent={agent} /> :

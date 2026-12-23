@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import { AgentDefinition, AgentVersionEntry, archiveAgent, getAgent, listVersions, updateAgent, deleteAgent } from '../api/agents';
 import { useNavigate, Link } from 'react-router-dom';
@@ -94,6 +95,7 @@ export default function AgentSettingsForm({
   section?: DefinitionFormSection;
   onSaved?: () => void | Promise<unknown>;
 }) {
+  const { t: translate } = useTranslation();
   const navigate = useNavigate();
   const scope = useControlPlaneScope();
   const show = (part: string) => section === 'all' || section === part;
@@ -225,26 +227,26 @@ export default function AgentSettingsForm({
     <div style={section === 'all' ? S.page : { padding: 0, width: '100%' }}>
       {isGlobal && (
         <div style={S.banner}>
-          Global agents are read-only from the UI. Edit <code>agentscope.json</code> to change them.
+          {translate("Global agents are read-only from the UI. Edit")} <code>agentscope.json</code> {translate("to change them.")}
         </div>
       )}
       {!isGlobal && !canEdit && (
         <div style={S.banner}>
-          You have <strong>{tier ?? 'no'}</strong> access to this agent. Only EDIT-tier collaborators can change settings.
+          {translate("You have")} <strong>{tier ?? translate("no")}</strong> {translate("access to this agent. Only EDIT-tier collaborators can change settings.")}
         </div>
       )}
 
       {show('settings') && <div style={S.card}>
-        <span style={S.cardLabel}>Identity</span>
+        <span style={S.cardLabel}>{translate("Identity")}</span>
 
         <div style={S.row}>
-          <label style={S.fieldLabel}>Agent ID</label>
+          <label style={S.fieldLabel}>{translate("Agent ID")}</label>
           <div style={S.meta}>{agent.id}</div>
         </div>
 
         {agent.version != null && (
           <div style={S.row}>
-            <label style={S.fieldLabel}>Current version</label>
+            <label style={S.fieldLabel}>{translate("Current version")}</label>
             <div style={S.meta}>v{version ?? agent.version}</div>
           </div>
         )}
@@ -254,12 +256,12 @@ export default function AgentSettingsForm({
             padding: '10px 14px', borderRadius: 8, marginBottom: 14,
             background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a', fontSize: '0.88rem',
           }}>
-            Archived {new Date(agent.archivedAt).toLocaleString()}
+            {translate("Archived")} {new Date(agent.archivedAt).toLocaleString()}
           </div>
         )}
 
         <div style={S.row}>
-          <label style={S.fieldLabel}>Name</label>
+          <label style={S.fieldLabel}>{translate("Name")}</label>
           <input
             style={S.input}
             value={name}
@@ -269,53 +271,49 @@ export default function AgentSettingsForm({
         </div>
 
         <div style={S.row}>
-          <label style={S.fieldLabel}>Description</label>
+          <label style={S.fieldLabel}>{translate("Description")}</label>
           <input
             style={S.input}
             value={description}
             onChange={e => setDescription(e.target.value)}
             disabled={readOnly}
-            placeholder="Short summary shown on cards and tabs"
+            placeholder={translate("Short summary shown on cards and tabs")}
           />
         </div>
 
       </div>}
 
       {show('behavior') && <div style={S.card}>
-        <span style={S.cardLabel}>Model</span>
+        <span style={S.cardLabel}>{translate("Model")}</span>
         <div style={S.row}>
-          <label style={S.fieldLabel}>Model</label>
+          <label style={S.fieldLabel}>{translate("Model")}</label>
           <input
             style={S.input}
             value={model}
             onChange={e => setModel(e.target.value)}
             disabled={readOnly}
-            placeholder="e.g. dashscope:qwen-max, deepseek:deepseek-chat, openai:gpt-4o"
+            placeholder={translate("e.g. dashscope:qwen-max, deepseek:deepseek-chat, openai:gpt-4o")}
           />
-          <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 6, lineHeight: 1.5 }}>
-            Provider-qualified model id resolved via ModelRegistry; empty falls back to the data-plane default model.
-          </div>
+          <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 6, lineHeight: 1.5 }}>{translate("Provider-qualified model id resolved via ModelRegistry; empty falls back to the data-plane default model.")}</div>
         </div>
       </div>}
 
       {show('workspace') && <div style={S.card}>
-        <span style={S.cardLabel}>Workspace</span>
+        <span style={S.cardLabel}>{translate("Workspace")}</span>
         <div style={S.row}>
-          <label style={S.fieldLabel}>Linked workspace</label>
+          <label style={S.fieldLabel}>{translate("Linked workspace")}</label>
           <select
             style={S.input}
             value={workspaceId}
             onChange={e => setWorkspaceId(e.target.value)}
             disabled={readOnly}
           >
-            <option value="">None (agent-private skills/tools/files)</option>
+            <option value="">{translate("None (agent-private skills/tools/files)")}</option>
             {workspaces.map(w => (
               <option key={w.id} value={w.id}>{w.name}</option>
             ))}
           </select>
-          <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 6, lineHeight: 1.5 }}>
-            Changing the link publishes and binds the selected Workspace draft. Use Definition → Workspace to select an existing revision and configure inheritance.
-          </div>
+          <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 6, lineHeight: 1.5 }}>{translate("Changing the link publishes and binds the selected Workspace draft. Use Definition → Workspace to select an existing revision and configure inheritance.")}</div>
         </div>
         {linkedSummary && (
           <div style={{
@@ -324,15 +322,13 @@ export default function AgentSettingsForm({
           }}>
             <div style={{ fontWeight: 650, color: '#0f172a', marginBottom: 6 }}>
               {linkedSummary.name}{' '}
-              <Link to={scope.scopedPath(`/agent-center/workspaces/${encodeURIComponent(linkedSummary.id)}`)} style={{ color: '#4338ca' }}>
-                Open →
-              </Link>
+              <Link to={scope.scopedPath(`/agent-center/workspaces/${encodeURIComponent(linkedSummary.id)}`)} style={{ color: '#4338ca' }}>{translate("Open →")}</Link>
             </div>
             <div>
               v{linkedSummary.version}
               {linkedSummary.agentsMdExists ? ' · AGENTS.md' : ''}
-              {' · '}skills {linkedSummary.skillCount ?? 0}
-              {' · '}subagents {linkedSummary.subagentCount ?? 0}
+              {' · '}{translate("skills")} {linkedSummary.skillCount ?? 0}
+              {' · '}{translate("subagents")} {linkedSummary.subagentCount ?? 0}
             </div>
             {linkedSummary.description && (
               <div style={{ marginTop: 6 }}>{linkedSummary.description}</div>
@@ -342,12 +338,10 @@ export default function AgentSettingsForm({
       </div>}
 
       {show('runtime') && <div style={S.card}>
-        <span style={S.cardLabel}>Session defaults</span>
-        <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: 14, lineHeight: 1.5 }}>
-          These resources are selected by default for new Managed sessions. A session can keep its own explicit bindings.
-        </div>
+        <span style={S.cardLabel}>{translate("Session defaults")}</span>
+        <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: 14, lineHeight: 1.5 }}>{translate("These resources are selected by default for new Managed sessions. A session can keep its own explicit bindings.")}</div>
         <div style={S.row}>
-          <label style={S.fieldLabel} htmlFor="agent-default-environment">Default environment</label>
+          <label style={S.fieldLabel} htmlFor="agent-default-environment">{translate("Default environment")}</label>
           <select
             style={S.input}
             id="agent-default-environment"
@@ -355,21 +349,19 @@ export default function AgentSettingsForm({
             onChange={e => setDefaultEnvironmentId(e.target.value)}
             disabled={readOnly}
           >
-            <option value="">Automatic default</option>
+            <option value="">{translate("Automatic default")}</option>
             {environments.map(env => (
               <option key={env.id} value={env.id}>{env.name} ({env.type})</option>
             ))}
           </select>
           <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: 6 }}>
-            <Link to={scope.scopedPath('/agent-center/environments')} className="text-primary underline">Manage environments</Link> to configure local, remote, sandbox or self_hosted execution.
+            <Link to={scope.scopedPath('/agent-center/environments')} className="text-primary underline">{translate("Manage environments")}</Link> {translate("to configure local, remote, sandbox or self_hosted execution.")}
           </div>
         </div>
         <div style={S.row}>
-          <label style={S.fieldLabel}>Default vaults</label>
+          <label style={S.fieldLabel}>{translate("Default vaults")}</label>
           {vaults.length === 0 ? (
-            <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
-              No vaults yet. Create one under Resources → Vault.
-            </div>
+            <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>{translate("No vaults yet. Create one under Resources → Vault.")}</div>
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
               {vaults.map(v => {
@@ -393,11 +385,9 @@ export default function AgentSettingsForm({
           )}
         </div>
         <div style={S.row}>
-          <label style={S.fieldLabel}>Default memory stores</label>
+          <label style={S.fieldLabel}>{translate("Default memory stores")}</label>
           {memoryStores.length === 0 ? (
-            <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
-              No memory stores yet. Create one under Resources → Memory.
-            </div>
+            <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>{translate("No memory stores yet. Create one under Resources → Memory.")}</div>
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
               {memoryStores.map(m => {
@@ -423,22 +413,22 @@ export default function AgentSettingsForm({
       </div>}
 
       {show('behavior') && <div style={S.card}>
-        <span style={S.cardLabel}>Behavior</span>
-        <p className="mb-5 text-sm text-muted-foreground">Saved definitions are used for new sessions. Existing sessions keep their own configuration.</p>
+        <span style={S.cardLabel}>{translate("Behavior")}</span>
+        <p className="mb-5 text-sm text-muted-foreground">{translate("Saved definitions are used for new sessions. Existing sessions keep their own configuration.")}</p>
 
         <div style={S.row}>
-          <label style={S.fieldLabel}>System prompt</label>
+          <label style={S.fieldLabel}>{translate("System prompt")}</label>
           <textarea
             style={S.textarea}
             value={system}
             onChange={e => setSystem(e.target.value)}
             disabled={readOnly}
-            placeholder="Optional override. When linked and empty, Workspace AGENTS.md is used on rematerialize."
+            placeholder={translate("Optional override. When linked and empty, Workspace AGENTS.md is used on rematerialize.")}
           />
         </div>
 
         <div style={S.row}>
-          <label style={S.fieldLabel}>Max iterations</label>
+          <label style={S.fieldLabel}>{translate("Max iterations")}</label>
           <input
             style={{ ...S.input, width: 140 }}
             type="number"
@@ -454,20 +444,20 @@ export default function AgentSettingsForm({
       {canEdit && section !== 'versions' && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <button style={S.saveBtn} onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save changes'}
+            {saving ? translate("Saving…") : translate("Save changes")}
           </button>
           {show('settings') && canShare && (
-            <button style={S.shareBtn} onClick={() => setShareOpen(true)}>↗ Share</button>
+            <button style={S.shareBtn} onClick={() => setShareOpen(true)}>{translate("↗ Share")}</button>
           )}
           {show('settings') && !agent.archivedAt && agent.status !== 'archived' && (
             <button style={S.dangerBtn} onClick={handleArchive} disabled={archiving}>
-              {archiving ? 'Archiving…' : 'Archive agent'}
+              {archiving ? translate("Archiving…") : translate("Archive agent")}
             </button>
           )}
-          {section === 'all' && <button style={S.dangerBtn} onClick={handleDelete}>Delete agent</button>}
+          {section === 'all' && <button style={S.dangerBtn} onClick={handleDelete}>{translate("Delete agent")}</button>}
         </div>
       )}
-      {ok && <p style={S.success}>Saved.</p>}
+      {ok && <p style={S.success}>{translate("Saved.")}</p>}
       {err && <p style={S.error}>{err}</p>}
 
       {shareOpen && (
@@ -475,10 +465,10 @@ export default function AgentSettingsForm({
       )}
 
       {show('versions') && <div style={{ ...S.card, marginTop: 24 }}>
-        <span style={S.cardLabel}>Version history</span>
+        <span style={S.cardLabel}>{translate("Version history")}</span>
         {versionsErr && <p style={S.error}>{versionsErr}</p>}
         {!versionsErr && versions.length === 0 && (
-          <p style={{ color: '#94a3b8', fontSize: '0.88rem', margin: 0 }}>No version snapshots yet.</p>
+          <p style={{ color: '#94a3b8', fontSize: '0.88rem', margin: 0 }}>{translate("No version snapshots yet.")}</p>
         )}
         {versions.map(v => (
           <div key={v.version} style={{
@@ -491,7 +481,7 @@ export default function AgentSettingsForm({
                 <span style={{
                   marginLeft: 8, padding: '2px 8px', borderRadius: 999,
                   fontSize: '0.72rem', background: '#dcfce7', color: '#15803d',
-                }}>current</span>
+                }}>{translate("current")}</span>
               )}
             </div>
             <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: 4 }}>
@@ -510,17 +500,17 @@ export default function AgentSettingsForm({
       </div>}
 
       {show('settings') && <div style={{ ...S.card, marginTop: 24 }}>
-        <span style={S.cardLabel}>Metadata</span>
+        <span style={S.cardLabel}>{translate("Metadata")}</span>
         <div style={S.row}>
-          <label style={S.fieldLabel}>Owner</label>
+          <label style={S.fieldLabel}>{translate("Owner")}</label>
           <div style={S.meta}>{agent.ownerId ?? '—'}</div>
         </div>
         <div style={S.row}>
-          <label style={S.fieldLabel}>Created</label>
+          <label style={S.fieldLabel}>{translate("Created")}</label>
           <div style={S.meta}>{new Date(agent.createdAt).toLocaleString()}</div>
         </div>
         <div style={S.row}>
-          <label style={S.fieldLabel}>Updated</label>
+          <label style={S.fieldLabel}>{translate("Updated")}</label>
           <div style={S.meta}>{new Date(agent.updatedAt).toLocaleString()}</div>
         </div>
       </div>}

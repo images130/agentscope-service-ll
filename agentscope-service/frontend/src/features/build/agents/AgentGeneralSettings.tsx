@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type AgentDefinition, archiveAgent } from "@/api/agents";
@@ -32,6 +33,7 @@ export function AgentGeneralSettings({
   canEdit: boolean;
   onSaved: () => Promise<unknown>;
 }) {
+  const { t: translate } = useTranslation();
   const [name, setName] = useState(agent.name);
   const [description, setDescription] = useState(agent.description || "");
   const [saving, setSaving] = useState(false);
@@ -60,11 +62,11 @@ export function AgentGeneralSettings({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Agent settings</CardTitle>
+        <CardTitle>{translate("Agent settings")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
         <label className="grid gap-2 text-sm">
-          Name
+          {translate("Name")}
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -72,7 +74,7 @@ export function AgentGeneralSettings({
           />
         </label>
         <label className="grid gap-2 text-sm">
-          Description
+          {translate("Description")}
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -81,12 +83,12 @@ export function AgentGeneralSettings({
         </label>
         <dl className="grid gap-3 text-sm">
           <div>
-            <dt className="text-muted-foreground">Agent ID</dt>
+            <dt className="text-muted-foreground">{translate("Agent ID")}</dt>
             <dd className="break-all font-mono text-xs">{agent.id}</dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">Type</dt>
-            <dd>{agent.runtimeKind}</dd>
+            <dt className="text-muted-foreground">{translate("Type")}</dt>
+            <dd>{translate(agent.runtimeKind || '')}</dd>
           </div>
         </dl>
         {canEdit && (
@@ -94,9 +96,7 @@ export function AgentGeneralSettings({
             <Button
               onClick={() => void save()}
               disabled={saving || !name.trim()}
-            >
-              Save changes
-            </Button>
+            >{translate("Save changes")}</Button>
             <Button
               variant="outline"
               disabled={saving || agent.status === "archived"}
@@ -120,9 +120,7 @@ export function AgentGeneralSettings({
                   setSaving(false);
                 }
               }}
-            >
-              Archive Agent
-            </Button>
+            >{translate("Archive Agent")}</Button>
           </div>
         )}
         {message && (

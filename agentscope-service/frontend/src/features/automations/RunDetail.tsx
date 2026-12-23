@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useControlPlaneScope } from "@/app/ScopeContext";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -38,6 +39,7 @@ export const automationDate = (value?: string) =>
 export const displayValue = (value: unknown) =>
   typeof value === "string" ? value : JSON.stringify(value, null, 2);
 export function RunBadge({ run }: { run: AutomationRun }) {
+  const { t: translate } = useTranslation();
   return (
     <Badge
       tone={
@@ -51,7 +53,7 @@ export function RunBadge({ run }: { run: AutomationRun }) {
       }
     >
       {run.version === 0 && run.status === "completed"
-        ? "Dispatched (legacy)"
+        ? translate("Dispatched (legacy)")
         : runLabel(run.status, run.waitReason)}
     </Badge>
   );
@@ -67,6 +69,7 @@ export function RunDetail({
   command: AutomationCommand;
   openRun: (id: string) => void;
 }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const scopeQuery = new URLSearchParams({
     tenant: scope.tenant,
@@ -81,7 +84,7 @@ export function RunDetail({
   if (!detail.data)
     return (
       <WorkEmpty
-        title="Run could not be loaded"
+        title={translate("Run could not be loaded")}
         description={automationError(detail.error)}
       />
     );
@@ -109,9 +112,7 @@ export function RunDetail({
                 openRun(next.run.id);
               })
             }
-          >
-            Run again
-          </Button>
+          >{translate("Run again")}</Button>
         ) : (
           <Button
             size="sm"
@@ -121,9 +122,7 @@ export function RunDetail({
                 cancelAutomationRun(automationId, run.id),
               )
             }
-          >
-            Cancel run
-          </Button>
+          >{translate("Cancel run")}</Button>
         )}
       </div>
       <dl className="grid gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-3">
@@ -133,7 +132,7 @@ export function RunDetail({
           ["Finished", run.completedAt],
         ].map(([label, value]) => (
           <div key={label}>
-            <dt className="text-slate-500">{label}</dt>
+            <dt className="text-slate-500">{translate(label || '')}</dt>
             <dd>{automationDate(value)}</dd>
           </div>
         ))}
@@ -150,8 +149,8 @@ export function RunDetail({
       {run.waitReason && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           {run.waitReason === "review"
-            ? "Execution finished. Open the issue to review and accept the result."
-            : `Waiting: ${run.waitReason}`}
+            ? translate("Execution finished. Open the issue to review and accept the result.")
+            : translate("Waiting: {{value0}}", { value0: (run.waitReason) })}
         </p>
       )}
       {issue && (
@@ -160,20 +159,18 @@ export function RunDetail({
           to={`/work/issues/${issue.id}?${scopeQuery}`}
         >
           {issue.visibility === "operational"
-            ? "Open execution record"
-            : `Open issue: ${issue.title}`}
+            ? translate("Open execution record")
+            : translate("Open issue: {{value0}}", { value0: (issue.title) })}
         </Link>
       )}
       {run.orchestrationRunId && (
         <Link
           className="block text-sm text-blue-700 underline"
           to={scope.scopedPath(`/work/executions/${run.orchestrationRunId}`)}
-        >
-          Open execution graph and sessions
-        </Link>
+        >{translate("Open execution graph and sessions")}</Link>
       )}
       <section>
-        <h3 className="mb-2 text-sm font-semibold">Result</h3>
+        <h3 className="mb-2 text-sm font-semibold">{translate("Result")}</h3>
         {run.output != null ? (
           <pre className="max-h-[480px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 p-4 text-sm leading-6">
             {displayValue(run.output)}
@@ -181,14 +178,14 @@ export function RunDetail({
         ) : (
           <p className="text-sm text-slate-500">
             {terminalRun(run.status)
-              ? "No result was produced."
-              : "The result will appear here when work is available."}
+              ? translate("No result was produced.")
+              : translate("The result will appear here when work is available.")}
           </p>
         )}
       </section>
       {!!tasks?.length && (
         <section>
-          <h3 className="mb-2 text-sm font-semibold">Tasks</h3>
+          <h3 className="mb-2 text-sm font-semibold">{translate("Tasks")}</h3>
           <div className="divide-y rounded-xl border border-slate-200">
             {tasks.map((task) => (
               <div
@@ -201,7 +198,7 @@ export function RunDetail({
                 >
                   <AgentIdentity agentId={task.agentId} showId={false} />
                 </Link>
-                <span>{task.status}</span>
+                <span>{translate(task.status || '')}</span>
                 {task.errorMessage && (
                   <p className="w-full text-red-700">{task.errorMessage}</p>
                 )}
@@ -212,7 +209,7 @@ export function RunDetail({
       )}
       {!!artifacts?.length && (
         <section>
-          <h3 className="mb-2 text-sm font-semibold">Artifacts</h3>
+          <h3 className="mb-2 text-sm font-semibold">{translate("Artifacts")}</h3>
           {artifacts.map((artifact) => (
             <div className="text-sm" key={artifact.id}>
               {artifact.filename}
@@ -222,21 +219,17 @@ export function RunDetail({
             <Link
               className="text-sm text-blue-700 underline"
               to={`/work/issues/${issue.id}?${scopeQuery}`}
-            >
-              Open artifacts in the execution record
-            </Link>
+            >{translate("Open artifacts in the execution record")}</Link>
           )}
         </section>
       )}
       <details>
-        <summary className="cursor-pointer text-sm font-medium">
-          Input and configuration used for this run
-        </summary>
+        <summary className="cursor-pointer text-sm font-medium">{translate("Input and configuration used for this run")}</summary>
         <div className="mt-3 space-y-3">
           <p className="text-xs text-slate-500">
             {run.snapshot
-              ? `Configuration version ${run.snapshot.version}`
-              : "This older run has no configuration snapshot."}
+              ? translate("Configuration version {{value0}}", { value0: (run.snapshot.version) })
+              : translate("This older run has no configuration snapshot.")}
           </p>
           {run.snapshot?.execution?.runbook && (
             <pre className="whitespace-pre-wrap rounded-lg bg-slate-50 p-4 text-sm">

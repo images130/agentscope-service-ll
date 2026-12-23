@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -71,6 +72,7 @@ const S: Record<string, React.CSSProperties> = {
 };
 
 export default function SessionDetailPage() {
+  const { t: translate } = useTranslation();
   const { sessionId = '' } = useParams<{ sessionId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
@@ -105,20 +107,20 @@ export default function SessionDetailPage() {
   }
 
   if (!sessionId) {
-    return <div style={S.err}>Missing session id. <Link to="/managed/sessions">Back to conversations</Link></div>;
+    return <div style={S.err}>{translate("Missing session id.")} <Link to="/managed/sessions">{translate("Back to conversations")}</Link></div>;
   }
 
   if (loading) {
-    return <div style={S.loading}>Loading session…</div>;
+    return <div style={S.loading}>{translate("Loading session…")}</div>;
   }
 
   if (err || !session) {
     return (
       <div style={S.err}>
-        {err || 'Session not found.'}{' '}
-        <Link to="/managed/sessions">Back to conversations</Link>
+        {err || translate("Session not found.")}{' '}
+        <Link to="/managed/sessions">{translate("Back to conversations")}</Link>
         {' · '}
-        <Link to="/managed/sessions/new">Create conversation</Link>
+        <Link to="/managed/sessions/new">{translate("Create conversation")}</Link>
       </div>
     );
   }
@@ -131,14 +133,12 @@ export default function SessionDetailPage() {
       <div style={S.bar}>
         <button
           type="button"
-          aria-label="Back to previous page"
-          title="Back to previous page"
+          aria-label={translate("Back to previous page")}
+          title={translate("Back to previous page")}
           onClick={() => navigate(-1)}
           style={{ ...S.back, border: 0, background: 'transparent', padding: 0, cursor: 'pointer' }}
-        >
-          ← Back
-        </button>
-        <h1 style={S.title}>Session</h1>
+        >{translate("← Back")}</button>
+        <h1 style={S.title}>{translate("Session")}</h1>
         <span style={S.meta} title={session.id}>{session.id}</span>
         {fromTask && (
           <span style={S.teamTag} title={session.externalKey || undefined}>AgentTask</span>
@@ -150,16 +150,14 @@ export default function SessionDetailPage() {
             style={{ ...S.tab, ...(tab === 'chat' ? S.tabActive : {}) }}
             onClick={() => setTab('chat')}
           >
-            {fromTask ? 'Transcript' : 'Chat'}
+            {fromTask ? translate("Transcript") : translate("Chat")}
           </button>
           <button
             type="button"
             style={{ ...S.tab, ...(tab === 'details' ? S.tabActive : {}) }}
             onClick={() => setTab('details')}
-          >
-            Details
-          </button>
-          <button type="button" style={{ ...S.tab, ...(tab === 'execution' ? S.tabActive : {}) }} onClick={() => setTab('execution')}>Execution</button>
+          >{translate("Details")}</button>
+          <button type="button" style={{ ...S.tab, ...(tab === 'execution' ? S.tabActive : {}) }} onClick={() => setTab('execution')}>{translate("Execution")}</button>
         </div>
       </div>
       <div style={tab === 'chat' ? S.bodyChat : S.body}>
@@ -167,11 +165,8 @@ export default function SessionDetailPage() {
           <>
             {taskRef && (
               <div style={S.banner}>
-                This session executes AgentTask <strong>{taskRef.agentTaskId}</strong>. Direct
-                chat here is disabled — continue the durable discussion from the{' '}
-                <Link to={agentTaskDetailPath(taskRef)} style={S.bannerLink}>
-                  AgentTask page
-                </Link>
+                {translate("This session executes AgentTask")} <strong>{taskRef.agentTaskId}</strong>{translate(". Direct chat here is disabled — continue the durable discussion from the")}{' '}
+                <Link to={agentTaskDetailPath(taskRef)} style={S.bannerLink}>{translate("AgentTask page")}</Link>
                 .
               </div>
             )}

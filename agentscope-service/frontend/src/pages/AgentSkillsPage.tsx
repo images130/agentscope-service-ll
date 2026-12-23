@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import ResolvedDefinitionFiles from '../components/ResolvedDefinitionFiles';
 /*
  * Copyright 2024-2026 the original author or authors.
@@ -30,6 +31,7 @@ const helpStyle: React.CSSProperties = {
 };
 
 export default function AgentSkillsPage() {
+  const { t: translate } = useTranslation();
   const { agentId, agent, canEdit = false, refreshAgent } = useOutletContext<{ agentId: string; agent: AgentDefinition | null; canEdit?: boolean; refreshAgent?: () => Promise<unknown> }>();
   const [refreshKey, setRefreshKey] = useState(0);
   const linked = agent?.workspaceId;
@@ -41,10 +43,7 @@ export default function AgentSkillsPage() {
       {linked ? (
         <LinkedWorkspaceBanner workspaceId={linked} resource="skills" />
       ) : (
-        <div style={helpStyle}>
-          Manage skills under this agent&apos;s private workspace. For shared packs, create a Workspace
-          and link it under Definition → Workspace.
-        </div>
+        <div style={helpStyle}>{translate("Manage skills under this agent's private workspace. For shared packs, create a Workspace and link it under Definition → Workspace.")}</div>
       )}
       <div style={{ flex: 1, minHeight: 0 }}>
         <SkillsWorkspacePanel

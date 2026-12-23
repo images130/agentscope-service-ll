@@ -15,6 +15,7 @@
  */
 
 /* Copyright 2024-2026 the original author or authors. Licensed under Apache-2.0. */
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getGroups } from '@/api/resourceAccess';
@@ -34,6 +35,7 @@ const panel = 'my-4 rounded-xl border border-slate-200 bg-white p-5 space-y-4';
 const states: Record<string, string> = { pending: '等待发送', submitted: '等待平台回执', provider_accepted: '平台已接受', failed: '发送失败', cancelled: '权限或订阅已撤销' };
 
 export default function ChannelWorkPanel({ channelId, canConfigure }: { channelId: string; canConfigure: boolean }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const groups = useQuery({ queryKey: ['namespace-groups', scope.namespace], queryFn: () => getGroups(scope.namespace), enabled: canConfigure });
   const [config, setConfig] = useState<ChannelWorkSettings>();
@@ -62,17 +64,17 @@ export default function ChannelWorkPanel({ channelId, canConfigure }: { channelI
     return <div className="flex flex-wrap gap-2 items-center">
       <select className={field} aria-label={`${label}类型`} value={value.targetType} disabled={!canConfigure}
         onChange={e => onChange({ targetType: e.target.value as 'agent' | 'team', targetRef: '' })}>
-        <option value="agent">Agent</option><option value="team">Team</option>
+        <option value="agent">{translate("Agent")}</option><option value="team">{translate("Team")}</option>
       </select>
-      {value.targetType === 'agent' ? <AgentPicker aria-label={label} value={value.targetRef} disabled={!canConfigure} onChange={v => onChange({ ...value, targetRef: v })} />
-        : <select className={field} aria-label={label} value={value.targetRef} disabled={!canConfigure} onChange={e => onChange({ ...value, targetRef: e.target.value })}>
-          <option value="">选择 Team</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+      {value.targetType === 'agent' ? <AgentPicker aria-label={translate(label || '')} value={value.targetRef} disabled={!canConfigure} onChange={v => onChange({ ...value, targetRef: v })} />
+        : <select className={field} aria-label={translate(label || '')} value={value.targetRef} disabled={!canConfigure} onChange={e => onChange({ ...value, targetRef: e.target.value })}>
+          <option value="">{translate("选择 Team")}</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>}
     </div>;
   }
   return <>
     {error && <p role="alert" className="text-red-700">{error}</p>}
-    {notice && <p role="status" className="text-green-700">{notice}</p>}
+    {notice && <p role="status" className="text-green-700">{translate(notice || '')}</p>}
     <section className={panel}>
       <h2 className="font-semibold text-lg">我的外部账号</h2>
       <p className="text-sm text-slate-600">生成绑定码后，在与机器人的私聊中发送命令。绑定仅代表你的账号，工作权限随空间成员资格实时变化。</p>
@@ -103,7 +105,7 @@ export default function ChannelWorkPanel({ channelId, canConfigure }: { channelI
       {canConfigure && <button className={button} onClick={() => setConfig({ ...config, routes: [...config.routes, { accountId: '', peerId: '', peerKind: 'DIRECT', targetType: 'agent', targetRef: '' }] })}>添加会话路由</button>}
       <h3 className="font-medium">工作回传</h3>
       <p className="text-sm text-slate-600">仅向已关联的会话回传；绑定某个 Agent 或 Team 不会订阅其全部工作。</p>
-      <div className="flex gap-4">{[['result', '工作结果'], ['status', '状态变化']].map(([event, name]) => <label key={event} className="flex gap-2 text-sm"><input type="checkbox" checked={config.notifyEvents.includes(event)} disabled={!canConfigure} onChange={e => setConfig({ ...config, notifyEvents: e.target.checked ? [...config.notifyEvents, event] : config.notifyEvents.filter(x => x !== event) })} />{name}</label>)}</div>
+      <div className="flex gap-4">{[['result', '工作结果'], ['status', '状态变化']].map(([event, name]) => <label key={event} className="flex gap-2 text-sm"><input type="checkbox" checked={config.notifyEvents.includes(event)} disabled={!canConfigure} onChange={e => setConfig({ ...config, notifyEvents: e.target.checked ? [...config.notifyEvents, event] : config.notifyEvents.filter(x => x !== event) })} />{translate(name || '')}</label>)}</div>
       {canConfigure && <button className={button} disabled={busy} onClick={() => void perform(async () => { setConfig(await saveChannelWorkSettings(channelId, config)); setNotice('工作接待与回传配置已保存。'); })}>保存工作配置</button>}
     </section>}
     <section className={panel}>

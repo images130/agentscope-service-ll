@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import RuntimeWorkspacesPanel from "@/components/RuntimeWorkspacesPanel";
 import WorkspaceBindingPanel from "@/components/WorkspaceBindingPanel";
 import ChannelAssociations from "@/components/ChannelAssociations";
@@ -114,29 +115,29 @@ function bindingDescription(kind: string) {
   return "Runtime binding configuration.";
 }
 function InstanceCard({ instance }: { instance: CatalogAgentInstance }) {
+  const { t: translate } = useTranslation();
   return (
     <div className="rounded-xl border border-border bg-white p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="truncate font-medium">{instance.instanceKey}</div>
           <div className="mt-1 text-sm text-muted-foreground">
-            {instance.framework || instance.backendKind || "runtime"}
-            {instance.frameworkVersion ? ` ${instance.frameworkVersion}` : ""} ·
-            generation {instance.generation}
+            {instance.framework || instance.backendKind || translate("runtime")}
+            {instance.frameworkVersion ? ` ${instance.frameworkVersion}` : ""} {translate("· generation")} {instance.generation}
           </div>
         </div>
         <Badge tone={healthTone(instance.health)}>{instance.health}</Badge>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
         <div>
-          <span className="text-muted-foreground">Load</span>
+          <span className="text-muted-foreground">{translate("Load")}</span>
           <div className="mt-0.5 font-medium">
             {instance.activeSessions}/
             {instance.capacity <= 0 ? "∞" : instance.capacity}
           </div>
         </div>
         <div>
-          <span className="text-muted-foreground">Last seen</span>
+          <span className="text-muted-foreground">{translate("Last seen")}</span>
           <div className="mt-0.5 font-medium">
             {formatRelative(instance.lastSeenAt)}
           </div>
@@ -147,6 +148,7 @@ function InstanceCard({ instance }: { instance: CatalogAgentInstance }) {
 }
 
 export default function AgentCatalogDetailPage() {
+  const { t: translate } = useTranslation();
   const { agentId = "" } = useParams();
   const scope = useControlPlaneScope();
   const navigate = useNavigate();
@@ -260,23 +262,21 @@ export default function AgentCatalogDetailPage() {
   if (agent.isPending)
     return (
       <Page>
-        <p role="status" className="text-sm text-muted-foreground">
-          Loading Agent…
-        </p>
+        <p role="status" className="text-sm text-muted-foreground">{translate("Loading Agent…")}</p>
       </Page>
     );
   if (!agent.data)
     return (
       <Page>
         <EmptyState
-          title="Agent unavailable"
+          title={translate("Agent unavailable")}
           description={
             agent.error instanceof Error
               ? agent.error.message
-              : "Unable to load this Agent."
+              : translate("Unable to load this Agent.")
           }
         />
-        <Button onClick={() => void agent.refetch()}>Retry</Button>
+        <Button onClick={() => void agent.refetch()}>{translate("Retry")}</Button>
       </Page>
     );
   if (
@@ -316,9 +316,7 @@ export default function AgentCatalogDetailPage() {
         <Link
           to={scope.scopedPath("/agent-center/agents")}
           className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← Agents
-        </Link>
+        >{translate("← Agents")}</Link>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <span className="rounded-xl border border-indigo-100 bg-indigo-50 p-3 text-indigo-600">
@@ -331,13 +329,13 @@ export default function AgentCatalogDetailPage() {
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <Badge>{bindingLabel(runtimeKind || "Agent")}</Badge>
                 <Badge tone={readinessTone(currentOverview?.readiness.state)}>
-                  {currentOverview?.readiness.state || "Observing"}
+                  {currentOverview?.readiness.state || translate("Observing")}
                 </Badge>
-                <span>{value.status}</span>
+                <span>{translate(value.status || '')}</span>
                 <span>{value.agentKey}</span>
                 <button
-                  title="Copy Agent ID"
-                  aria-label="Copy Agent ID"
+                  title={translate("Copy Agent ID")}
+                  aria-label={translate("Copy Agent ID")}
                   className="inline-flex items-center gap-1 hover:text-primary"
                   onClick={async () => {
                     try {
@@ -369,22 +367,22 @@ export default function AgentCatalogDetailPage() {
               }
             >
               <MessageSquare className="h-4 w-4" />
-              Chat
+              {translate("Chat")}
             </Button>
             {runtimeKind === "managed" && editableDefinition && (
               <Button variant="outline" onClick={() => setShareOpen(true)}>
                 <Share2 className="h-4 w-4" />
-                Share
+                {translate("Share")}
               </Button>
             )}
             <Button
               variant="outline"
-              aria-label="Refresh Agent"
-              title="Refresh current data"
+              aria-label={translate("Refresh Agent")}
+              title={translate("Refresh current data")}
               onClick={() => void refresh()}
             >
               <RefreshCw className="h-4 w-4" />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden sm:inline">{translate("Refresh")}</span>
             </Button>
           </div>
         </div>
@@ -395,7 +393,7 @@ export default function AgentCatalogDetailPage() {
         )}
       </header>
       <nav
-        aria-label="Agent detail"
+        aria-label={translate("Agent detail")}
         className="flex gap-1 overflow-x-auto border-b border-border"
       >
         {agentDetailTabs(runtimeKind).map((item) => (
@@ -429,13 +427,13 @@ export default function AgentCatalogDetailPage() {
               <span className="font-medium">
                 {activity.tasks.isSuccess && activity.sessions.isSuccess
                   ? busy
-                    ? "Working"
-                    : "No work marked in progress"
-                  : "Observing activity"}
+                    ? translate("Working")
+                    : translate("No work marked in progress")
+                  : translate("Observing activity")}
               </span>
             </div>
             <span className="text-muted-foreground">
-              Last recorded work: {lastWork ? formatRelative(lastWork) : "—"}
+              {translate("Last recorded work:")} {lastWork ? formatRelative(lastWork) : "—"}
             </span>
           </div>
           <ActivitySummary data={activity} />
@@ -450,63 +448,61 @@ export default function AgentCatalogDetailPage() {
               {runtimeKind === "managed" && (
                 <Card>
                   <CardHeader>
-                    <CardTitle>Agent definition</CardTitle>
+                    <CardTitle>{translate("Agent definition")}</CardTitle>
                     <CardDescription>
-                      Version {value.version ?? "—"}
+                      {translate("Version")} {value.version ?? "—"}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4 text-sm">
                     <div>
-                      <span className="text-muted-foreground">Model</span>
+                      <span className="text-muted-foreground">{translate("Model")}</span>
                       <p className="mt-1 break-all font-medium">
-                        {value.model || "Runtime default"}
+                        {value.model || translate("Runtime default")}
                       </p>
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Workspace</span>
+                      <span className="text-muted-foreground">{translate("Workspace")}</span>
                       <p className="mt-1">
                         {value.workspaceId
-                          ? "Linked workspace"
-                          : "Agent workspace"}
+                          ? translate("Linked workspace")
+                          : translate("Agent workspace")}
                       </p>
                     </div>
                     <div className="flex gap-4">
-                      <span>{value.skills?.length ?? 0} skills</span>
-                      <span>{value.tools?.length ?? 0} toolsets</span>
+                      <span>{value.skills?.length ?? 0} {translate("skills")}</span>
+                      <span>{value.tools?.length ?? 0} {translate("toolsets")}</span>
                     </div>
                     <Button
                       variant="outline"
                       className="w-full"
                       onClick={() => setTab("definition")}
                     >
-                      Open definition <ArrowRight className="h-4 w-4" />
+                      {translate("Open definition")} <ArrowRight className="h-4 w-4" />
                     </Button>
                   </CardContent>
                 </Card>
               )}
               <Card>
                 <CardHeader>
-                  <CardTitle>Runtime</CardTitle>
+                  <CardTitle>{translate("Runtime")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
                   <div className="flex justify-between gap-2">
-                    <span className="text-muted-foreground">Availability</span>
-                    <span>{currentOverview?.readiness.state || "Unknown"}</span>
+                    <span className="text-muted-foreground">{translate("Availability")}</span>
+                    <span>{currentOverview?.readiness.state || translate("Unknown")}</span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-muted-foreground">Execution</span>
+                    <span className="text-muted-foreground">{translate("Execution")}</span>
                     <span>
                       {currentOverview?.readiness.mode === "on-demand"
-                        ? "On demand"
+                        ? translate("On demand")
                         : runtimeKind === "managed"
-                          ? "Platform managed"
-                          : `${currentOverview?.instances.healthy ?? "—"} healthy instances`}
+                          ? translate("Platform managed")
+                          : translate("{{value0}} healthy instances", { value0: (currentOverview?.instances.healthy ?? "—") })}
                     </span>
                   </div>
                   {overview.isError && (
-                    <p className="text-amber-700">
-                      Runtime signals unavailable.
-                    </p>
+                    <p className="text-amber-700">{translate("Runtime signals unavailable.")}</p>
                   )}
                   <Button
                     size="sm"
@@ -514,29 +510,27 @@ export default function AgentCatalogDetailPage() {
                     className="w-full"
                     onClick={() => setTab("runtime")}
                   >
-                    Runtime configuration <ArrowRight className="h-4 w-4" />
+                    {translate("Runtime configuration")} <ArrowRight className="h-4 w-4" />
                   </Button>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>Usage · 24h</CardTitle>
+                  <CardTitle>{translate("Usage · 24h")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Tokens</span>
+                    <span className="text-muted-foreground">{translate("Tokens")}</span>
                     <span>
                       {currentOverview?.usage.totalTokens == null
-                        ? "Not reported"
+                        ? translate("Not reported")
                         : currentOverview.usage.totalTokens.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Reported errors
-                    </span>
+                    <span className="text-muted-foreground">{translate("Reported errors")}</span>
                     <span>
-                      {currentOverview?.usage.errorCount ?? "Not reported"}
+                      {currentOverview?.usage.errorCount ?? translate("Not reported")}
                     </span>
                   </div>
                 </CardContent>
@@ -560,7 +554,7 @@ export default function AgentCatalogDetailPage() {
       {tab === "definition" && (
         <div className="grid items-start gap-5 lg:grid-cols-[180px_minmax(0,1fr)]">
           <nav
-            aria-label="Agent definition"
+            aria-label={translate("Agent definition")}
             className="flex gap-1 overflow-x-auto lg:flex-col"
           >
             {definitionSections.map((item) => (
@@ -576,9 +570,7 @@ export default function AgentCatalogDetailPage() {
           </nav>
           <div className="min-w-0 space-y-4">
             {!editableDefinition && (
-              <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
-                Read-only definition. Editing requires access to this Agent.
-              </p>
+              <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">{translate("Read-only definition. Editing requires access to this Agent.")}</p>
             )}
             {(section === "workspace" || value.version == null) && <WorkspaceBindingPanel agent={value} canEdit={editableDefinition} onSaved={refreshAgent} />}
             <div
@@ -596,11 +588,9 @@ export default function AgentCatalogDetailPage() {
       {tab === "runtime" && (
         <section className="grid gap-5 border-t pt-5">
           <div>
-            <h2 className="text-lg font-semibold">Runtime configuration</h2>
+            <h2 className="text-lg font-semibold">{translate("Runtime configuration")}</h2>
             <RuntimeWorkspacesPanel agent={value} />
-            <p className="mt-1 text-sm text-muted-foreground">
-              Execution environment, availability and runtime connections.
-            </p>
+            <p className="mt-1 text-sm text-muted-foreground">{translate("Execution environment, availability and runtime connections.")}</p>
           </div>
           {(bindings.data ?? []).map((binding) => {
             const rows = (instances.data ?? []).filter(
@@ -619,7 +609,7 @@ export default function AgentCatalogDetailPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge tone={binding.enabled ? "success" : "warning"}>
-                        {binding.enabled ? "enabled" : "disabled"}
+                        {binding.enabled ? translate("enabled") : translate("disabled")}
                       </Badge>
                       {canEdit && (
                         <Button
@@ -633,7 +623,7 @@ export default function AgentCatalogDetailPage() {
                             })
                           }
                         >
-                          {binding.enabled ? "Disable" : "Enable"}
+                          {binding.enabled ? translate("Disable") : translate("Enable")}
                         </Button>
                       )}
                     </div>
@@ -643,17 +633,15 @@ export default function AgentCatalogDetailPage() {
                   <div>
                     <div className="mb-2 text-sm font-medium">
                       {binding.kind === "managed"
-                        ? "Definition"
+                        ? translate("Definition")
                         : binding.kind === "external-application"
-                          ? "Registration & routing"
-                          : "Runtime selection"}
+                          ? translate("Registration & routing")
+                          : translate("Runtime selection")}
                     </div>
                     {binding.kind === "managed" ? (
                       <div className="space-y-3 rounded-lg border p-4 text-sm">
                         <div>
-                          <span className="text-muted-foreground">
-                            Definition reference
-                          </span>
+                          <span className="text-muted-foreground">{translate("Definition reference")}</span>
                           <div className="mt-1 font-mono text-xs">
                             {String(
                               configuration.managedDefinitionRef ??
@@ -662,7 +650,7 @@ export default function AgentCatalogDetailPage() {
                           </div>
                         </div>
                         <div>
-                          <span className="text-muted-foreground">Owner</span>
+                          <span className="text-muted-foreground">{translate("Owner")}</span>
                           <div className="mt-1">
                             {String(configuration.ownerRef ?? "Not configured")}
                           </div>
@@ -678,56 +666,39 @@ export default function AgentCatalogDetailPage() {
                                 ),
                               )
                             }
-                          >
-                            Edit behavior
-                          </Button>
+                          >{translate("Edit behavior")}</Button>
                         )}
                       </div>
                     ) : binding.kind === "external-application" ? (
                       <div className="space-y-3 rounded-lg border p-4 text-sm">
                         <div>
-                          <span className="text-muted-foreground">
-                            Registered instances
-                          </span>
+                          <span className="text-muted-foreground">{translate("Registered instances")}</span>
                           <div className="mt-1 font-medium">{rows.length}</div>
                         </div>
                         <div>
-                          <span className="text-muted-foreground">
-                            Instance selector
-                          </span>
+                          <span className="text-muted-foreground">{translate("Instance selector")}</span>
                           <JsonViewer
                             value={configuration.instanceSelector ?? {}}
                             className="mt-1 max-h-32"
                           />
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          Credentials authenticate registration; instance health
-                          and availability are reported by the runtime.
-                        </div>
+                        <div className="text-xs text-muted-foreground">{translate("Credentials authenticate registration; instance health and availability are reported by the runtime.")}</div>
                       </div>
                     ) : (
                       <div className="space-y-3 rounded-lg border p-4 text-sm">
-                        <div className="font-medium">
-                          Automatically selected
-                        </div>
-                        <div className="text-muted-foreground">
-                          AgentScope uses the detected agent runtime selected
-                          when this Agent was created.
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          Processes are launched per execution; availability and
-                          capacity are checked automatically.
-                        </div>
+                        <div className="font-medium">{translate("Automatically selected")}</div>
+                        <div className="text-muted-foreground">{translate("AgentScope uses the detected agent runtime selected when this Agent was created.")}</div>
+                        <div className="text-xs text-muted-foreground">{translate("Processes are launched per execution; availability and capacity are checked automatically.")}</div>
                       </div>
                     )}
                   </div>
                   <div>
                     <div className="mb-2 text-sm font-medium">
                       {binding.kind === "external-application"
-                        ? "Registered instances"
+                        ? translate("Registered instances")
                         : binding.kind === "hosted-runtime"
-                          ? "Execution capacity"
-                          : "Service lifecycle"}
+                          ? translate("Execution capacity")
+                          : translate("Service lifecycle")}
                     </div>
                     <div className="grid gap-3">
                       {rows.map((instance) => (
@@ -736,10 +707,10 @@ export default function AgentCatalogDetailPage() {
                       {!rows.length && (
                         <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
                           {binding.kind === "hosted-runtime"
-                            ? "On-demand: an available agent runtime is selected when work starts."
+                            ? translate("On-demand: an available agent runtime is selected when work starts.")
                             : binding.kind === "managed"
-                              ? "Sessions are created and managed automatically by AgentScope Service."
-                              : "Not reporting: no external application process is currently connected."}
+                              ? translate("Sessions are created and managed automatically by AgentScope Service.")
+                              : translate("Not reporting: no external application process is currently connected.")}
                         </div>
                       )}
                     </div>
@@ -769,18 +740,14 @@ export default function AgentCatalogDetailPage() {
                 size="sm"
                 variant={channels ? "ghost" : "secondary"}
                 onClick={() => setTab("connections")}
-              >
-                Session API
-              </Button>
+              >{translate("Session API")}</Button>
               <Button
                 size="sm"
                 variant={channels ? "secondary" : "ghost"}
                 onClick={() =>
                   navigate(scope.scopedPath(`${base}/connections/channels`))
                 }
-              >
-                Channels
-              </Button>
+              >{translate("Channels")}</Button>
             </div>
           )}
           {(channels || runtimeKind !== "managed") && (
@@ -802,25 +769,18 @@ export default function AgentCatalogDetailPage() {
         canEdit && (
           <Card>
             <CardHeader>
-              <CardTitle>Registration credential</CardTitle>
-              <CardDescription>
-                Authenticate external application instances when they register.
-              </CardDescription>
+              <CardTitle>{translate("Registration credential")}</CardTitle>
+              <CardDescription>{translate("Authenticate external application instances when they register.")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <Button
                 variant="outline"
                 disabled={rotateCredential.isPending}
                 onClick={() => rotateCredential.mutate()}
-              >
-                Rotate credential
-              </Button>
+              >{translate("Rotate credential")}</Button>
               {registrationCredential && (
                 <div className="space-y-2">
-                  <p className="text-sm text-amber-700">
-                    Save this credential. The plaintext value is shown only
-                    once.
-                  </p>
+                  <p className="text-sm text-amber-700">{translate("Save this credential. The plaintext value is shown only once.")}</p>
                   <code className="block break-all rounded border p-3 text-xs">
                     {registrationCredential}
                   </code>
@@ -829,18 +789,14 @@ export default function AgentCatalogDetailPage() {
                     onClick={() =>
                       void navigator.clipboard.writeText(registrationCredential)
                     }
-                  >
-                    Copy credential
-                  </Button>
+                  >{translate("Copy credential")}</Button>
                 </div>
               )}
             </CardContent>
           </Card>
         )}
       {tab === "runtime" && (bindings.isError || instances.isError) && (
-        <p role="alert" className="text-sm text-amber-700">
-          Runtime configuration could not be fully loaded. Use Refresh to retry.
-        </p>
+        <p role="alert" className="text-sm text-amber-700">{translate("Runtime configuration could not be fully loaded. Use Refresh to retry.")}</p>
       )}
       {tab === "settings" &&
         (runtimeKind === "managed" ? (

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useControlPlaneScope } from '@/app/ScopeContext';
@@ -37,6 +38,7 @@ export default function LinkedWorkspaceBanner({
   resource: 'skills' | 'tools' | 'subagents' | 'files' | 'settings';
   hasOverrides?: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const label = workspaceName || workspaceId;
   const tab = TAB_FOR[resource] || 'agentsmd';
@@ -56,8 +58,8 @@ export default function LinkedWorkspaceBanner({
       }}
     >
       <span>
-        {hasOverrides ? <>This Agent uses <strong>{label}</strong> with local overrides; editable {resource} changes apply only to this Agent.</>
-          : <>Edit shared {resource} in <strong>{label}</strong>, publish the changes, then update this Agent’s Workspace binding to use them.</>}
+        {hasOverrides ? <>{translate("This Agent uses")} <strong>{translate(label || '')}</strong> {translate("with local overrides; editable")} {resource} {translate("changes apply only to this Agent.")}</>
+          : <>{translate("Edit shared")} {resource} {translate("in")} <strong>{translate(label || '')}</strong>{translate(", publish the changes, then update this Agent’s Workspace binding to use them.")}</>}
       </span>
       <Link
         to={href}
@@ -70,9 +72,7 @@ export default function LinkedWorkspaceBanner({
           border: '1px solid #c7d2fe',
           background: '#ffffff',
         }}
-      >
-        Edit in Workspace →
-      </Link>
+      >{translate("Edit in Workspace →")}</Link>
     </div>
   );
 }

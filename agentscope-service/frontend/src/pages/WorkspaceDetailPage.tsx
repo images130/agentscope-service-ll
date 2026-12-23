@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import WorkspacePublications from '../components/WorkspacePublications';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -60,6 +61,7 @@ const card: React.CSSProperties = {
 };
 
 export default function WorkspaceDetailPage() {
+  const { t: translate } = useTranslation();
   const { id = '' } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const scope = useControlPlaneScope();
@@ -228,17 +230,15 @@ export default function WorkspaceDetailPage() {
           padding: 0,
           fontWeight: 600,
         }}
-      >
-        ← Workspaces
-      </button>
+      >{translate("← Workspaces")}</button>
       <h1 style={{ margin: '0 0 6px', fontSize: '1.5rem', fontWeight: 700 }}>
         {ws?.name || id}
       </h1>
       <p style={{ margin: '0 0 8px', color: '#64748b' }}>
-        {ws?.description || 'Share instructions, skills, tools and subagents with the Agents linked to this Workspace.'}
+        {ws?.description || translate("Share instructions, skills, tools and subagents with the Agents linked to this Workspace.")}
       </p>
       <div style={{ color: '#94a3b8', fontSize: '0.82rem', marginBottom: 18 }}>
-        v{ws?.version ?? '?'} · skills {ws?.skillCount ?? skills.length} · subagents{' '}
+        v{ws?.version ?? '?'} {translate("· skills")} {ws?.skillCount ?? skills.length} {translate("· subagents")}{' '}
         {ws?.subagentCount ?? subagents.length}
         {ws?.agentsMdExists ? ' · AGENTS.md' : ''}
       </div>
@@ -270,7 +270,7 @@ export default function WorkspaceDetailPage() {
               color: '#0f172a',
             }}
           >
-            {label}
+            {translate(label || '')}
           </button>
         ))}
       </div>
@@ -310,9 +310,9 @@ export default function WorkspaceDetailPage() {
         </div>
       )}
 
-      {tab === 'skills' && <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Skills navigation">
-        {([['installed', 'Installed skills'], ['browse', 'Install from marketplace'], ['sources', 'Manage sources']] as const).map(([key, label]) => <button key={key} className={`rounded-lg border border-border px-3 py-2 text-sm ${skillView === key ? 'bg-indigo-50 border-indigo-200' : 'bg-white'}`} onClick={() => setSkillView(key)}>{label}</button>)}
-        <p className="w-full text-sm text-muted-foreground">Create or install skills in this draft, then publish a revision and update the Agent binding to use them.</p>
+      {tab === 'skills' && <div className="mb-4 flex flex-wrap items-center gap-2" aria-label={translate("Skills navigation")}>
+        {([['installed', 'Installed skills'], ['browse', 'Install from marketplace'], ['sources', 'Manage sources']] as const).map(([key, label]) => <button key={key} className={`rounded-lg border border-border px-3 py-2 text-sm ${skillView === key ? 'bg-indigo-50 border-indigo-200' : 'bg-white'}`} onClick={() => setSkillView(key)}>{translate(label || '')}</button>)}
+        <p className="w-full text-sm text-muted-foreground">{translate("Create or install skills in this draft, then publish a revision and update the Agent binding to use them.")}</p>
       </div>}
       {tab === 'skills' && skillView === 'installed' && (
         <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]" style={{ minHeight: 420 }}>
@@ -345,9 +345,7 @@ export default function WorkspaceDetailPage() {
                   fontWeight: 600,
                   cursor: 'pointer',
                 }}
-              >
-                New skill
-              </button>
+              >{translate("New skill")}</button>
             </div>
             {skills.map(sk => (
               <button
@@ -365,12 +363,12 @@ export default function WorkspaceDetailPage() {
                 }}
               >
                 <div style={{ fontWeight: 650 }}>{sk.name}</div>
-                <div className="mt-1 text-xs text-indigo-700">{sk.origin === 'marketplace' ? 'Marketplace' : 'Custom'}{sk.marketplace?.repoLocation ? ` · ${sk.marketplace.repoLocation}` : ''}{sk.marketplace?.version ? ` · ${sk.marketplace.version.slice(0, 12)}` : ''}{sk.modified ? ' · Locally modified' : ''}</div>
+                <div className="mt-1 text-xs text-indigo-700">{sk.origin === 'marketplace' ? translate("Marketplace") : translate("Custom")}{sk.marketplace?.repoLocation ? ` · ${sk.marketplace.repoLocation}` : ''}{sk.marketplace?.version ? ` · ${sk.marketplace.version.slice(0, 12)}` : ''}{sk.modified ? translate("· Locally modified") : ''}</div>
                 <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{sk.description || sk.dirName}</div>
               </button>
             ))}
             {skills.length === 0 && (
-              <div style={{ padding: 16, color: '#94a3b8', fontSize: '0.85rem' }}>No skills yet.</div>
+              <div style={{ padding: 16, color: '#94a3b8', fontSize: '0.85rem' }}>{translate("No skills yet.")}</div>
             )}
           </div>
           <div style={card}>
@@ -392,9 +390,7 @@ export default function WorkspaceDetailPage() {
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
-                  >
-                    Save
-                  </button>
+                  >{translate("Save")}</button>
                   <button
                     onClick={async () => {
                       if (!confirm(`Delete skill ${selectedSkill}?`)) return;
@@ -413,9 +409,7 @@ export default function WorkspaceDetailPage() {
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
-                  >
-                    Delete
-                  </button>
+                  >{translate("Delete")}</button>
                 </div>
                 <textarea
                   value={skillMd}
@@ -433,7 +427,7 @@ export default function WorkspaceDetailPage() {
                 />
               </>
             ) : (
-              <div style={{ color: '#94a3b8' }}>Select or create a skill.</div>
+              <div style={{ color: '#94a3b8' }}>{translate("Select or create a skill.")}</div>
             )}
           </div>
         </div>
@@ -442,7 +436,7 @@ export default function WorkspaceDetailPage() {
       {tab === 'tools' && (
         <div style={{ display: 'grid', gap: 16 }}>
           <section style={card}>
-            <h3 style={{ margin: '0 0 12px' }}>MCP catalog</h3>
+            <h3 style={{ margin: '0 0 12px' }}>{translate("MCP catalog")}</h3>
             <div style={{ display: 'grid', gap: 10 }}>
               {mcpCatalog.map(entry => (
                 <div key={String(entry.id)} style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -453,7 +447,7 @@ export default function WorkspaceDetailPage() {
                     </div>
                     {Array.isArray(entry.requiredEnv) && entry.requiredEnv.length > 0 && (
                       <div style={{ color: '#b45309', fontSize: '0.8rem', marginTop: 4 }}>
-                        Vault env: {(entry.requiredEnv as string[]).join(', ')}
+                        {translate("Vault env:")} {(entry.requiredEnv as string[]).join(', ')}
                       </div>
                     )}
                   </div>
@@ -469,14 +463,14 @@ export default function WorkspaceDetailPage() {
                       fontWeight: 600,
                     }}
                   >
-                    {mcpServers.some(server => server.name === String(entry.id || entry.name)) ? 'Configured' : 'Configure connection'}
+                    {mcpServers.some(server => server.name === String(entry.id || entry.name)) ? translate("Configured") : translate("Configure connection")}
                   </button>
                 </div>
               ))}
             </div>
             {mcpServers.length > 0 && (
               <div style={{ marginTop: 14, color: '#64748b', fontSize: '0.85rem' }}>
-                Active MCP: {mcpServers.map(s => s.name).join(', ')}
+                {translate("Active MCP:")} {mcpServers.map(s => s.name).join(', ')}
               </div>
             )}
           </section>
@@ -485,7 +479,7 @@ export default function WorkspaceDetailPage() {
             setMcpServers(servers); setTools(nextTools); await reloadMeta();
           }} />
           <section style={card}>
-            <h3 style={{ margin: '0 0 12px' }}>Builtin toolset</h3>
+            <h3 style={{ margin: '0 0 12px' }}>{translate("Builtin toolset")}</h3>
             <div style={{ display: 'grid', gap: 8 }}>
               {catalog.map(t => {
                 const on = enabledSet().has(t.id);
@@ -508,22 +502,22 @@ export default function WorkspaceDetailPage() {
       {tab === 'subagents' && (
         <div style={{ display: 'grid', gap: 14 }}>
           <section style={card}>
-            <h3 style={{ margin: '0 0 12px' }}>Add subagent</h3>
+            <h3 style={{ margin: '0 0 12px' }}>{translate("Add subagent")}</h3>
             <div style={{ display: 'grid', gap: 8 }}>
               <input
-                placeholder="name"
+                placeholder={translate("name")}
                 value={saName}
                 onChange={e => setSaName(e.target.value)}
                 style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }}
               />
               <input
-                placeholder="description (required)"
+                placeholder={translate("description (required)")}
                 value={saDesc}
                 onChange={e => setSaDesc(e.target.value)}
                 style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }}
               />
               <textarea
-                placeholder="inline system prompt"
+                placeholder={translate("inline system prompt")}
                 value={saBody}
                 onChange={e => setSaBody(e.target.value)}
                 style={{
@@ -561,9 +555,7 @@ export default function WorkspaceDetailPage() {
                   fontWeight: 600,
                   cursor: 'pointer',
                 }}
-              >
-                Save subagent
-              </button>
+              >{translate("Save subagent")}</button>
             </div>
           </section>
           <section style={card}>
@@ -597,13 +589,11 @@ export default function WorkspaceDetailPage() {
                     color: '#dc2626',
                     cursor: 'pointer',
                   }}
-                >
-                  Delete
-                </button>
+                >{translate("Delete")}</button>
               </div>
             ))}
             {subagents.length === 0 && (
-              <div style={{ color: '#94a3b8' }}>Create a subagent to delegate a focused part of the work. Its runtime must support the selected capabilities.</div>
+              <div style={{ color: '#94a3b8' }}>{translate("Create a subagent to delegate a focused part of the work. Its runtime must support the selected capabilities.")}</div>
             )}
           </section>
         </div>
@@ -613,17 +603,17 @@ export default function WorkspaceDetailPage() {
         <div style={{ display: 'grid', gap: 16 }}>
           {skillView === 'sources' && <>
           <section style={card}>
-            <h3 style={{ margin: '0 0 12px' }}>Register marketplace</h3>
+            <h3 style={{ margin: '0 0 12px' }}>{translate("Register marketplace")}</h3>
             <div style={{ display: 'grid', gap: 10 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <input
-                  placeholder="Name"
+                  placeholder={translate("Name")}
                   value={mktName}
                   onChange={e => setMktName(e.target.value)}
                   style={{ padding: 10, border: '1px solid #cbd5e1', borderRadius: 8, minWidth: 160 }}
                 />
                 <input
-                  placeholder="git remote URL"
+                  placeholder={translate("git remote URL")}
                   value={gitUrl}
                   onChange={e => setGitUrl(e.target.value)}
                   style={{
@@ -659,19 +649,17 @@ export default function WorkspaceDetailPage() {
                     fontWeight: 600,
                     cursor: 'pointer',
                   }}
-                >
-                  Add git
-                </button>
+                >{translate("Add git")}</button>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <input
-                  placeholder="nacos serverAddr"
+                  placeholder={translate("nacos serverAddr")}
                   value={nacosAddr}
                   onChange={e => setNacosAddr(e.target.value)}
                   style={{ padding: 10, border: '1px solid #cbd5e1', borderRadius: 8, minWidth: 200 }}
                 />
                 <input
-                  placeholder="skillNames comma-separated"
+                  placeholder={translate("skillNames comma-separated")}
                   value={nacosSkills}
                   onChange={e => setNacosSkills(e.target.value)}
                   style={{
@@ -712,15 +700,13 @@ export default function WorkspaceDetailPage() {
                     fontWeight: 600,
                     cursor: 'pointer',
                   }}
-                >
-                  Add nacos
-                </button>
+                >{translate("Add nacos")}</button>
               </div>
             </div>
           </section>
 
           <section style={card}>
-            <h3 style={{ margin: '0 0 12px' }}>Installed registries</h3>
+            <h3 style={{ margin: '0 0 12px' }}>{translate("Installed registries")}</h3>
             {markets.map(m => (
               <div
                 key={m.id}
@@ -753,9 +739,7 @@ export default function WorkspaceDetailPage() {
                     color: '#dc2626',
                     cursor: 'pointer',
                   }}
-                >
-                  Delete
-                </button>
+                >{translate("Delete")}</button>
               </div>
             ))}
           </section>
@@ -763,9 +747,9 @@ export default function WorkspaceDetailPage() {
           </>}
           {skillView === 'browse' && <>
           <section style={card}>
-            <h3 style={{ margin: '0 0 12px' }}>Browse & install into this workspace</h3>
+            <h3 style={{ margin: '0 0 12px' }}>{translate("Browse & install into this workspace")}</h3>
             <select
-              aria-label="Marketplace source"
+              aria-label={translate("Marketplace source")}
               value={selectedMarket}
               onChange={async e => {
                 const mid = e.target.value;
@@ -780,7 +764,7 @@ export default function WorkspaceDetailPage() {
                 marginBottom: 12,
               }}
             >
-              <option value="">Select marketplace</option>
+              <option value="">{translate("Select marketplace")}</option>
               {markets.map(m => (
                 <option key={m.id} value={m.id}>
                   {m.name} ({m.type})
@@ -818,7 +802,7 @@ export default function WorkspaceDetailPage() {
                       fontWeight: 600,
                     }}
                   >
-                    {skills.some(installed => installed.dirName === (sk.dirName || sk.name)) ? 'Already installed' : 'Install'}
+                    {skills.some(installed => installed.dirName === (sk.dirName || sk.name)) ? translate("Already installed") : translate("Install")}
                   </button>
                 </div>
               ))}

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { TokenBucket } from '../api';
 
@@ -28,22 +29,23 @@ export function TokenTrend({
   loading?: boolean;
   error?: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const max = Math.max(1, ...points.map((p) => p.totalTokens || 0));
   const showLabels = points.length > 0 && points.length <= 24;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Token usage (24h)</CardTitle>
-        <CardDescription>Hourly sum of usage deltas (not cumulative snapshots)</CardDescription>
+        <CardTitle>{translate("Token usage (24h)")}</CardTitle>
+        <CardDescription>{translate("Hourly sum of usage deltas (not cumulative snapshots)")}</CardDescription>
       </CardHeader>
       <CardContent>
         {error ? (
-          <p className="text-sm text-muted-foreground">Timeseries unavailable.</p>
+          <p className="text-sm text-muted-foreground">{translate("Timeseries unavailable.")}</p>
         ) : loading && points.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">{translate("Loading…")}</p>
         ) : points.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No token samples yet.</p>
+          <p className="text-sm text-muted-foreground">{translate("No token samples yet.")}</p>
         ) : (
           <div className="space-y-2">
             <div className="flex items-end gap-1.5" style={{ height: CHART_H }}>
@@ -57,7 +59,7 @@ export function TokenTrend({
                     key={p.bucketStart || i}
                     className="min-w-0 flex-1 rounded-t bg-indigo-400/80 transition-all"
                     style={{ height: hPx }}
-                    title={`${label}: ${(p.totalTokens || 0).toLocaleString()} tokens`}
+                    title={translate("{{value0}}: {{value1}} tokens", { value0: (label), value1: ((p.totalTokens || 0).toLocaleString()) })}
                   />
                 );
               })}
@@ -73,7 +75,7 @@ export function TokenTrend({
                       key={`lbl-${p.bucketStart || i}`}
                       className="min-w-0 flex-1 truncate text-center text-[11px] text-muted-foreground"
                     >
-                      {label}
+                      {translate(label || '')}
                     </span>
                   );
                 })}

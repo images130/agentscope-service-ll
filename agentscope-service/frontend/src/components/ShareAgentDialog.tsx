@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import {
   AgentDefinition,
@@ -118,6 +119,7 @@ interface Props {
 }
 
 export default function ShareAgentDialog({ agent, onClose }: Props) {
+  const { t: translate } = useTranslation();
   const [grants, setGrants] = useState<AgentShareGrant[]>([]);
   const [users, setUsers] = useState<AdminUserView[]>([]);
   const [loading, setLoading] = useState(true);
@@ -204,21 +206,19 @@ export default function ShareAgentDialog({ agent, onClose }: Props) {
     <div style={S.scrim} onClick={onClose}>
       <div style={S.modal} onClick={e => e.stopPropagation()}>
         <div style={S.header}>
-          <h2 style={S.title}>↗ Share "{agent.name}"</h2>
-          <button style={S.iconBtn} onClick={onClose}>Close</button>
+          <h2 style={S.title}>{translate("↗ Share \"{{value0}}\"", { value0: (agent.name) })}</h2>
+          <button style={S.iconBtn} onClick={onClose}>{translate("Close")}</button>
         </div>
 
         <div style={S.body}>
           {loading ? (
-            <div style={S.empty}>Loading…</div>
+            <div style={S.empty}>{translate("Loading…")}</div>
           ) : (
             <>
               <section>
-                <div style={S.sectionLabel}>Entire workspace</div>
+                <div style={S.sectionLabel}>{translate("Entire workspace")}</div>
                 <div style={S.workspaceRow}>
-                  <span style={{ flex: 1, fontSize: '0.92rem', color: '#475569' }}>
-                    Every logged-in user
-                  </span>
+                  <span style={{ flex: 1, fontSize: '0.92rem', color: '#475569' }}>{translate("Every logged-in user")}</span>
                   <div style={S.tierChips}>
                     {(['none', 'CLONE', 'RUN', 'EDIT'] as const).map(opt => {
                       const active =
@@ -233,7 +233,7 @@ export default function ShareAgentDialog({ agent, onClose }: Props) {
                             void setWorkspaceTier(opt === 'none' ? null : opt);
                           }}
                         >
-                          {opt === 'none' ? 'None' : opt}
+                          {opt === 'none' ? translate("None") : opt}
                         </span>
                       );
                     })}
@@ -242,12 +242,12 @@ export default function ShareAgentDialog({ agent, onClose }: Props) {
               </section>
 
               <section>
-                <div style={S.sectionLabel}>Add user</div>
+                <div style={S.sectionLabel}>{translate("Add user")}</div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <input
                     style={S.input}
                     list={admin ? 'share-user-list' : undefined}
-                    placeholder={admin ? 'Pick or type a userId' : 'Enter a userId'}
+                    placeholder={admin ? translate("Pick or type a userId") : translate("Enter a userId")}
                     value={newGrantee}
                     onChange={e => setNewGrantee(e.target.value)}
                   />
@@ -269,7 +269,7 @@ export default function ShareAgentDialog({ agent, onClose }: Props) {
                         style={tierChipStyle(newTier === t)}
                         onClick={() => setNewTier(t)}
                       >
-                        {t}
+                        {translate(t || '')}
                       </span>
                     ))}
                   </div>
@@ -277,16 +277,14 @@ export default function ShareAgentDialog({ agent, onClose }: Props) {
                     style={busy ? { ...S.primaryBtn, opacity: 0.6 } : S.primaryBtn}
                     onClick={addUserGrant}
                     disabled={busy}
-                  >
-                    Add
-                  </button>
+                  >{translate("Add")}</button>
                 </div>
               </section>
 
               <section>
-                <div style={S.sectionLabel}>Granted to users</div>
+                <div style={S.sectionLabel}>{translate("Granted to users")}</div>
                 {userGrants.length === 0 ? (
-                  <div style={S.empty}>No per-user grants yet.</div>
+                  <div style={S.empty}>{translate("No per-user grants yet.")}</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {userGrants.map(g => (
@@ -299,7 +297,7 @@ export default function ShareAgentDialog({ agent, onClose }: Props) {
                           style={S.iconBtn}
                           onClick={() => revoke('USER', g.granteeId)}
                           disabled={busy}
-                          title="Revoke"
+                          title={translate("Revoke")}
                         >
                           ✕
                         </button>

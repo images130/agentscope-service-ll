@@ -10,7 +10,8 @@
     "lint": "eslint src --ext ts,tsx",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "docs:screenshots": "node scripts/docs/capture.mjs"
+    "docs:screenshots": "node scripts/docs/capture.mjs",
+    "test:i18n:offline": "node scripts/verify-console-i18n.cjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.23",
@@ -24,10 +25,12 @@
     "@tanstack/react-query": "^5.101.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "i18next": "^27.2.16",
     "lucide-react": "^1.27.0",
     "prism-react-renderer": "^2.4.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-i18next": "^18.0.4",
     "react-markdown": "^10.1.0",
     "react-router-dom": "^6.28.0",
     "tailwind-merge": "^3.6.0"

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AgentDefinition, listAgents } from '../api/agents';
@@ -45,6 +46,7 @@ const S: Record<string, React.CSSProperties> = {
  * Create a Managed session definition (static bind). Does not post user.message.
  */
 export default function SessionCreatePage() {
+  const { t: translate } = useTranslation();
   const [searchParams] = useSearchParams();
   const prefAgentId = searchParams.get('agentId') ?? '';
   const [agents, setAgents] = useState<AgentDefinition[]>([]);
@@ -74,19 +76,14 @@ export default function SessionCreatePage() {
 
   return (
     <div className="console-page-legacy" style={S.root}>
-      <button type="button" aria-label="Back to previous page" title="Back to previous page" onClick={() => navigate(-1)} style={S.back}>
-        ← Back
-      </button>
-      <h1 style={S.title}>New session</h1>
-      <p style={S.hint}>
-        Creates a session resource bound to an agent and mounts. No turn starts until you send a
-        message in Chat.
-      </p>
+      <button type="button" aria-label={translate("Back to previous page")} title={translate("Back to previous page")} onClick={() => navigate(-1)} style={S.back}>{translate("← Back")}</button>
+      <h1 style={S.title}>{translate("New session")}</h1>
+      <p style={S.hint}>{translate("Creates a session resource bound to an agent and mounts. No turn starts until you send a message in Chat.")}</p>
       {loadErr && <div style={S.err}>{loadErr}</div>}
 
-      <label style={S.field}>Agent</label>
+      <label style={S.field}>{translate("Agent")}</label>
       <div style={{ marginBottom: 18 }}>
-        <AgentPicker value={agentId} onChange={setAgentId} required aria-label="Session Agent" />
+        <AgentPicker value={agentId} onChange={setAgentId} required aria-label={translate("Session Agent")} />
       </div>
 
       {agentId ? (
@@ -103,9 +100,7 @@ export default function SessionCreatePage() {
           />
         </div>
       ) : (
-        <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
-          Choose an agent to configure environment, vaults, and memory mounts.
-        </div>
+        <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>{translate("Choose an agent to configure environment, vaults, and memory mounts.")}</div>
       )}
     </div>
   );

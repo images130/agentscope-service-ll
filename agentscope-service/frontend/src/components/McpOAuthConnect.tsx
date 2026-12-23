@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef, useState } from 'react';
 import type { McpServerSpec } from '../api/agents';
 import { createVault, listVaults, type Vault } from '../api/vaults';
@@ -33,6 +34,7 @@ const emptySettings = (): McpOAuthSettings => ({ authorizationEndpoint: '', toke
 const errorText = (e: unknown) => e instanceof Error ? e.message : 'OAuth request failed';
 
 export default function McpOAuthConnect({ server, onClose, onConnected }: Props) {
+  const { t: translate } = useTranslation();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [vaultId, setVaultId] = useState('');
   const [connection, setConnection] = useState<McpOAuthConnection>();
@@ -187,61 +189,61 @@ export default function McpOAuthConnect({ server, onClose, onConnected }: Props)
   const disabled = busy || waiting || loading;
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
     <DialogContent size="lg" onPointerDownOutside={e => e.preventDefault()}>
-      <DialogHeader><DialogTitle>{github ? 'Connect GitHub' : 'Connect account'} · {server.name}</DialogTitle><DialogDescription>Sign in with the MCP provider. Tokens are encrypted in the selected Vault and used for this exact endpoint.</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>{github ? translate("Connect GitHub") : translate("Connect account")} · {server.name}</DialogTitle><DialogDescription>{translate("Sign in with the MCP provider. Tokens are encrypted in the selected Vault and used for this exact endpoint.")}</DialogDescription></DialogHeader>
       <DialogBody>
         <p className="mb-4 break-all text-sm text-slate-500">{server.url}</p>
-        <div className="flex items-end gap-3"><label className="flex-1">Vault<select style={field} value={vaultId} disabled={disabled} onChange={e => setVaultId(e.target.value)}><option value="">Select a Vault</option>{vaults.map(v => <option key={v.id} value={v.id}>{v.displayName}</option>)}</select></label><button style={button} disabled={disabled} onClick={() => void create()}>Create Vault</button></div>
-        <p className="my-3 text-sm text-slate-500">Choose who can use this account by choosing its Vault. Agents and sessions using this Vault can access the authorized MCP endpoint.</p>
+        <div className="flex items-end gap-3"><label className="flex-1">{translate("Vault")}<select style={field} value={vaultId} disabled={disabled} onChange={e => setVaultId(e.target.value)}><option value="">{translate("Select a Vault")}</option>{vaults.map(v => <option key={v.id} value={v.id}>{v.displayName}</option>)}</select></label><button style={button} disabled={disabled} onClick={() => void create()}>{translate("Create Vault")}</button></div>
+        <p className="my-3 text-sm text-slate-500">{translate("Choose who can use this account by choosing its Vault. Agents and sessions using this Vault can access the authorized MCP endpoint.")}</p>
         {error && <p role="alert" className="my-3 text-red-700">{error}</p>}
-        {notice && <p role="status" className="my-3 text-emerald-800">{notice}</p>}
-        {loading && <p>Loading…</p>}
+        {notice && <p role="status" className="my-3 text-emerald-800">{translate(notice || '')}</p>}
+        {loading && <p>{translate("Loading…")}</p>}
         {managedGitHub && <div className="my-4 rounded-md bg-slate-50 p-3 text-sm">
-          {!provider ? <p>Checking GitHub integration…</p> : provider.configured ? <><p>GitHub is configured by your platform administrator. Select or create a Vault, then sign in to authorize your account.</p><p className="mt-2">{provider.scope ? `Requested OAuth scopes: ${provider.scope}` : 'Access follows the GitHub application’s configured permissions.'} Organization approval may be required.</p></> : <p>A platform administrator must configure the GitHub application before accounts can connect. {isAdmin() && <a className="text-indigo-600 underline" href="/settings/integrations" target="_blank" rel="noreferrer">Open integration settings</a>}</p>}
+          {!provider ? <p>{translate("Checking GitHub integration…")}</p> : provider.configured ? <><p>{translate("GitHub is configured by your platform administrator. Select or create a Vault, then sign in to authorize your account.")}</p><p className="mt-2">{provider.scope ? translate("Requested OAuth scopes: {{value0}}", { value0: (provider.scope) }) : translate("Access follows the GitHub application’s configured permissions.")} {translate("Organization approval may be required.")}</p></> : <p>{translate("A platform administrator must configure the GitHub application before accounts can connect.")} {isAdmin() && <a className="text-indigo-600 underline" href="/settings/integrations" target="_blank" rel="noreferrer">{translate("Open integration settings")}</a>}</p>}
         </div>}
         {vaultId && !loading && <>
           {!managedGitHub && <form onSubmit={save}>
             <fieldset disabled={disabled} className="grid gap-3">
               <details open={!connection || dirty}>
-                <summary className="mb-3 cursor-pointer font-medium">OAuth application settings</summary>
+                <summary className="mb-3 cursor-pointer font-medium">{translate("OAuth application settings")}</summary>
                 <div className="grid gap-3">
-                  <p className="text-sm text-slate-500">Register an OAuth application with your provider and enter its settings. All connections use Authorization Code with PKCE (S256).</p>
-                  <label>Authorization endpoint<input style={field} type="url" required placeholder="https://auth.example.com/oauth/authorize" value={settings.authorizationEndpoint} onChange={e => change('authorizationEndpoint', e.target.value)} /></label>
-                  <label>Token endpoint<input style={field} type="url" required placeholder="https://auth.example.com/oauth/token" value={settings.tokenEndpoint} onChange={e => change('tokenEndpoint', e.target.value)} /></label>
-                  <label>Client ID<input style={field} required value={settings.clientId} onChange={e => change('clientId', e.target.value)} /></label>
-                  <label>Client authentication<select style={field} value={settings.authMethod} onChange={e => change('authMethod', e.target.value)}><option value="client_secret_basic">Client secret — Basic</option><option value="client_secret_post">Client secret — POST</option><option value="none">Public client — no secret</option></select></label>
-                  {settings.authMethod !== 'none' && <label>Client secret<input style={field} type="password" autoComplete="new-password" required={!connection?.hasClientSecret} placeholder={connection?.hasClientSecret ? 'Saved securely; leave blank to keep' : 'Provided by your OAuth application'} value={settings.clientSecret ?? ''} onChange={e => change('clientSecret', e.target.value)} /></label>}
-                  <label>Scopes<input style={field} placeholder="crm.read offline_access" value={settings.scope} onChange={e => change('scope', e.target.value)} /></label>
-                  <label>Resource (optional)<input style={field} type="url" placeholder={server.url} value={settings.resource ?? ''} onChange={e => change('resource', e.target.value)} /></label>
-                  <p className="text-sm text-slate-500">For MCP authorization servers, set Resource to the protected MCP resource URI (often the endpoint above). Use the provider’s documented scopes.</p>
-                  <label>Expected issuer (optional)<input style={field} type="url" placeholder="https://auth.example.com" value={settings.issuer ?? ''} onChange={e => change('issuer', e.target.value)} /></label>
-                  <p className="text-sm text-slate-500">Set issuer only if the provider returns the OAuth authorization response “iss” parameter.</p>
-                  <label>Additional authorization parameters<textarea style={field} rows={3} value={params} placeholder={'{"access_type":"offline","prompt":"consent"}'} onChange={e => { setParams(e.target.value); setDirty(true); }} /></label>
-                  <p className="text-sm text-slate-500">Optional JSON: access_type, prompt, audience, login_hint, include_granted_scopes.</p>
-                  <button style={button} type="submit">Save application</button>
+                  <p className="text-sm text-slate-500">{translate("Register an OAuth application with your provider and enter its settings. All connections use Authorization Code with PKCE (S256).")}</p>
+                  <label>{translate("Authorization endpoint")}<input style={field} type="url" required placeholder="https://auth.example.com/oauth/authorize" value={settings.authorizationEndpoint} onChange={e => change('authorizationEndpoint', e.target.value)} /></label>
+                  <label>{translate("Token endpoint")}<input style={field} type="url" required placeholder="https://auth.example.com/oauth/token" value={settings.tokenEndpoint} onChange={e => change('tokenEndpoint', e.target.value)} /></label>
+                  <label>{translate("Client ID")}<input style={field} required value={settings.clientId} onChange={e => change('clientId', e.target.value)} /></label>
+                  <label>{translate("Client authentication")}<select style={field} value={settings.authMethod} onChange={e => change('authMethod', e.target.value)}><option value="client_secret_basic">{translate("Client secret — Basic")}</option><option value="client_secret_post">{translate("Client secret — POST")}</option><option value="none">{translate("Public client — no secret")}</option></select></label>
+                  {settings.authMethod !== 'none' && <label>{translate("Client secret")}<input style={field} type="password" autoComplete="new-password" required={!connection?.hasClientSecret} placeholder={connection?.hasClientSecret ? translate("Saved securely; leave blank to keep") : translate("Provided by your OAuth application")} value={settings.clientSecret ?? ''} onChange={e => change('clientSecret', e.target.value)} /></label>}
+                  <label>{translate("Scopes")}<input style={field} placeholder={translate("crm.read offline_access")} value={settings.scope} onChange={e => change('scope', e.target.value)} /></label>
+                  <label>{translate("Resource (optional)")}<input style={field} type="url" placeholder={server.url} value={settings.resource ?? ''} onChange={e => change('resource', e.target.value)} /></label>
+                  <p className="text-sm text-slate-500">{translate("For MCP authorization servers, set Resource to the protected MCP resource URI (often the endpoint above). Use the provider’s documented scopes.")}</p>
+                  <label>{translate("Expected issuer (optional)")}<input style={field} type="url" placeholder="https://auth.example.com" value={settings.issuer ?? ''} onChange={e => change('issuer', e.target.value)} /></label>
+                  <p className="text-sm text-slate-500">{translate("Set issuer only if the provider returns the OAuth authorization response “iss” parameter.")}</p>
+                  <label>{translate("Additional authorization parameters")}<textarea style={field} rows={3} value={params} placeholder={'{"access_type":"offline","prompt":"consent"}'} onChange={e => { setParams(e.target.value); setDirty(true); }} /></label>
+                  <p className="text-sm text-slate-500">{translate("Optional JSON: access_type, prompt, audience, login_hint, include_granted_scopes.")}</p>
+                  <button style={button} type="submit">{translate("Save application")}</button>
                 </div>
               </details>
             </fieldset>
           </form>}
-          {managedGitHub && !connection && <button style={button} disabled={disabled || !provider?.configured} onClick={() => void connect()}>Connect GitHub account</button>}
+          {managedGitHub && !connection && <button style={button} disabled={disabled || !provider?.configured} onClick={() => void connect()}>{translate("Connect GitHub account")}</button>}
           {connection && <div className="mt-4 grid gap-3">
-            {!managedGitHub && <><label>Callback URL<input style={field} readOnly value={connection.callbackUrl} onFocus={e => e.target.select()} /></label>
-            <p className="text-sm text-slate-500">Register this exact URL in the provider’s OAuth application before connecting.</p></>}
-            <p>Account: <strong>{connection.connected ? 'Connected' : 'Not connected'}</strong></p>
+            {!managedGitHub && <><label>{translate("Callback URL")}<input style={field} readOnly value={connection.callbackUrl} onFocus={e => e.target.select()} /></label>
+            <p className="text-sm text-slate-500">{translate("Register this exact URL in the provider’s OAuth application before connecting.")}</p></>}
+            <p>{translate("Account:")} <strong>{connection.connected ? translate("Connected") : translate("Not connected")}</strong></p>
             {connection.connected && managedGitHub && <div className="rounded-md border p-3 text-sm" role="status">
-              {connection.account?.login && <p>GitHub account: <strong>@{connection.account.login}</strong></p>}
-              <p>{connection.account?.errorCode?.includes('reauthorization_required') || connection.account?.status === 'reauthorization_required' ? 'GitHub authorization could not be used. Reconnect your account.' : connection.account?.status === 'ready' ? `MCP connection verified · ${connection.account.toolCount} tools discovered` : connection.account?.login ? 'Account authorized; MCP tools are not yet available.' : 'Account authorized; verification is required.'}</p>
-              {connection.account?.scope && <p>Granted scopes: {connection.account.scope}</p>}
-              {connection.account?.errorCode && <p className="mt-2 text-amber-800">{connection.account.errorCode}. Check account permissions and organization access, or reconnect your account.</p>}
-              {connection.account?.checkedAt && <p>Last checked: {new Date(connection.account.checkedAt).toLocaleString()}</p>}
-              <p className="mt-2 text-slate-500">This checks connectivity from the control plane. Agent tool permissions and runtime connectivity still apply. Start a new session after adding this Vault.</p>
+              {connection.account?.login && <p>{translate("GitHub account:")} <strong>@{connection.account.login}</strong></p>}
+              <p>{connection.account?.errorCode?.includes('reauthorization_required') || connection.account?.status === 'reauthorization_required' ? translate("GitHub authorization could not be used. Reconnect your account.") : connection.account?.status === 'ready' ? translate("MCP connection verified · {{value0}} tools discovered", { value0: (connection.account.toolCount) }) : connection.account?.login ? translate("Account authorized; MCP tools are not yet available.") : translate("Account authorized; verification is required.")}</p>
+              {connection.account?.scope && <p>{translate("Granted scopes:")} {connection.account.scope}</p>}
+              {connection.account?.errorCode && <p className="mt-2 text-amber-800">{connection.account.errorCode}{translate(". Check account permissions and organization access, or reconnect your account.")}</p>}
+              {connection.account?.checkedAt && <p>{translate("Last checked:")} {new Date(connection.account.checkedAt).toLocaleString()}</p>}
+              <p className="mt-2 text-slate-500">{translate("This checks connectivity from the control plane. Agent tool permissions and runtime connectivity still apply. Start a new session after adding this Vault.")}</p>
             </div>}
-            {waiting ? <><p role="status">Complete login and consent in the provider window, then return here. Keep this dialog open.</p><button style={button} disabled={busy} onClick={() => void cancel()}>Cancel authorization</button></> : <div className="flex flex-wrap gap-3">
-              <button style={button} disabled={disabled || dirty || (managedGitHub && !provider?.configured)} onClick={() => void connect()}>{connection.connected ? 'Reconnect account' : 'Connect account'}</button>
-              {connection.connected && managedGitHub && <button style={button} disabled={disabled} onClick={async () => { setBusy(true); setError(''); try { const account = await verifyGitHubConnection(connection); setConnection({ ...connection, account }); } catch (e) { setError(errorText(e)); } finally { setBusy(false); } }}>Verify connection</button>}
-              {connection.connected && <button style={button} disabled={disabled} onClick={() => void disconnect()}>Disconnect from Vault</button>}
-              {connection.connected && onConnected && <button style={button} disabled={disabled} onClick={async () => { setBusy(true); setError(''); try { await attach(vaultId); setNotice('Vault added to this agent. Start a new session to use it.'); } catch (e) { setError(errorText(e)); } finally { setBusy(false); } }}>{needsAttach ? 'Retry adding Vault to agent' : 'Use for this agent'}</button>}
+            {waiting ? <><p role="status">{translate("Complete login and consent in the provider window, then return here. Keep this dialog open.")}</p><button style={button} disabled={busy} onClick={() => void cancel()}>{translate("Cancel authorization")}</button></> : <div className="flex flex-wrap gap-3">
+              <button style={button} disabled={disabled || dirty || (managedGitHub && !provider?.configured)} onClick={() => void connect()}>{connection.connected ? translate("Reconnect account") : translate("Connect account")}</button>
+              {connection.connected && managedGitHub && <button style={button} disabled={disabled} onClick={async () => { setBusy(true); setError(''); try { const account = await verifyGitHubConnection(connection); setConnection({ ...connection, account }); } catch (e) { setError(errorText(e)); } finally { setBusy(false); } }}>{translate("Verify connection")}</button>}
+              {connection.connected && <button style={button} disabled={disabled} onClick={() => void disconnect()}>{translate("Disconnect from Vault")}</button>}
+              {connection.connected && onConnected && <button style={button} disabled={disabled} onClick={async () => { setBusy(true); setError(''); try { await attach(vaultId); setNotice('Vault added to this agent. Start a new session to use it.'); } catch (e) { setError(errorText(e)); } finally { setBusy(false); } }}>{needsAttach ? translate("Retry adding Vault to agent") : translate("Use for this agent")}</button>}
             </div>}
-            {dirty && <p className="text-sm">Save application changes before connecting.</p>}
+            {dirty && <p className="text-sm">{translate("Save application changes before connecting.")}</p>}
           </div>}
         </>}
       </DialogBody>

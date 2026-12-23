@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef, useState } from 'react';
 import McpOAuthConnect from './McpOAuthConnect';
 import { isGitHubMcp } from '../api/mcpOAuth';
@@ -43,6 +44,7 @@ export function editorTransport(server: McpServerSpec): string {
 const ignoredEnvironment = 'Environment variables are only passed to local stdio processes. This remote connection ignores them. Configure authentication in Headers or attach a Vault with a bearer credential for this connection.';
 
 export default function McpConnectionsEditor({ servers, tools, readOnly, onSave, canConnect, onOAuthConnected, catalogDraft, onDraftConsumed }: Props) {
+  const { t: translate } = useTranslation();
   const sectionRef = useRef<HTMLElement>(null);
   const [oauthServer, setOAuthServer] = useState<McpServerSpec>();
   const [editing, setEditing] = useState<string | null>(null);
@@ -104,48 +106,48 @@ export default function McpConnectionsEditor({ servers, tools, readOnly, onSave,
     catch (e) { setError(e instanceof Error ? e.message : 'Failed to remove connection'); }
     finally { setBusy(false); }
   }
-  return <section ref={sectionRef} aria-label="Configured MCP connections" style={{ padding: 16, border: '1px solid #e2e8f0', borderRadius: 10, background: '#fff', minWidth: 0 }}>
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><h3>MCP connections</h3>{!readOnly && <button style={button} disabled={busy} onClick={() => edit()}>Add connection</button>}</div>
-    <p style={{ color: '#64748b', fontSize: 13 }}>Configure external tools here. Attach a Vault when starting a session; bearer credentials target the connection name or exact endpoint URL. Connection failures appear in session events.</p>
+  return <section ref={sectionRef} aria-label={translate("Configured MCP connections")} style={{ padding: 16, border: '1px solid #e2e8f0', borderRadius: 10, background: '#fff', minWidth: 0 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><h3>{translate("MCP connections")}</h3>{!readOnly && <button style={button} disabled={busy} onClick={() => edit()}>{translate("Add connection")}</button>}</div>
+    <p style={{ color: '#64748b', fontSize: 13 }}>{translate("Configure external tools here. Attach a Vault when starting a session; bearer credentials target the connection name or exact endpoint URL. Connection failures appear in session events.")}</p>
     {servers.map(server => <div key={server.name} style={{ display: 'flex', gap: 10, padding: '8px 0', alignItems: 'center' }}>
-      <span style={{ flex: 1 }}><strong>{server.name}</strong> · {server.transport ?? 'http'} · {server.required === false ? 'optional' : 'required'}<br /><small>{server.url ?? server.command}</small>
+      <span style={{ flex: 1 }}><strong>{server.name}</strong> · {server.transport ?? translate("http")} · {server.required === false ? translate("optional") : translate("required")}<br /><small>{server.url ?? server.command}</small>
         {editorTransport(server) !== 'stdio' && Object.keys(server.env ?? {}).length > 0 && <span role="alert" style={{ display: 'block', color: '#b45309', fontSize: 13 }}>{ignoredEnvironment}</span>}
       </span>
-      {(canConnect ?? !readOnly) && server.url?.startsWith('https://') && <button style={button} disabled={busy} onClick={() => setOAuthServer(server)}>{isGitHubMcp(server.url) ? 'Connect GitHub' : 'Connect account'}</button>}
-      {!readOnly && <><button style={button} disabled={busy} onClick={() => edit(server)}>Edit</button><button style={button} disabled={busy} onClick={() => void remove(server.name)}>Remove</button></>}
+      {(canConnect ?? !readOnly) && server.url?.startsWith('https://') && <button style={button} disabled={busy} onClick={() => setOAuthServer(server)}>{isGitHubMcp(server.url) ? translate("Connect GitHub") : translate("Connect account")}</button>}
+      {!readOnly && <><button style={button} disabled={busy} onClick={() => edit(server)}>{translate("Edit")}</button><button style={button} disabled={busy} onClick={() => void remove(server.name)}>{translate("Remove")}</button></>}
     </div>)}
     {error && <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>}
     {editing !== null && !readOnly && <form onSubmit={save} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
-      <label>Name<input style={field} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} required /></label>
-      <label>Transport<select style={field} value={draft.transport ?? 'http'} onChange={e => setDraft({ ...draft, transport: e.target.value })}><option value="http">Streamable HTTP</option><option value="sse">SSE</option><option value="stdio">stdio (local environment only)</option></select></label>
-      {draft.transport === 'stdio' ? <><p>Requires an explicit local environment. Use HTTP or SSE for sandbox and self-hosted environments.</p><label>Command<input style={field} value={draft.command ?? ''} onChange={e => setDraft({ ...draft, command: e.target.value })} /></label><label>Arguments, one per line<textarea style={field} value={args} onChange={e => setArgs(e.target.value)} /></label></> : <label>Endpoint URL<input style={field} value={draft.url ?? ''} onChange={e => setDraft({ ...draft, url: e.target.value })} /></label>}
-      <label>Request timeout (ISO duration)<input style={field} value={draft.timeout ?? 'PT30S'} onChange={e => setDraft({ ...draft, timeout: e.target.value })} placeholder="PT30S" /></label>
-      <label><input type="checkbox" checked={draft.required !== false} onChange={e => setDraft({ ...draft, required: e.target.checked })} /> Required: fail the turn if this connection cannot load; retry on the next turn</label>
-      <label><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} /> Enable tools by default, including tools added by the server later</label>
-      <label>Default permission<select style={field} value={policy} onChange={e => setPolicy(e.target.value)}><option value="always_ask">Ask before calling</option><option value="always_allow">Allow</option><option value="deny">Deny</option></select></label>
-      <div>Per-tool overrides (original MCP tool names)</div>
+      <label>{translate("Name")}<input style={field} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} required /></label>
+      <label>{translate("Transport")}<select style={field} value={draft.transport ?? 'http'} onChange={e => setDraft({ ...draft, transport: e.target.value })}><option value="http">{translate("Streamable HTTP")}</option><option value="sse">SSE</option><option value="stdio">{translate("stdio (local environment only)")}</option></select></label>
+      {draft.transport === 'stdio' ? <><p>{translate("Requires an explicit local environment. Use HTTP or SSE for sandbox and self-hosted environments.")}</p><label>{translate("Command")}<input style={field} value={draft.command ?? ''} onChange={e => setDraft({ ...draft, command: e.target.value })} /></label><label>{translate("Arguments, one per line")}<textarea style={field} value={args} onChange={e => setArgs(e.target.value)} /></label></> : <label>{translate("Endpoint URL")}<input style={field} value={draft.url ?? ''} onChange={e => setDraft({ ...draft, url: e.target.value })} /></label>}
+      <label>{translate("Request timeout (ISO duration)")}<input style={field} value={draft.timeout ?? 'PT30S'} onChange={e => setDraft({ ...draft, timeout: e.target.value })} placeholder="PT30S" /></label>
+      <label><input type="checkbox" checked={draft.required !== false} onChange={e => setDraft({ ...draft, required: e.target.checked })} /> {translate("Required: fail the turn if this connection cannot load; retry on the next turn")}</label>
+      <label><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} /> {translate("Enable tools by default, including tools added by the server later")}</label>
+      <label>{translate("Default permission")}<select style={field} value={policy} onChange={e => setPolicy(e.target.value)}><option value="always_ask">{translate("Ask before calling")}</option><option value="always_allow">{translate("Allow")}</option><option value="deny">{translate("Deny")}</option></select></label>
+      <div>{translate("Per-tool overrides (original MCP tool names)")}</div>
       {entries.map((entry, index) => <div key={index} style={{ display: 'flex', gap: 8 }}>
-        <input aria-label={`Tool ${index + 1} name`} style={field} value={entry.name} onChange={e => setEntries(entries.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} />
-        <label><input type="checkbox" checked={entry.enabled ?? enabled} onChange={e => setEntries(entries.map((item, i) => i === index ? { ...item, enabled: e.target.checked } : item))} />Enabled</label>
-        <select aria-label={`Tool ${index + 1} permission`} value={entry.permissionPolicy?.type ?? ''} onChange={e => setEntries(entries.map((item, i) => i === index ? { ...item, permissionPolicy: e.target.value ? { type: e.target.value } : undefined } : item))}><option value="">Inherit</option><option value="always_ask">Ask</option><option value="always_allow">Allow</option><option value="deny">Deny</option></select>
-        <button style={button} type="button" onClick={() => setEntries(entries.filter((_, i) => i !== index))}>Remove</button>
+        <input aria-label={translate("Tool {{value0}} name", { value0: (index + 1) })} style={field} value={entry.name} onChange={e => setEntries(entries.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} />
+        <label><input type="checkbox" checked={entry.enabled ?? enabled} onChange={e => setEntries(entries.map((item, i) => i === index ? { ...item, enabled: e.target.checked } : item))} />{translate("Enabled")}</label>
+        <select aria-label={translate("Tool {{value0}} permission", { value0: (index + 1) })} value={entry.permissionPolicy?.type ?? ''} onChange={e => setEntries(entries.map((item, i) => i === index ? { ...item, permissionPolicy: e.target.value ? { type: e.target.value } : undefined } : item))}><option value="">{translate("Inherit")}</option><option value="always_ask">{translate("Ask")}</option><option value="always_allow">{translate("Allow")}</option><option value="deny">{translate("Deny")}</option></select>
+        <button style={button} type="button" onClick={() => setEntries(entries.filter((_, i) => i !== index))}>{translate("Remove")}</button>
       </div>)}
-      <button style={button} type="button" onClick={() => setEntries([...entries, { name: '', enabled: true }])}>Add tool override</button>
+      <button style={button} type="button" onClick={() => setEntries([...entries, { name: '', enabled: true }])}>{translate("Add tool override")}</button>
       <details>
-        <summary>{draft.transport === 'stdio' ? 'Headers and stdio environment' : 'Headers and authentication'}</summary>
-        <p>Both fields accept JSON objects with string values. Use {'{}'} when no configuration is needed.</p>
-        <p>To use <code>{'${MCP_TOKEN}'}</code>, create a Vault credential with type <code>environment_variable</code>, target <code>MCP_TOKEN</code>, and your token as its secret. Attach that Vault when starting the session.</p>
-        <label>Headers<textarea style={jsonField} rows={4} value={headers} placeholder={headersExample} onChange={e => setHeaders(e.target.value)} /></label>
-        <p style={{ color: '#64748b', fontSize: 13, margin: '6px 0' }}>Example: request headers for an HTTP or SSE MCP server. Replace header names to match your server.</p>
+        <summary>{draft.transport === 'stdio' ? translate("Headers and stdio environment") : translate("Headers and authentication")}</summary>
+        <p>{translate("Both fields accept JSON objects with string values. Use")} {'{}'} {translate("when no configuration is needed.")}</p>
+        <p>{translate("To use")} <code>{'${MCP_TOKEN}'}</code>{translate(", create a Vault credential with type")} <code>environment_variable</code>{translate(", target")} <code>MCP_TOKEN</code>{translate(", and your token as its secret. Attach that Vault when starting the session.")}</p>
+        <label>{translate("Headers")}<textarea style={jsonField} rows={4} value={headers} placeholder={headersExample} onChange={e => setHeaders(e.target.value)} /></label>
+        <p style={{ color: '#64748b', fontSize: 13, margin: '6px 0' }}>{translate("Example: request headers for an HTTP or SSE MCP server. Replace header names to match your server.")}</p>
         <pre style={example}>{headersExample}</pre>
         {(draft.transport === 'stdio' || environment.trim() !== '{}') && <>
-        {draft.transport !== 'stdio' && <p role="alert" style={{ color: '#b45309' }}>{ignoredEnvironment} <button type="button" style={button} onClick={() => setEnvironment('{}')}>Clear unused Environment</button></p>}
-        <label>Environment (stdio only)<textarea style={jsonField} rows={4} value={environment} placeholder={environmentExample} onChange={e => setEnvironment(e.target.value)} /></label>
-        <p style={{ color: '#64748b', fontSize: 13, margin: '6px 0' }}>Example: environment variables passed to the stdio MCP process. Replace variable names to match your command; these do not configure the session Environment resource.</p>
+        {draft.transport !== 'stdio' && <p role="alert" style={{ color: '#b45309' }}>{ignoredEnvironment} <button type="button" style={button} onClick={() => setEnvironment('{}')}>{translate("Clear unused Environment")}</button></p>}
+        <label>{translate("Environment (stdio only)")}<textarea style={jsonField} rows={4} value={environment} placeholder={environmentExample} onChange={e => setEnvironment(e.target.value)} /></label>
+        <p style={{ color: '#64748b', fontSize: 13, margin: '6px 0' }}>{translate("Example: environment variables passed to the stdio MCP process. Replace variable names to match your command; these do not configure the session Environment resource.")}</p>
         <pre style={example}>{environmentExample}</pre>
         </>}
       </details>
-      <div style={{ display: 'flex', gap: 8 }}><button style={button} type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save connection'}</button><button style={button} type="button" disabled={busy} onClick={() => setEditing(null)}>Cancel</button></div>
+      <div style={{ display: 'flex', gap: 8 }}><button style={button} type="submit" disabled={busy}>{busy ? translate("Saving…") : translate("Save connection")}</button><button style={button} type="button" disabled={busy} onClick={() => setEditing(null)}>{translate("Cancel")}</button></div>
     </form>}
     {oauthServer && <McpOAuthConnect server={oauthServer} onClose={() => setOAuthServer(undefined)} onConnected={onOAuthConnected} />}
   </section>;

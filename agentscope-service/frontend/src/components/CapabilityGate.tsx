@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
   canAbort,
@@ -76,9 +77,10 @@ export function CapabilityGate({
 }
 
 export function DisabledAction({ tip, label }: { tip?: string; label: string }) {
+  const { t: translate } = useTranslation();
   return (
     <Button variant="outline" size="sm" disabled title={tip}>
-      {label}
+      {translate(label || '')}
     </Button>
   );
 }

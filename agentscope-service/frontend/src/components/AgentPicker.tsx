@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronDown, X } from 'lucide-react';
@@ -93,6 +94,7 @@ export function AgentPicker({
   emptyLabel = 'Select Agent…',
   'aria-label': ariaLabel = 'Agent',
 }: AgentPickerProps) {
+  const { t: translate } = useTranslation();
   const agents = useCatalogAgents();
   const inputRef = useRef<HTMLInputElement>(null);
   const activeOptionRef = useRef<HTMLButtonElement>(null);
@@ -174,7 +176,7 @@ export function AgentPicker({
             setHighlighted(0);
           }}
           onKeyDown={onKeyDown}
-          placeholder={agents.isLoading ? 'Loading Agents…' : emptyLabel || searchPlaceholder}
+          placeholder={agents.isLoading ? translate("Loading Agents…") : emptyLabel || searchPlaceholder}
           disabled={disabled || agents.isLoading}
           required={required}
           aria-label={ariaLabel}
@@ -191,7 +193,7 @@ export function AgentPicker({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => open ? setOpen(false) : openPicker()}
           disabled={disabled || agents.isLoading}
-          aria-label={`Open ${ariaLabel} options`}
+          aria-label={translate("Open {{value0}} options", { value0: (ariaLabel) })}
         >
           <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
         </button>
@@ -202,9 +204,9 @@ export function AgentPicker({
           role="listbox"
           className="absolute z-50 mt-1 max-h-64 w-full min-w-0 overflow-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
         >
-          {agents.isError && <div className="px-3 py-2 text-sm text-destructive">Failed to load registered Agents.</div>}
+          {agents.isError && <div className="px-3 py-2 text-sm text-destructive">{translate("Failed to load registered Agents.")}</div>}
           {!agents.isLoading && !agents.isError && options.length === 0 && (
-            <div className="px-3 py-2 text-sm text-muted-foreground">No matching active Agent.</div>
+            <div className="px-3 py-2 text-sm text-muted-foreground">{translate("No matching active Agent.")}</div>
           )}
           {options.map((agent, index) => (
             <button
@@ -262,6 +264,7 @@ export function AgentMultiPicker({
   searchPlaceholder = 'Search and add Agents…',
   'aria-label': ariaLabel = 'Agents',
 }: AgentMultiPickerProps) {
+  const { t: translate } = useTranslation();
   const agents = useCatalogAgents();
   const inputRef = useRef<HTMLInputElement>(null);
   const listboxId = useId();
@@ -326,7 +329,7 @@ export function AgentMultiPicker({
               className="rounded-full text-muted-foreground hover:text-foreground"
               onClick={(event) => { event.stopPropagation(); remove(agent.id); }}
               disabled={disabled}
-              aria-label={`Remove ${agent.label}`}
+              aria-label={translate("Remove {{value0}}", { value0: (agent.label) })}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -340,7 +343,7 @@ export function AgentMultiPicker({
           onFocus={() => setOpen(true)}
           onChange={(event) => { setQuery(event.target.value); setOpen(true); setHighlighted(0); }}
           onKeyDown={onKeyDown}
-          placeholder={value.length ? 'Add another Agent…' : agents.isLoading ? 'Loading Agents…' : searchPlaceholder}
+          placeholder={value.length ? translate("Add another Agent…") : agents.isLoading ? translate("Loading Agents…") : searchPlaceholder}
           disabled={disabled || agents.isLoading}
           aria-label={ariaLabel}
           aria-expanded={open}
@@ -352,9 +355,9 @@ export function AgentMultiPicker({
       </div>
       {open && (
         <div id={listboxId} role="listbox" aria-multiselectable="true" className="absolute z-50 mt-1 max-h-64 w-full min-w-64 overflow-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg">
-          {agents.isError && <div className="px-3 py-2 text-sm text-destructive">Failed to load registered Agents.</div>}
+          {agents.isError && <div className="px-3 py-2 text-sm text-destructive">{translate("Failed to load registered Agents.")}</div>}
           {!agents.isLoading && !agents.isError && options.length === 0 && (
-            <div className="px-3 py-2 text-sm text-muted-foreground">{query ? 'No matching active Agent.' : 'All available Agents are selected.'}</div>
+            <div className="px-3 py-2 text-sm text-muted-foreground">{query ? translate("No matching active Agent.") : translate("All available Agents are selected.")}</div>
           )}
           {options.map((agent, index) => (
             <button
@@ -392,6 +395,7 @@ export function AgentBindingPicker({
   onChange: (bindingId: string) => void;
   required?: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const bindings = useQuery({
     queryKey: ['catalog-agent-bindings', agentId],
     queryFn: () => listCatalogBindings(agentId),
@@ -406,16 +410,16 @@ export function AgentBindingPicker({
         onChange={(event) => onChange(event.target.value)}
         disabled={!agentId || bindings.isLoading}
         required={required}
-        aria-label="Runtime Binding"
+        aria-label={translate("Runtime Binding")}
       >
-        <option value="">{!agentId ? 'Select Agent first…' : bindings.isLoading ? 'Loading Bindings…' : 'Select Runtime Binding…'}</option>
+        <option value="">{!agentId ? translate("Select Agent first…") : bindings.isLoading ? translate("Loading Bindings…") : translate("Select Runtime Binding…")}</option>
         {options.map((binding) => (
           <option key={binding.id} value={binding.id}>
-            {binding.kind} · priority {binding.priority} · {binding.enabled ? 'enabled' : 'disabled'} · {binding.id.slice(0, 8)}
+            {translate(binding.kind || '')} {translate("· priority")} {binding.priority} · {binding.enabled ? translate("enabled") : translate("disabled")} · {binding.id.slice(0, 8)}
           </option>
         ))}
       </select>
-      {!bindings.isLoading && agentId && options.length === 0 && <p className="text-xs text-muted-foreground">No matching Binding for this Agent.</p>}
+      {!bindings.isLoading && agentId && options.length === 0 && <p className="text-xs text-muted-foreground">{translate("No matching Binding for this Agent.")}</p>}
     </div>
   );
 }

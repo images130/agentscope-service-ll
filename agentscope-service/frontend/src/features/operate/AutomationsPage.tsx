@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -73,6 +74,7 @@ import {
 import { formatRelative } from "@/lib/format";
 
 export default function AutomationsPage() {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
@@ -191,21 +193,21 @@ export default function AutomationsPage() {
           onClick={() => navigate(runId ? id : undefined)}
         >
           <ArrowLeft className="h-4 w-4" />
-          {runId ? "Run history" : "Automations"}
+          {runId ? translate("Run history") : translate("Automations")}
         </Button>
       )}
       <WorkPageHeader
-        title={id ? rule?.name || "Automation" : "Automations"}
+        title={id ? rule?.name || translate("Automation") : translate("Automations")}
         description={
           id
             ? rule?.description ||
-              "Repeatable work with a complete execution history."
-            : "Put recurring work in the hands of your Agents and Teams."
+              translate("Repeatable work with a complete execution history.")
+            : translate("Put recurring work in the hands of your Agents and Teams.")
         }
         actions={
           !id ? (
             <Button onClick={() => setEditor("new")}>
-              <Plus className="h-4 w-4" /> New automation
+              <Plus className="h-4 w-4" /> {translate("New automation")}
             </Button>
           ) : rule && !rule.archivedAt ? (
             <>
@@ -214,11 +216,11 @@ export default function AutomationsPage() {
                 onClick={() => setEditor(rule)}
                 disabled={rule.actionType !== "create_issue"}
               >
-                <Pencil className="h-4 w-4" /> Edit
+                <Pencil className="h-4 w-4" /> {translate("Edit")}
               </Button>
               <Button disabled={action.isPending} onClick={() => runNow(rule)}>
                 <Play className="h-4 w-4" />
-                {rule.enabled ? "Run now" : "Test run"}
+                {rule.enabled ? translate("Run now") : translate("Test run")}
               </Button>
             </>
           ) : undefined
@@ -236,42 +238,40 @@ export default function AutomationsPage() {
         <WorkPanel>
           <div className="flex flex-wrap gap-3 border-b border-slate-200 p-4">
             <Input
-              aria-label="Search automations"
-              placeholder="Search automations…"
+              aria-label={translate("Search automations")}
+              placeholder={translate("Search automations…")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="max-w-sm"
             />
             <select
-              aria-label="Filter automations"
+              aria-label={translate("Filter automations")}
               className="rounded-lg border border-slate-200 px-3 text-sm"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             >
-              <option value="all">All statuses</option>
-              <option value="enabled">Enabled</option>
-              <option value="paused">Paused</option>
+              <option value="all">{translate("All statuses")}</option>
+              <option value="enabled">{translate("Enabled")}</option>
+              <option value="paused">{translate("Paused")}</option>
             </select>
           </div>
           {list.isLoading ? (
             <WorkLoadingRows rows={4} />
           ) : list.error ? (
             <WorkEmpty
-              title="Could not load automations"
+              title={translate("Could not load automations")}
               description={automationError(list.error)}
             />
           ) : rows.length === 0 ? (
             <WorkEmpty
               title={
                 list.data?.items.length
-                  ? "No matching automations"
-                  : "Your repeatable work starts here"
+                  ? translate("No matching automations")
+                  : translate("Your repeatable work starts here")
               }
-              description="Create a runbook, choose an assignee and set a schedule or webhook."
+              description={translate("Create a runbook, choose an assignee and set a schedule or webhook.")}
               action={
-                <Button onClick={() => setEditor("new")}>
-                  Create automation
-                </Button>
+                <Button onClick={() => setEditor("new")}>{translate("Create automation")}</Button>
               }
             />
           ) : (
@@ -294,17 +294,17 @@ export default function AutomationsPage() {
                         item.execution?.runbook.slice(0, 100)}
                     </span>
                     <span className="mt-2 flex flex-wrap gap-4 text-xs text-slate-400">
-                      <span>{item.triggers?.length || 0} triggers</span>
-                      <span>Next: {date(item.nextRunAt)}</span>
+                      <span>{item.triggers?.length || 0} {translate("triggers")}</span>
+                      <span>{translate("Next:")} {date(item.nextRunAt)}</span>
                       <span>
                         {item.lastRunAt
-                          ? `Last ran ${formatRelative(item.lastRunAt)}`
-                          : "Never run"}
+                          ? translate("Last ran {{value0}}", { value0: (formatRelative(item.lastRunAt)) })
+                          : translate("Never run")}
                       </span>
                     </span>
                   </button>
                   <Badge tone={item.enabled ? "success" : "default"}>
-                    {item.enabled ? "Enabled" : "Paused"}
+                    {item.enabled ? translate("Enabled") : translate("Paused")}
                   </Badge>
                   <Button
                     variant="outline"
@@ -313,7 +313,7 @@ export default function AutomationsPage() {
                     onClick={() => runNow(item)}
                   >
                     <Play className="h-3.5 w-3.5" />
-                    {item.enabled ? "Run now" : "Test run"}
+                    {item.enabled ? translate("Run now") : translate("Test run")}
                   </Button>
                 </article>
               ))}
@@ -325,24 +325,20 @@ export default function AutomationsPage() {
               size="sm"
               disabled={listOffset === 0}
               onClick={() => setListOffset((v) => Math.max(0, v - 100))}
-            >
-              Previous
-            </Button>
+            >{translate("Previous")}</Button>
             <Button
               variant="ghost"
               size="sm"
               disabled={(list.data?.items.length || 0) < 100}
               onClick={() => setListOffset((v) => v + 100)}
-            >
-              Next
-            </Button>
+            >{translate("Next")}</Button>
           </div>
         </WorkPanel>
       ) : detail.isLoading ? (
         <WorkLoadingRows rows={4} />
       ) : !rule ? (
         <WorkEmpty
-          title="Automation unavailable"
+          title={translate("Automation unavailable")}
           description={automationError(detail.error)}
         />
       ) : (
@@ -352,15 +348,15 @@ export default function AutomationsPage() {
               <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-5">
                 <Badge tone={rule.enabled ? "success" : "default"}>
                   {rule.archivedAt
-                    ? "Archived"
+                    ? translate("Archived")
                     : rule.enabled
-                      ? "Enabled"
-                      : "Paused"}
+                      ? translate("Enabled")
+                      : translate("Paused")}
                 </Badge>
                 <span className="flex-1 text-sm text-slate-500">
                   {rule.execution?.outputMode === "run_only"
-                    ? "Run only"
-                    : "Creates issues"}{" "}
+                    ? translate("Run only")
+                    : translate("Creates issues")}{" "}
                   ·{" "}
                   {rule.execution?.assigneeType === "agent" ? (
                     <AgentIdentity
@@ -368,9 +364,9 @@ export default function AutomationsPage() {
                       showId={false}
                     />
                   ) : rule.execution?.assigneeType === "team" ? (
-                    "Team execution"
+                    translate("Team execution")
                   ) : (
-                    "Advanced action"
+                    translate("Advanced action")
                   )}
                 </span>
                 {!rule.archivedAt && (
@@ -389,43 +385,43 @@ export default function AutomationsPage() {
                       }
                     >
                       <Power className="h-4 w-4" />
-                      {rule.enabled ? "Pause" : "Resume"}
+                      {rule.enabled ? translate("Pause") : translate("Resume")}
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => setArchiveTarget(rule)}
                     >
-                      <Archive className="h-4 w-4" /> Archive
+                      <Archive className="h-4 w-4" /> {translate("Archive")}
                     </Button>
                   </>
                 )}
               </div>
               <div className="grid gap-6 p-5 lg:grid-cols-2">
                 <div>
-                  <h2 className="mb-2 text-sm font-semibold">Runbook</h2>
+                  <h2 className="mb-2 text-sm font-semibold">{translate("Runbook")}</h2>
                   <p className="max-h-64 overflow-auto whitespace-pre-wrap text-sm leading-6 text-slate-600">
                     {rule.execution?.runbook ||
-                      "This rule uses the advanced action configuration. Edit it through the API."}
+                      translate("This rule uses the advanced action configuration. Edit it through the API.")}
                   </p>
                 </div>
                 <div className="space-y-3">
-                  <h2 className="text-sm font-semibold">Triggers</h2>
+                  <h2 className="text-sm font-semibold">{translate("Triggers")}</h2>
                   {rule.triggers?.map((t) => (
                     <div key={t.id} className="rounded-xl bg-slate-50 p-3">
                       <div className="flex justify-between text-sm">
                         <span>
                           {t.type === "cron"
                             ? `${t.schedule} · ${t.timezone}`
-                            : "Webhook"}
+                            : translate("Webhook")}
                         </span>
                         <span className="text-xs text-slate-500">
-                          {t.enabled ? "Enabled" : "Disabled"}
+                          {t.enabled ? translate("Enabled") : translate("Disabled")}
                         </span>
                       </div>
                       {t.type === "cron" ? (
                         <p className="mt-1 text-xs text-slate-500">
-                          Next: {date(t.nextRunAt)}
+                          {translate("Next:")} {date(t.nextRunAt)}
                         </p>
                       ) : (
                         <>
@@ -434,8 +430,7 @@ export default function AutomationsPage() {
                             {t.id}
                           </code>
                           <p className="mt-1 text-xs text-slate-500">
-                            Events: {t.events?.join(", ") || "All events"}. Send
-                            X-Automation-Secret and Idempotency-Key headers.
+                            {translate("Events:")} {t.events?.join(", ") || translate("All events")}{translate(". Send X-Automation-Secret and Idempotency-Key headers.")}
                           </p>
                         </>
                       )}
@@ -456,22 +451,16 @@ export default function AutomationsPage() {
                             setSecret(updated.webhookSecret || "");
                           })
                         }
-                      >
-                        Generate new webhook credential
-                      </Button>
+                      >{translate("Generate new webhook credential")}</Button>
                     )}
-                  <p className="text-xs text-slate-500">
-                    Runs inherit the assignee’s workspace and execution
-                    environment. Completed executions awaiting review do not
-                    block the next schedule.
-                  </p>
+                  <p className="text-xs text-slate-500">{translate("Runs inherit the assignee’s workspace and execution environment. Completed executions awaiting review do not block the next schedule.")}</p>
                 </div>
               </div>
             </WorkPanel>
           )}
           {runId ? (
             <WorkPanel>
-              <WorkPanelHeader title="Run details" />
+              <WorkPanelHeader title={translate("Run details")} />
               <RunDetail
                 automationId={id}
                 runId={runId}
@@ -486,29 +475,25 @@ export default function AutomationsPage() {
                   variant={tab === "runs" ? "secondary" : "ghost"}
                   size="sm"
                   onClick={() => setTab("runs")}
-                >
-                  Run history
-                </Button>
+                >{translate("Run history")}</Button>
                 <Button
                   variant={tab === "deliveries" ? "secondary" : "ghost"}
                   size="sm"
                   onClick={() => setTab("deliveries")}
-                >
-                  Webhook deliveries
-                </Button>
+                >{translate("Webhook deliveries")}</Button>
               </div>
               {tab === "runs" ? (
                 runs.isLoading ? (
                   <WorkLoadingRows rows={3} />
                 ) : runs.error ? (
                   <WorkEmpty
-                    title="Could not load runs"
+                    title={translate("Could not load runs")}
                     description={automationError(runs.error)}
                   />
                 ) : !runs.data?.items.length ? (
                   <WorkEmpty
-                    title="No runs yet"
-                    description="Run the automation now to check its first result."
+                    title={translate("No runs yet")}
+                    description={translate("Run the automation now to check its first result.")}
                   />
                 ) : (
                   <div className="divide-y divide-slate-100">
@@ -537,13 +522,13 @@ export default function AutomationsPage() {
                 <WorkLoadingRows rows={3} />
               ) : deliveries.error ? (
                 <WorkEmpty
-                  title="Could not load deliveries"
+                  title={translate("Could not load deliveries")}
                   description={automationError(deliveries.error)}
                 />
               ) : !deliveries.data?.items.length ? (
                 <WorkEmpty
-                  title="No webhook deliveries"
-                  description="Incoming events and their outcomes will appear here."
+                  title={translate("No webhook deliveries")}
+                  description={translate("Incoming events and their outcomes will appear here.")}
                 />
               ) : (
                 <div className="divide-y divide-slate-100">
@@ -556,15 +541,13 @@ export default function AutomationsPage() {
                             · {date(d.createdAt)}
                           </span>
                         </span>
-                        <Badge>{d.status}</Badge>
+                        <Badge>{translate(d.status || '')}</Badge>
                         {d.runId && (
                           <Button
                             size="sm"
                             variant="ghost"
                             onClick={() => navigate(id, d.runId)}
-                          >
-                            Open run
-                          </Button>
+                          >{translate("Open run")}</Button>
                         )}
                         {d.status !== "queued" && d.status !== "rejected" && (
                           <Button
@@ -576,16 +559,14 @@ export default function AutomationsPage() {
                                 replayAutomationDelivery(id, d.id, key),
                               )
                             }
-                          >
-                            Replay
-                          </Button>
+                          >{translate("Replay")}</Button>
                         )}
                       </div>
                       {d.reason && (
                         <p className="text-xs text-slate-500">{d.reason}</p>
                       )}
                       <details className="text-xs">
-                        <summary className="cursor-pointer">Payload</summary>
+                        <summary className="cursor-pointer">{translate("Payload")}</summary>
                         <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words bg-slate-50 p-3">
                           {displayValue(d.input)}
                         </pre>
@@ -604,9 +585,7 @@ export default function AutomationsPage() {
                       ? setRunOffset((v) => Math.max(0, v - 25))
                       : setDeliveryOffset((v) => Math.max(0, v - 25))
                   }
-                >
-                  Previous
-                </Button>
+                >{translate("Previous")}</Button>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -620,9 +599,7 @@ export default function AutomationsPage() {
                       ? setRunOffset((v) => v + 25)
                       : setDeliveryOffset((v) => v + 25)
                   }
-                >
-                  Next
-                </Button>
+                >{translate("Next")}</Button>
               </div>
             </WorkPanel>
           )}
@@ -644,26 +621,20 @@ export default function AutomationsPage() {
       >
         <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>Webhook credential</DialogTitle>
-            <DialogDescription>
-              This credential is shown once. Save it in your webhook sender;
-              generating a new credential invalidates the previous one.
-            </DialogDescription>
+            <DialogTitle>{translate("Webhook credential")}</DialogTitle>
+            <DialogDescription>{translate("This credential is shown once. Save it in your webhook sender; generating a new credential invalidates the previous one.")}</DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-4">
             <Input
-              aria-label="Webhook credential"
+              aria-label={translate("Webhook credential")}
               type="password"
               readOnly
               value={secret}
             />
             <Button onClick={() => void navigator.clipboard.writeText(secret)}>
-              <Copy className="h-4 w-4" /> Copy credential
+              <Copy className="h-4 w-4" /> {translate("Copy credential")}
             </Button>
-            <p className="text-sm text-slate-500">
-              Send it as the X-Automation-Secret header. Also send a stable
-              Idempotency-Key for each event.
-            </p>
+            <p className="text-sm text-slate-500">{translate("Send it as the X-Automation-Secret header. Also send a stable Idempotency-Key for each event.")}</p>
           </DialogBody>
         </DialogContent>
       </Dialog>
@@ -675,10 +646,8 @@ export default function AutomationsPage() {
       >
         <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>Archive automation?</DialogTitle>
-            <DialogDescription>
-              New triggers stop. Existing runs and their history are retained.
-            </DialogDescription>
+            <DialogTitle>{translate("Archive automation?")}</DialogTitle>
+            <DialogDescription>{translate("New triggers stop. Existing runs and their history are retained.")}</DialogDescription>
           </DialogHeader>
           <DialogBody>
             <Button
@@ -694,9 +663,7 @@ export default function AutomationsPage() {
                     navigate();
                   });
               }}
-            >
-              Archive automation
-            </Button>
+            >{translate("Archive automation")}</Button>
           </DialogBody>
         </DialogContent>
       </Dialog>

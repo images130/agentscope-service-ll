@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { ChannelFieldSpec, ChannelTypeSpec } from '../api/channels';
 
@@ -48,8 +49,9 @@ export default function PlatformCredentialsForm({
   showAdvanced,
   onToggleAdvanced,
 }: Props) {
+  const { t: translate } = useTranslation();
   if (!spec) {
-    return <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Select a platform to configure credentials.</div>;
+    return <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>{translate("Select a platform to configure credentials.")}</div>;
   }
 
   const primary = spec.fields.filter((f) => !f.advanced);
@@ -83,7 +85,7 @@ export default function PlatformCredentialsForm({
       {hasAdvanced ? (
         <>
           <button type="button" style={S.advancedToggle} onClick={onToggleAdvanced}>
-            {showAdvanced ? 'Hide advanced' : 'Show advanced'}
+            {showAdvanced ? translate("Hide advanced") : translate("Show advanced")}
           </button>
           {showAdvanced ? <div style={{ ...S.grid, marginTop: 12 }}>{advanced.map(renderField)}</div> : null}
         </>

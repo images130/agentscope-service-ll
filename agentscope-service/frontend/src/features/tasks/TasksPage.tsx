@@ -19,6 +19,7 @@
  * Licensed under the Apache License, Version 2.0.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Bot, ChevronRight, Search } from 'lucide-react';
@@ -42,6 +43,7 @@ function tone(status: string): 'default' | 'success' | 'warning' | 'danger' | 'i
 }
 
 export default function TasksPage() {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
@@ -63,32 +65,32 @@ export default function TasksPage() {
   return (
     <Page>
       <PageHeader
-        title="Agent tasks"
-        description="Execution obligations created by assignment, discussion, delegation, automation, or retry."
+        title={translate("Agent tasks")}
+        description={translate("Execution obligations created by assignment, discussion, delegation, automation, or retry.")}
       />
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
         <label className="relative w-full sm:w-80">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input className="pl-9 shadow-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tasks" />
+          <Input className="pl-9 shadow-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={translate("Search tasks")} />
         </label>
         <select className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm" value={status} onChange={(event) => setStatus(event.target.value)}>
-          <option value="">All statuses</option>
-          <option value="pending">Pending</option>
-          <option value="dispatched">Dispatched</option>
-          <option value="running">Running</option>
-          <option value="completed">Completed</option>
-          <option value="failed">Failed</option>
-          <option value="cancelled">Cancelled</option>
+          <option value="">{translate("All statuses")}</option>
+          <option value="pending">{translate("Pending")}</option>
+          <option value="dispatched">{translate("Dispatched")}</option>
+          <option value="running">{translate("Running")}</option>
+          <option value="completed">{translate("Completed")}</option>
+          <option value="failed">{translate("Failed")}</option>
+          <option value="cancelled">{translate("Cancelled")}</option>
         </select>
       </div>
       {!tasks.isLoading && !items.length ? (
-        <EmptyState title={search ? 'No matching tasks' : 'No agent tasks'} description={search ? 'Try another search or status filter.' : 'Assign or mention an Agent from an Issue to create work.'} />
+        <EmptyState title={search ? translate("No matching tasks") : translate("No agent tasks")} description={search ? translate("Try another search or status filter.") : translate("Assign or mention an Agent from an Issue to create work.")} />
       ) : (
         <Card className="overflow-hidden">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3 text-xs text-slate-500"><span>{tasks.isLoading ? 'Loading tasks…' : `${items.length} task${items.length === 1 ? '' : 's'}`}</span><span className="hidden sm:block">Updated automatically</span></div>
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3 text-xs text-slate-500"><span>{tasks.isLoading ? translate("Loading tasks…") : translate("{{value0}} task{{value1}}", { value0: (items.length), value1: (items.length === 1 ? ('') : (translate("s"))) })}</span><span className="hidden sm:block">{translate("Updated automatically")}</span></div>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[780px] text-left text-sm">
-              <thead className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400"><tr><th className="px-5 py-3">Task</th><th className="px-4 py-3">Issue</th><th className="px-4 py-3">Agent / role</th><th className="px-4 py-3">Inputs</th><th className="px-4 py-3">Status</th><th className="w-12 px-4 py-3"><span className="sr-only">Open</span></th></tr></thead>
+              <thead className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400"><tr><th className="px-5 py-3">{translate("Task")}</th><th className="px-4 py-3">{translate("Issue")}</th><th className="px-4 py-3">{translate("Agent / role")}</th><th className="px-4 py-3">{translate("Inputs")}</th><th className="px-4 py-3">{translate("Status")}</th><th className="w-12 px-4 py-3"><span className="sr-only">{translate("Open")}</span></th></tr></thead>
               <tbody className="divide-y divide-slate-100">{items.map((task) => (
                 <tr key={task.id} className="group hover:bg-slate-50/70">
                   <td className="px-5 py-4"><Link className="font-mono text-sm font-medium text-slate-900 group-hover:text-indigo-700" to={scope.scopedPath(`/work/executions/tasks/${task.id}`)}>{task.id.slice(0, 10)}</Link><div className="mt-1 text-xs text-slate-400">{formatRelative(task.createdAt)}</div></td>

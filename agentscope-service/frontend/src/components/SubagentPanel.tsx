@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   SubagentInfo,
@@ -159,6 +160,7 @@ function formFromInfo(info: SubagentInfo, body: string): FormState {
 }
 
 export default function SubagentPanel({ agentId, onChanged, readOnly = false }: Props) {
+  const { t: translate } = useTranslation();
   const [view, setView] = useState<View>('list');
   const [items, setItems] = useState<SubagentInfo[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -296,25 +298,25 @@ export default function SubagentPanel({ agentId, onChanged, readOnly = false }: 
       <div style={S.root}>
         <div style={S.overlay} onClick={() => setView('list')}>
           <div style={S.dialog} onClick={e => e.stopPropagation()}>
-            <div style={S.dialogTitle}>Add subagent from existing agent</div>
+            <div style={S.dialogTitle}>{translate("Add subagent from existing agent")}</div>
             <input
               style={S.searchInput}
-              placeholder="Search agents..."
+              placeholder={translate("Search agents...")}
               value={search}
               onChange={e => setSearch(e.target.value)}
               autoFocus
             />
             <div style={S.dialogList}>
-              {pickerLoading && <div style={S.empty}>Loading…</div>}
+              {pickerLoading && <div style={S.empty}>{translate("Loading…")}</div>}
               {!pickerLoading && filteredAgents.length === 0 && (
-                <div style={S.empty}>No agents found</div>
+                <div style={S.empty}>{translate("No agents found")}</div>
               )}
               {filteredAgents.map(a => (
                 <AgentPickerRow key={a.id} agent={a} onPick={pickAgent} />
               ))}
             </div>
             <div style={{ marginTop: 12, textAlign: 'right' }}>
-              <button style={S.btn} onClick={() => setView('list')}>Cancel</button>
+              <button style={S.btn} onClick={() => setView('list')}>{translate("Cancel")}</button>
             </div>
           </div>
         </div>
@@ -326,41 +328,41 @@ export default function SubagentPanel({ agentId, onChanged, readOnly = false }: 
     return (
       <div style={S.root}>
         <div style={S.header}>
-          <button style={S.btn} onClick={() => setView('list')}>← Back</button>
-          <span style={S.title}>{isNew ? 'New subagent' : `Edit: ${form.name}`}</span>
+          <button style={S.btn} onClick={() => setView('list')}>{translate("← Back")}</button>
+          <span style={S.title}>{isNew ? translate("New subagent") : translate("Edit: {{value0}}", { value0: (form.name) })}</span>
         </div>
         <div style={S.scroll}>
           <div style={S.row}>
-            <label style={S.fieldLabel}>Name *</label>
+            <label style={S.fieldLabel}>{translate("Name *")}</label>
             <input
               style={S.input}
               value={form.name}
               onChange={e => setForm({ ...form, name: e.target.value })}
               disabled={!isNew}
-              placeholder="e.g. code-reviewer"
+              placeholder={translate("e.g. code-reviewer")}
             />
           </div>
           <div style={S.row}>
-            <label style={S.fieldLabel}>Description *</label>
+            <label style={S.fieldLabel}>{translate("Description *")}</label>
             <input
               style={S.input}
               value={form.description}
               onChange={e => setForm({ ...form, description: e.target.value })}
-              placeholder="What this subagent does — used by the orchestrator to decide when to delegate"
+              placeholder={translate("What this subagent does — used by the orchestrator to decide when to delegate")}
             />
           </div>
           <div style={{ ...S.row, ...S.inlineRow }}>
             <div style={S.inlineField}>
-              <label style={S.fieldLabel}>Model</label>
+              <label style={S.fieldLabel}>{translate("Model")}</label>
               <input
                 style={S.input}
                 value={form.model}
                 onChange={e => setForm({ ...form, model: e.target.value })}
-                placeholder="e.g. qwen3-max (inherit if blank)"
+                placeholder={translate("e.g. qwen3-max (inherit if blank)")}
               />
             </div>
             <div style={S.inlineField}>
-              <label style={S.fieldLabel}>Max iterations</label>
+              <label style={S.fieldLabel}>{translate("Max iterations")}</label>
               <input
                 style={S.input}
                 type="number"
@@ -371,63 +373,63 @@ export default function SubagentPanel({ agentId, onChanged, readOnly = false }: 
             </div>
           </div>
           <div style={S.row}>
-            <label style={S.fieldLabel}>Tools (comma-separated)</label>
+            <label style={S.fieldLabel}>{translate("Tools (comma-separated)")}</label>
             <input
               style={S.input}
               value={form.tools}
               onChange={e => setForm({ ...form, tools: e.target.value })}
-              placeholder="e.g. read_file, grep_files, edit_file"
+              placeholder={translate("e.g. read_file, grep_files, edit_file")}
             />
           </div>
           <div style={S.row}>
-            <label style={S.fieldLabel}>Workspace mode</label>
+            <label style={S.fieldLabel}>{translate("Workspace mode")}</label>
             <div style={S.radio}>
               <label style={S.radioLabel}>
                 <input
                   type="radio"
                   checked={form.workspaceMode === 'isolated'}
                   onChange={() => setForm({ ...form, workspaceMode: 'isolated' })}
-                /> Isolated
+                /> {translate("Isolated")}
               </label>
               <label style={S.radioLabel}>
                 <input
                   type="radio"
                   checked={form.workspaceMode === 'shared'}
                   onChange={() => setForm({ ...form, workspaceMode: 'shared', workspacePath: '' })}
-                /> Shared (with parent)
+                /> {translate("Shared (with parent)")}
               </label>
             </div>
           </div>
-          <p style={{ fontSize: 12, color: '#64748b' }}>Hosted Codex and Qoder require Shared workspace mode. Codex inherits the parent permissions and does not accept per-subagent tool or iteration limits. Qoder supports native tool names and maps max iterations to max turns. Managed runtimes also support isolated workspaces.</p>
+          <p style={{ fontSize: 12, color: '#64748b' }}>{translate("Hosted Codex and Qoder require Shared workspace mode. Codex inherits the parent permissions and does not accept per-subagent tool or iteration limits. Qoder supports native tool names and maps max iterations to max turns. Managed runtimes also support isolated workspaces.")}</p>
           {form.workspaceMode === 'isolated' && (
             <div style={S.row}>
-              <label style={S.fieldLabel}>Workspace path (optional)</label>
+              <label style={S.fieldLabel}>{translate("Workspace path (optional)")}</label>
               <input
                 style={S.input}
                 value={form.workspacePath}
                 onChange={e => setForm({ ...form, workspacePath: e.target.value })}
-                placeholder="Leave blank to create a separate workspace automatically"
+                placeholder={translate("Leave blank to create a separate workspace automatically")}
               />
             </div>
           )}
           <div style={S.row}>
-            <label style={S.fieldLabel}>Subagent instructions</label>
+            <label style={S.fieldLabel}>{translate("Subagent instructions")}</label>
             <textarea
               style={S.textarea}
               value={form.inlineBody}
               onChange={e => setForm({ ...form, inlineBody: e.target.value })}
-              placeholder="Optional system prompt for this subagent. Not used when workspace path is set."
+              placeholder={translate("Optional system prompt for this subagent. Not used when workspace path is set.")}
             />
           </div>
           {formErr && <div style={{ ...S.status, ...S.errText }}>{formErr}</div>}
-          {formOk && <div style={{ ...S.status, ...S.ok }}>Saved</div>}
+          {formOk && <div style={{ ...S.status, ...S.ok }}>{translate("Saved")}</div>}
           {!readOnly && (
             <div style={S.formActions}>
               <button style={S.primaryBtn} onClick={handleSave} disabled={saving}>
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? translate("Saving…") : translate("Save")}
               </button>
               {!isNew && (
-                <button style={S.dangerBtn} onClick={handleDelete}>Delete</button>
+                <button style={S.dangerBtn} onClick={handleDelete}>{translate("Delete")}</button>
               )}
             </div>
           )}
@@ -440,21 +442,21 @@ export default function SubagentPanel({ agentId, onChanged, readOnly = false }: 
   return (
     <div style={S.root}>
       <div style={S.header}>
-        <span style={S.title}>Subagents</span>
+        <span style={S.title}>{translate("Subagents")}</span>
         {!readOnly && (
           <>
-            <button style={S.btn} onClick={openPicker}>+ From agent</button>
-            <button style={S.primaryBtn} onClick={handleNew}>+ New</button>
+            <button style={S.btn} onClick={openPicker}>{translate("+ From agent")}</button>
+            <button style={S.primaryBtn} onClick={handleNew}>{translate("+ New")}</button>
           </>
         )}
       </div>
       <div style={S.scroll}>
         {err && <div style={S.err}>{err}</div>}
-        {loading && <div style={S.empty}>Loading…</div>}
+        {loading && <div style={S.empty}>{translate("Loading…")}</div>}
         {!loading && !err && items.length === 0 && (
           <div style={S.empty}>
-            No subagents configured yet.<br />
-            Create one or add from an existing agent.
+            {translate("No subagents configured yet.")}<br />
+            {translate("Create one or add from an existing agent.")}
           </div>
         )}
         {items.map(item => (
@@ -475,7 +477,7 @@ export default function SubagentPanel({ agentId, onChanged, readOnly = false }: 
             <div style={S.cardDesc}>{item.description}</div>
             {item.tools && item.tools.length > 0 && (
               <div style={{ ...S.cardDesc, fontSize: '0.8rem', marginTop: 6, fontFamily: 'monospace' }}>
-                tools: {item.tools.join(', ')}
+                {translate("tools:")} {item.tools.join(', ')}
               </div>
             )}
           </div>

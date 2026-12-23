@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import {
   entityDisplayName,
   useEntityIdentities,
@@ -95,6 +96,7 @@ export default function DefinitionsPage() {
   );
 }
 function WorkflowList() {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const canCreate = namespaceCan(scope.roles, "configure");
   const navigate = useNavigate();
@@ -137,11 +139,11 @@ function WorkflowList() {
   return (
     <Page>
       <PageHeader
-        title="Workflows"
-        description="Design repeatable work, publish a version and follow each execution."
+        title={translate("Workflows")}
+        description={translate("Design repeatable work, publish a version and follow each execution.")}
         actions={
           canCreate && (
-            <Button onClick={() => setCreating(true)}>Create Workflow</Button>
+            <Button onClick={() => setCreating(true)}>{translate("Create Workflow")}</Button>
           )
         }
       />
@@ -154,11 +156,11 @@ function WorkflowList() {
             setPage(0);
           }}
         />
-        Include archived
+        {translate("Include archived")}
       </label>
       <ErrorMessage error={query.error} />
       {query.isLoading ? (
-        <p>Loading Workflows…</p>
+        <p>{translate("Loading Workflows…")}</p>
       ) : query.data?.definitions.length ? (
         <div className="grid gap-4 md:grid-cols-2">
           {query.data.definitions.slice(0, 20).map((d) => (
@@ -170,14 +172,14 @@ function WorkflowList() {
               <div className="flex justify-between gap-3">
                 <span className="font-semibold">{d.name}</span>
                 <Badge>
-                  {d.archivedAt ? "Archived" : `Draft ${d.draftVersion}`}
+                  {d.archivedAt ? translate("Archived") : translate("Draft {{value0}}", { value0: (d.draftVersion) })}
                 </Badge>
               </div>
               <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
-                {d.description || "No description yet."}
+                {d.description || translate("No description yet.")}
               </p>
               <p className="mt-3 text-xs text-muted-foreground">
-                {d.draftSpec.nodes.length} steps · Updated{" "}
+                {d.draftSpec.nodes.length} {translate("steps · Updated")}{" "}
                 {formatRelative(d.updatedAt)}
               </p>
             </Link>
@@ -186,12 +188,12 @@ function WorkflowList() {
       ) : (
         !query.isError && (
           <EmptyState
-            title="No Workflows"
+            title={translate("No Workflows")}
             description={canCreate
-              ? "Create a Workflow, configure its steps, then publish a version to run it."
-              : "No workflows are available in this namespace yet."}
+              ? translate("Create a Workflow, configure its steps, then publish a version to run it.")
+              : translate("No workflows are available in this namespace yet.")}
             action={canCreate && (
-              <Button onClick={() => setCreating(true)}>Create Workflow</Button>
+              <Button onClick={() => setCreating(true)}>{translate("Create Workflow")}</Button>
             )}
           />
         )
@@ -201,25 +203,18 @@ function WorkflowList() {
           variant="outline"
           disabled={!page}
           onClick={() => setPage(page - 1)}
-        >
-          Previous
-        </Button>
+        >{translate("Previous")}</Button>
         <Button
           variant="outline"
           disabled={(query.data?.definitions.length || 0) <= 20}
           onClick={() => setPage(page + 1)}
-        >
-          Next
-        </Button>
+        >{translate("Next")}</Button>
       </div>
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>Create Workflow</DialogTitle>
-            <DialogDescription>
-              Start with an Agent step, then add branches, approvals or other
-              steps.
-            </DialogDescription>
+            <DialogTitle>{translate("Create Workflow")}</DialogTitle>
+            <DialogDescription>{translate("Start with an Agent step, then add branches, approvals or other steps.")}</DialogDescription>
           </DialogHeader>
           <DialogBody>
             <form
@@ -230,7 +225,7 @@ function WorkflowList() {
               }}
             >
               <label className="block text-sm">
-                Name
+                {translate("Name")}
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -241,12 +236,10 @@ function WorkflowList() {
                 value={agent}
                 onChange={setAgent}
                 required
-                aria-label="Initial Workflow Agent"
+                aria-label={translate("Initial Workflow Agent")}
               />
               <ErrorMessage error={create.error} />
-              <Button disabled={!name.trim() || !agent || create.isPending}>
-                Create
-              </Button>
+              <Button disabled={!name.trim() || !agent || create.isPending}>{translate("Create")}</Button>
             </form>
           </DialogBody>
         </DialogContent>
@@ -255,6 +248,7 @@ function WorkflowList() {
   );
 }
 function WorkflowDetail({ id }: { id: string }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -402,12 +396,12 @@ function WorkflowDetail({ id }: { id: string }) {
   const identities = useEntityIdentities(
     records.map((r) => ({ type: "issue", ref: r.rootIssueId })),
   );
-  if (detail.isLoading) return <Page>Loading Workflow…</Page>;
+  if (detail.isLoading) return <Page>{translate("Loading Workflow…")}</Page>;
   if (!definition)
     return (
       <Page>
         <ErrorMessage error={detail.error || "Workflow unavailable"} />
-        <Button onClick={() => detail.refetch()}>Retry</Button>
+        <Button onClick={() => detail.refetch()}>{translate("Retry")}</Button>
       </Page>
     );
   const filtered = records.filter(
@@ -426,15 +420,15 @@ function WorkflowDetail({ id }: { id: string }) {
   const runList = (compact = false) => (
     <div className="rounded-xl border border-border bg-white p-5">
       <h3 className="font-semibold">
-        {compact ? "Recent executions" : "Executions"}
+        {compact ? translate("Recent executions") : translate("Executions")}
       </h3>
       <ErrorMessage error={history.error} />
       {!compact && (
         <div className="my-4 flex flex-wrap gap-2">
           <Input
             className="min-w-48 flex-1"
-            aria-label="Search executions"
-            placeholder="Search work item, input, result or Run ID"
+            aria-label={translate("Search executions")}
+            placeholder={translate("Search work item, input, result or Run ID")}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -442,7 +436,7 @@ function WorkflowDetail({ id }: { id: string }) {
             }}
           />
           <select
-            aria-label="Execution status"
+            aria-label={translate("Execution status")}
             className="rounded border border-border p-2 text-sm"
             value={state}
             onChange={(e) => {
@@ -450,8 +444,8 @@ function WorkflowDetail({ id }: { id: string }) {
               setPage(0);
             }}
           >
-            <option value="all">All states</option>
-            <option value="active">In progress</option>
+            <option value="all">{translate("All states")}</option>
+            <option value="active">{translate("In progress")}</option>
             {["succeeded", "partial_succeeded", "failed", "cancelled"].map(
               (v) => (
                 <option key={v} value={v}>
@@ -463,7 +457,7 @@ function WorkflowDetail({ id }: { id: string }) {
         </div>
       )}
       {history.isLoading ? (
-        <p className="py-4 text-sm">Loading executions…</p>
+        <p className="py-4 text-sm">{translate("Loading executions…")}</p>
       ) : (
         (compact
           ? records.slice(0, 5)
@@ -485,13 +479,13 @@ function WorkflowDetail({ id }: { id: string }) {
                 r.waitReason ||
                 summarizeOutput(r.output) ||
                 summarizeOutput(r.input) ||
-                "No output yet."}
+                translate("No output yet.")}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              Version{" "}
+              {translate("Version")}{" "}
               {versions.find((v) => v.id === r.definitionRevisionId)
                 ?.revision || "—"}{" "}
-              · Run {r.id.slice(0, 8)} · {formatRelative(r.createdAt)}
+              {translate("· Run")} {r.id.slice(0, 8)} · {formatRelative(r.createdAt)}
             </p>
           </Link>
         ))
@@ -499,15 +493,13 @@ function WorkflowDetail({ id }: { id: string }) {
       {!history.isLoading &&
         !history.error &&
         !(compact ? records : filtered).length && (
-          <p className="py-5 text-sm text-muted-foreground">
-            No matching executions.
-          </p>
+          <p className="py-5 text-sm text-muted-foreground">{translate("No matching executions.")}</p>
         )}
       {!compact && filtered.length > 12 && (
         <div className="mt-4 flex items-center justify-between text-xs">
           <span>
             {safePage * 12 + 1}–{Math.min((safePage + 1) * 12, filtered.length)}{" "}
-            of {filtered.length}
+            {translate("of")} {filtered.length}
           </span>
           <div className="flex gap-2">
             <Button
@@ -515,17 +507,13 @@ function WorkflowDetail({ id }: { id: string }) {
               variant="outline"
               disabled={!safePage}
               onClick={() => setPage(safePage - 1)}
-            >
-              Previous
-            </Button>
+            >{translate("Previous")}</Button>
             <Button
               size="sm"
               variant="outline"
               disabled={(safePage + 1) * 12 >= filtered.length}
               onClick={() => setPage(safePage + 1)}
-            >
-              Next
-            </Button>
+            >{translate("Next")}</Button>
           </div>
         </div>
       )}
@@ -538,7 +526,7 @@ function WorkflowDetail({ id }: { id: string }) {
         to={scope.scopedPath("/agent-center/workflows")}
       >
         <ArrowLeft className="h-4 w-4" />
-        Workflows
+        {translate("Workflows")}
       </Link>
       <PageHeader
         title={
@@ -554,13 +542,13 @@ function WorkflowDetail({ id }: { id: string }) {
           </span>
         }
         description={
-          definition.description || "A versioned workflow for repeatable work."
+          definition.description || translate("A versioned workflow for repeatable work.")
         }
         actions={
           <>
             <Button size="sm" variant="outline" onClick={refresh}>
               <RefreshCw className="mr-2 h-4 w-4" />
-              Refresh
+              {translate("Refresh")}
             </Button>
             {namespaceCan(scope.roles, "write") && (
               <Button
@@ -572,14 +560,14 @@ function WorkflowDetail({ id }: { id: string }) {
                 }}
               >
                 <Play className="mr-2 h-4 w-4" />
-                Run Workflow
+                {translate("Run Workflow")}
               </Button>
             )}
           </>
         }
       />
       <nav
-        aria-label="Workflow sections"
+        aria-label={translate("Workflow sections")}
         className="flex overflow-x-auto border-b border-border"
       >
         {tabs.map((t) => (
@@ -589,17 +577,16 @@ function WorkflowDetail({ id }: { id: string }) {
             onClick={() => selectTab(t)}
             className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm capitalize ${tab === t ? "border-primary font-medium" : "border-transparent text-muted-foreground"}`}
           >
-            {t === "design" ? "Workflow design" : t}
+            {t === "design" ? translate("Workflow design") : t}
           </button>
         ))}
       </nav>
       <ErrorMessage error={detail.error || revisions.error} />
       {dirty && (
         <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
-          You have unsaved changes in Workflow design. Save the draft before
-          publishing.
+          {translate("You have unsaved changes in Workflow design. Save the draft before publishing.")}
           {baseVersion !== definition.version
-            ? " The server version has changed; save will detect the conflict."
+            ? translate("The server version has changed; save will detect the conflict.")
             : ""}
         </p>
       )}
@@ -632,8 +619,8 @@ function WorkflowDetail({ id }: { id: string }) {
               ],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl border border-border p-4">
-                <div className="text-2xl font-semibold">{value}</div>
-                <p className="mt-1 text-sm text-muted-foreground">{label}</p>
+                <div className="text-2xl font-semibold">{translate(value || '')}</div>
+                <p className="mt-1 text-sm text-muted-foreground">{translate(label || '')}</p>
               </div>
             ))}
           </div>
@@ -641,8 +628,8 @@ function WorkflowDetail({ id }: { id: string }) {
             <div>
               <p className="mb-3 text-sm font-medium">
                 {selectedRevision
-                  ? `Published topology · v${selectedRevision.revision}`
-                  : "Draft topology"}
+                  ? translate("Published topology · v{{value0}}", { value0: (selectedRevision.revision) })
+                  : translate("Draft topology")}
               </p>
               <WorkflowGraph
                 nodes={(
@@ -657,9 +644,7 @@ function WorkflowDetail({ id }: { id: string }) {
                 className="mt-3"
                 variant="outline"
                 onClick={() => selectTab("design")}
-              >
-                Open design
-              </Button>
+              >{translate("Open design")}</Button>
             </div>
             {runList(true)}
           </div>
@@ -673,25 +658,19 @@ function WorkflowDetail({ id }: { id: string }) {
                 <Button
                   disabled={!parsed.spec || !dirty || save.isPending}
                   onClick={() => save.mutate()}
-                >
-                  Save draft
-                </Button>
+                >{translate("Save draft")}</Button>
                 <Button
                   variant="outline"
                   disabled={!parsed.spec || validate.isPending}
                   onClick={() => validate.mutate()}
-                >
-                  Validate
-                </Button>
+                >{translate("Validate")}</Button>
                 <Button
                   variant="outline"
                   disabled={
                     dirty || publish.isPending || save.isPending || !parsed.spec
                   }
                   onClick={() => publish.mutate()}
-                >
-                  Publish saved draft
-                </Button>
+                >{translate("Publish saved draft")}</Button>
                 {dirty && (
                   <Button
                     variant="ghost"
@@ -700,15 +679,12 @@ function WorkflowDetail({ id }: { id: string }) {
                       setBaseVersion(undefined);
                       setValidation("");
                     }}
-                  >
-                    Discard changes
-                  </Button>
+                  >{translate("Discard changes")}</Button>
                 )}
               </>
             )}
             <span className="self-center text-xs text-muted-foreground">
-              Draft {definition.draftVersion} · Changes apply to future
-              published versions.
+              {translate("Draft")} {definition.draftVersion} {translate("· Changes apply to future published versions.")}
             </span>
           </div>
           <ErrorMessage error={save.error || publish.error || parsed.error} />
@@ -728,11 +704,9 @@ function WorkflowDetail({ id }: { id: string }) {
             />
           )}
           <details open={!parsed.spec}>
-            <summary className="cursor-pointer text-sm font-medium">
-              Advanced Workflow JSON
-            </summary>
+            <summary className="cursor-pointer text-sm font-medium">{translate("Advanced Workflow JSON")}</summary>
             <Textarea
-              aria-label="Workflow JSON"
+              aria-label={translate("Workflow JSON")}
               className="mt-3 min-h-80 font-mono text-xs"
               disabled={!canEdit}
               value={text}
@@ -744,18 +718,15 @@ function WorkflowDetail({ id }: { id: string }) {
       {tab === "activity" && runList()}
       {tab === "versions" && (
         <div className="min-w-0 space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Published versions are immutable. Existing runs and APIs keep their
-            selected version.
-          </p>
+          <p className="text-sm text-muted-foreground">{translate("Published versions are immutable. Existing runs and APIs keep their selected version.")}</p>
           {versions.map((r) => (
             <div key={r.id} className="rounded-xl border border-border p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="font-semibold">Version {r.revision}</span>
+                  <span className="font-semibold">{translate("Version")} {r.revision}</span>
                   <span className="ml-3 text-xs text-muted-foreground">
                     {formatRelative(r.publishedAt)} · {r.spec.nodes.length}{" "}
-                    steps
+                    {translate("steps")}
                   </span>
                 </div>
                 <div className="flex gap-2">
@@ -766,9 +737,7 @@ function WorkflowDetail({ id }: { id: string }) {
                       setRevisionId(r.id);
                       selectTab("connections");
                     }}
-                  >
-                    API target
-                  </Button>
+                  >{translate("API target")}</Button>
                   {canEdit && (
                     <Button
                       size="sm"
@@ -778,16 +747,12 @@ function WorkflowDetail({ id }: { id: string }) {
                         change(JSON.stringify(r.spec, null, 2));
                         selectTab("design");
                       }}
-                    >
-                      Copy to draft
-                    </Button>
+                    >{translate("Copy to draft")}</Button>
                   )}
                 </div>
               </div>
               <details className="mt-3">
-                <summary className="cursor-pointer text-sm">
-                  View immutable definition
-                </summary>
+                <summary className="cursor-pointer text-sm">{translate("View immutable definition")}</summary>
                 <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-muted p-3 text-xs">
                   {JSON.stringify(r.spec, null, 2)}
                 </pre>
@@ -796,8 +761,8 @@ function WorkflowDetail({ id }: { id: string }) {
           ))}
           {!versions.length && (
             <EmptyState
-              title="No published versions"
-              description="Save and validate your draft, then publish it from Workflow design."
+              title={translate("No published versions")}
+              description={translate("Save and validate your draft, then publish it from Workflow design.")}
             />
           )}
         </div>
@@ -806,7 +771,7 @@ function WorkflowDetail({ id }: { id: string }) {
         (selectedRevision ? (
           <div className="min-w-0 space-y-4">
             <label className="block text-sm">
-              API target version
+              {translate("API target version")}
               <select
                 className="ml-3 rounded border border-border p-2"
                 value={selectedRevision.id}
@@ -814,7 +779,7 @@ function WorkflowDetail({ id }: { id: string }) {
               >
                 {versions.map((r) => (
                   <option key={r.id} value={r.id}>
-                    Version {r.revision}
+                    {translate("Version")} {r.revision}
                   </option>
                 ))}
               </select>
@@ -828,8 +793,8 @@ function WorkflowDetail({ id }: { id: string }) {
           </div>
         ) : (
           <EmptyState
-            title="Publish a version first"
-            description="An API always targets a published Workflow version."
+            title={translate("Publish a version first")}
+            description={translate("An API always targets a published Workflow version.")}
           />
         ))}
       {tab === "settings" && (
@@ -842,11 +807,8 @@ function WorkflowDetail({ id }: { id: string }) {
       <Dialog open={launch} onOpenChange={setLaunch}>
         <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>Run {definition.name}</DialogTitle>
-            <DialogDescription>
-              Execute a published version with explicit input. Each request
-              creates a new Run.
-            </DialogDescription>
+            <DialogTitle>{translate("Run")} {definition.name}</DialogTitle>
+            <DialogDescription>{translate("Execute a published version with explicit input. Each request creates a new Run.")}</DialogDescription>
           </DialogHeader>
           <DialogBody>
             <form
@@ -857,7 +819,7 @@ function WorkflowDetail({ id }: { id: string }) {
               }}
             >
               <label className="block text-sm">
-                Version
+                {translate("Version")}
                 <select
                   className="mt-1 block w-full rounded border border-border p-2"
                   value={selectedRevision?.id || ""}
@@ -865,13 +827,13 @@ function WorkflowDetail({ id }: { id: string }) {
                 >
                   {versions.map((r) => (
                     <option key={r.id} value={r.id}>
-                      Version {r.revision}
+                      {translate("Version")} {r.revision}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="block text-sm">
-                Work item
+                {translate("Work item")}
                 <select
                   className="mt-1 block w-full rounded border border-border p-2"
                   value={issueMode}
@@ -880,25 +842,25 @@ function WorkflowDetail({ id }: { id: string }) {
                     setIssue("");
                   }}
                 >
-                  <option value="new">Create an Issue</option>
-                  <option value="existing">Use an existing Issue</option>
+                  <option value="new">{translate("Create an Issue")}</option>
+                  <option value="existing">{translate("Use an existing Issue")}</option>
                 </select>
               </label>
               <Input
                 aria-label={
-                  issueMode === "new" ? "Issue title" : "Existing Issue ID"
+                  issueMode === "new" ? translate("Issue title") : translate("Existing Issue ID")
                 }
                 value={issue}
                 onChange={(e) => setIssue(e.target.value)}
                 placeholder={
                   issueMode === "new"
-                    ? "What should this workflow accomplish?"
-                    : "Existing Issue UUID"
+                    ? translate("What should this workflow accomplish?")
+                    : translate("Existing Issue UUID")
                 }
                 required
               />
               <label className="block text-sm">
-                Input JSON
+                {translate("Input JSON")}
                 <Textarea
                   className="mt-1 min-h-32 font-mono text-xs"
                   value={input}
@@ -909,7 +871,7 @@ function WorkflowDetail({ id }: { id: string }) {
               <Button
                 disabled={!issue.trim() || !selectedRevision || start.isPending}
               >
-                Start version {selectedRevision?.revision}
+                {translate("Start version")} {selectedRevision?.revision}
               </Button>
             </form>
           </DialogBody>
@@ -925,6 +887,7 @@ function WorkflowSettings({
   definition: OrchestrationDefinition;
   onSaved: () => void;
 }) {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const canEdit = namespaceCan(scope.roles, "configure");
   const [name, setName] = useState(definition.name);
@@ -953,7 +916,7 @@ function WorkflowSettings({
         className="min-w-0 space-y-4"
       >
         <label className="block text-sm">
-          Name
+          {translate("Name")}
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -961,7 +924,7 @@ function WorkflowSettings({
           />
         </label>
         <label className="block text-sm">
-          Description
+          {translate("Description")}
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -973,15 +936,15 @@ function WorkflowSettings({
             checked={archived}
             onChange={(e) => setArchived(e.target.checked)}
           />
-          Archived · prevents starting or publishing new versions
+          {translate("Archived · prevents starting or publishing new versions")}
         </label>
       </fieldset>
       <p className="break-all text-xs text-muted-foreground">
-        {definition.id} · Version {definition.version}
+        {definition.id} {translate("· Version")} {definition.version}
       </p>
       <ErrorMessage error={save.error} />
       {canEdit && (
-        <Button disabled={!name.trim() || save.isPending}>Save settings</Button>
+        <Button disabled={!name.trim() || save.isPending}>{translate("Save settings")}</Button>
       )}
     </form>
   );

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -59,6 +60,7 @@ function bucket(a: AgentDefinition): Filter[] {
 }
 
 export default function AgentsHubPage() {
+  const { t: translate } = useTranslation();
   const navigate = useNavigate();
   const scope = useControlPlaneScope();
   const [filter, setFilter] = useState<Filter>('all');
@@ -90,9 +92,9 @@ export default function AgentsHubPage() {
   return (
     <Page className="max-w-[1440px]">
       <PageHeader
-        title="Agents"
-        description="Choose an Agent to manage its capabilities, runtime connections and recent work."
-        actions={canCreate ? <Button onClick={() => navigate(scope.scopedPath('/agent-center/agents/new'))}><Plus className="h-4 w-4" />New agent</Button> : undefined}
+        title={translate("Agents")}
+        description={translate("Choose an Agent to manage its capabilities, runtime connections and recent work.")}
+        actions={canCreate ? <Button onClick={() => navigate(scope.scopedPath('/agent-center/agents/new'))}><Plus className="h-4 w-4" />{translate("New agent")}</Button> : undefined}
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -109,7 +111,7 @@ export default function AgentsHubPage() {
                   active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800',
                 )}
               >
-                {f.label}
+                {translate(f.label || '')}
                 <span className={cn('rounded-full px-1.5 py-0.5 text-[11px]', active ? 'bg-slate-100 text-slate-600' : 'bg-slate-200/70')}>
                   {count}
                 </span>
@@ -119,19 +121,19 @@ export default function AgentsHubPage() {
         </div>
         <label className="relative w-full lg:w-80">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input className="pl-9 shadow-none" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search agents" />
+          <Input className="pl-9 shadow-none" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={translate("Search agents")} />
         </label>
       </div>
 
       {agentsQ.isError && <p className="text-sm text-red-600">{String(agentsQ.error)}</p>}
 
       {agentsQ.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-sm text-muted-foreground">{translate("Loading…")}</p>
       ) : visible.length === 0 ? (
         <EmptyState
-          title={query ? 'No matching agents' : 'No agents yet'}
-          description={query ? 'Try another search or choose a different runtime filter.' : 'Create a Managed or Hosted Agent, or register an External Application through the SDK.'}
-          action={canCreate ? <Button onClick={() => navigate(scope.scopedPath('/agent-center/agents/new'))}>Create agent</Button> : undefined}
+          title={query ? translate("No matching agents") : translate("No agents yet")}
+          description={query ? translate("Try another search or choose a different runtime filter.") : translate("Create a Managed or Hosted Agent, or register an External Application through the SDK.")}
+          action={canCreate ? <Button onClick={() => navigate(scope.scopedPath('/agent-center/agents/new'))}>{translate("Create agent")}</Button> : undefined}
         />
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -149,13 +151,13 @@ export default function AgentsHubPage() {
                     <Badge tone={b.tone}>{b.label}</Badge>
                   </div>
                   <CardDescription className="line-clamp-2 min-h-[2.5rem]">
-                    {a.description || 'No description'}
+                    {a.description || translate("No description")}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-2">
                   <code className="truncate font-mono text-[12px] text-muted-foreground">{a.agentKey || a.id}</code>
-                  {!!frameworks.get(a.id)?.length && <div className="flex flex-wrap gap-1">{frameworks.get(a.id)!.map(item => <Badge key={item.label} tone={item.online ? 'info' : 'warning'}>{item.label}{item.count > 1 ? ` · ${item.count} instances` : ''}{item.online ? '' : ' · offline'}</Badge>)}</div>}
-                  {a.runtimeKind === 'external-application' && !frameworks.get(a.id)?.length && <p className="text-xs text-muted-foreground">{instancesQ.isError ? 'Framework information unavailable' : instancesQ.isLoading ? 'Loading framework…' : 'No registered instance'}</p>}
+                  {!!frameworks.get(a.id)?.length && <div className="flex flex-wrap gap-1">{frameworks.get(a.id)!.map(item => <Badge key={item.label} tone={item.online ? 'info' : 'warning'}>{item.label}{item.count > 1 ? translate("· {{value0}} instances", { value0: (item.count) }) : ''}{item.online ? '' : translate("· offline")}</Badge>)}</div>}
+                  {a.runtimeKind === 'external-application' && !frameworks.get(a.id)?.length && <p className="text-xs text-muted-foreground">{instancesQ.isError ? translate("Framework information unavailable") : instancesQ.isLoading ? translate("Loading framework…") : translate("No registered instance")}</p>}
                   {a.workspaceId && (
                     <button
                       type="button"
@@ -164,9 +166,7 @@ export default function AgentsHubPage() {
                         e.stopPropagation();
                         navigate(scope.scopedPath(`/agent-center/workspaces/${encodeURIComponent(a.workspaceId!)}`));
                       }}
-                    >
-                      Workspace linked
-                    </button>
+                    >{translate("Workspace linked")}</button>
                   )}
                 </CardContent>
               </Card>

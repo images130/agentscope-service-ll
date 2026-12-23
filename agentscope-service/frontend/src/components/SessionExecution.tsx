@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import {
   AgentSessionEvent, AgentSessionSnapshot, AgentSubagentSnapshot, AgentTurn, getAgentSessionSnapshot, streamAgentSession, listAgentTurns,
@@ -8,6 +9,7 @@ import { AgentSessionView } from '../api/agentSessionView';
 
 /** Restores committed message/tool prefixes and follows the shared session event cursor. */
 export default function SessionExecution({ sessionId, readOnly = false }: { sessionId: string; readOnly?: boolean }) {
+  const { t: translate } = useTranslation();
   const [view, setView] = useState<AgentSessionSnapshot>();
   const [mode, setMode] = useState<'submit' | 'steer' | 'inject'>('submit');
   const fileInput = useRef<HTMLInputElement>(null);
@@ -93,61 +95,61 @@ export default function SessionExecution({ sessionId, readOnly = false }: { sess
   }
   return <section style={{ padding: 24, maxWidth: 1100 }}>
     <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-      <h2>Execution</h2><span role="status">{connection}</span>
-      <button onClick={() => setRevision(v => v + 1)}>Refresh</button>
+      <h2>{translate("Execution")}</h2><span role="status">{connection}</span>
+      <button onClick={() => setRevision(v => v + 1)}>{translate("Refresh")}</button>
     </div>
     {error && <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>}
     {!readOnly && <form onSubmit={e => { e.preventDefault(); void send(); }}>
-      <textarea aria-label="New turn message" value={message} onChange={e => setMessage(e.target.value)} style={{ width: '100%', minHeight: 70 }} />
+      <textarea aria-label={translate("New turn message")} value={message} onChange={e => setMessage(e.target.value)} style={{ width: '100%', minHeight: 70 }} />
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <select aria-label="Input operation" value={mode} onChange={e => setMode(e.target.value as typeof mode)}>
-          <option value="submit">New turn</option><option value="steer">Steer running turn</option><option value="inject">Inject context</option>
+        <select aria-label={translate("Input operation")} value={mode} onChange={e => setMode(e.target.value as typeof mode)}>
+          <option value="submit">{translate("New turn")}</option><option value="steer">{translate("Steer running turn")}</option><option value="inject">{translate("Inject context")}</option>
         </select>
-        <input ref={fileInput} type="file" aria-label="Attach a file" onChange={e => setFile(e.target.files?.[0])} />
-        <button disabled={busy || (!message.trim() && !file)} type="submit">Send</button>
+        <input ref={fileInput} type="file" aria-label={translate("Attach a file")} onChange={e => setFile(e.target.files?.[0])} />
+        <button disabled={busy || (!message.trim() && !file)} type="submit">{translate("Send")}</button>
       </div>
-      <small>{mode === 'inject' ? 'Context is consumed at the next execution step; this does not start a turn.' : mode === 'steer' ? 'Updates the current logical task at its next execution step.' : 'Queues a new logical task.'}</small>
+      <small>{mode === 'inject' ? translate("Context is consumed at the next execution step; this does not start a turn.") : mode === 'steer' ? translate("Updates the current logical task at its next execution step.") : translate("Queues a new logical task.")}</small>
     </form>}
-    <h3>Turns</h3>
+    <h3>{translate("Turns")}</h3>
     {turns.map(turn => <div key={turn.id} style={{ marginBottom: 8 }}>
-      <code>{turn.id.slice(0, 12)}</code> · {turn.status} {(turn.error || turn.errorCode) && `· ${turn.error?.message || turn.error?.code || turn.errorCode}`} {' '}
-      {!readOnly && ['queued', 'running'].includes(turn.status) && <button disabled={busy} onClick={() => void act(() => cancelAgentTurn(sessionId, turn.id))}>Cancel</button>}
-      {!readOnly && (['failed', 'interrupted'].includes(turn.status) || (turn.status === 'requires_action' && !actions.some(a => a.data.turn_id === turn.id))) && <button disabled={busy} onClick={() => void act(() => resumeAgentTurn(sessionId, turn.id))}>Resume</button>}
+      <code>{turn.id.slice(0, 12)}</code> · {translate(turn.status || '')} {(turn.error || turn.errorCode) && `· ${turn.error?.message || turn.error?.code || turn.errorCode}`} {' '}
+      {!readOnly && ['queued', 'running'].includes(turn.status) && <button disabled={busy} onClick={() => void act(() => cancelAgentTurn(sessionId, turn.id))}>{translate("Cancel")}</button>}
+      {!readOnly && (['failed', 'interrupted'].includes(turn.status) || (turn.status === 'requires_action' && !actions.some(a => a.data.turn_id === turn.id))) && <button disabled={busy} onClick={() => void act(() => resumeAgentTurn(sessionId, turn.id))}>{translate("Resume")}</button>}
     </div>)}
-    {actions.length > 0 && <h3>Required actions</h3>}
+    {actions.length > 0 && <h3>{translate("Required actions")}</h3>}
     {actions.map(event => <div key={String(event.data.request_id)} style={{ border: '1px solid #cbd5e1', padding: 12, marginBottom: 8 }}>
       <pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(event.data.tool_call, null, 2)}</pre>
       {!readOnly && (event.data.kind === 'confirmation' ? <>
-        <button disabled={busy} onClick={() => answer(event, true)}>Allow</button>{' '}
-        <button disabled={busy} onClick={() => answer(event, false)}>Deny</button>
+        <button disabled={busy} onClick={() => answer(event, true)}>{translate("Allow")}</button>{' '}
+        <button disabled={busy} onClick={() => answer(event, false)}>{translate("Deny")}</button>
       </> : <>
-        <textarea aria-label="Tool result" value={answers[String(event.data.request_id)] || ''} onChange={e => setAnswers(prev => ({ ...prev, [String(event.data.request_id)]: e.target.value }))} />
-        <button disabled={busy} onClick={() => answer(event)}>Submit result</button>
+        <textarea aria-label={translate("Tool result")} value={answers[String(event.data.request_id)] || ''} onChange={e => setAnswers(prev => ({ ...prev, [String(event.data.request_id)]: e.target.value }))} />
+        <button disabled={busy} onClick={() => answer(event)}>{translate("Submit result")}</button>
       </>)}
     </div>)}
-    <h3>Messages</h3>
+    <h3>{translate("Messages")}</h3>
     {view?.items.map(event => {
       const item = event.data.item as { role?: string; status?: string; content?: Array<Record<string, unknown>> };
       const content = item?.content?.filter(block => !['tool_use', 'tool_result'].includes(String(block.type))) ?? [];
       if (!content.length) return null;
       return <article key={String(event.data.item_id)} style={{ border: '1px solid #e2e8f0', padding: 12, margin: '8px 0' }}>
-        <strong>{item.role}</strong> <small>{item.status}</small>
+        <strong>{translate(item.role || '')}</strong> <small>{translate(item.status || '')}</small>
         {content.map((block, i) => <p key={i} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{block.type === 'text' ? String(block.text ?? '') : `[${block.type}]`}</p>)}
       </article>;
     })}
-    {!!view?.tools?.length && <h3>Tools</h3>}
+    {!!view?.tools?.length && <h3>{translate("Tools")}</h3>}
     {view?.tools?.map(event => <details key={`${event.data.turn_id}:${event.data.tool_call_id}`} open={['running', 'generating_arguments', 'suspended'].includes(String(event.data.status))}>
       <summary>{String(event.data.name ?? event.data.tool_call_id)} · {String(event.data.status)}</summary>
       <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify({ input: event.data.input, arguments: event.data.arguments, progress: event.data.progress, output: event.data.output }, null, 2)}</pre>
     </details>)}
-    {!!view?.inputs?.length && <details><summary>Submitted context and steering</summary>
+    {!!view?.inputs?.length && <details><summary>{translate("Submitted context and steering")}</summary>
       {view.inputs.map(event => <p key={String(event.data.input_id)}>{String(event.data.kind ?? 'input')} · {String(event.data.status)}</p>)}
     </details>}
-    {!!view?.subagents?.length && <details><summary>Sub-agent sessions</summary>
+    {!!view?.subagents?.length && <details><summary>{translate("Sub-agent sessions")}</summary>
       {view.subagents.map(event => <button key={String(event.data.childSessionId)} onClick={() => void act(async () => setChildView(await getAgentSubagentSnapshot(sessionId, String(event.data.childSessionId))))}>{String(event.data.childSessionId)}</button>)}
       {childView && <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify(childView.items, null, 2)}</pre>}
     </details>}
-    <h3>Recent committed events</h3>
+    <h3>{translate("Recent committed events")}</h3>
     {events.map((event, index) => <details key={event.id || index} style={{ padding: '7px 0', borderBottom: '1px solid #e2e8f0' }}>
       <summary>{event.type} · {event.created_at ? new Date(event.created_at).toLocaleTimeString() : ''}</summary>
       <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify(event.data, null, 2)}</pre>

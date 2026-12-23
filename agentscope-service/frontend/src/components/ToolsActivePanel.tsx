@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import { getAgent } from '../api/agents';
 import {
@@ -115,6 +116,7 @@ export default function ToolsActivePanel({
   readOnly = false,
   mcpReadOnly = readOnly,
 }: Props) {
+  const { t: translate } = useTranslation();
   const [data, setData] = useState<ActiveToolsResponse | null>(null);
   const [catalog, setCatalog] = useState<BuiltinToolInfo[]>([]);
   const [policies, setPolicies] = useState<Map<string, ToolPermissionType>>(new Map());
@@ -184,20 +186,18 @@ export default function ToolsActivePanel({
     <div style={S.root}>
       <div style={S.headerRow}>
         <div style={{ flex: 1 }}>
-          <div style={S.title}>Configured tools</div>
+          <div style={S.title}>{translate("Configured tools")}</div>
           <div style={S.sub}>
             {readOnly
-              ? 'Snapshot materialized from the linked Workspace. Edit tools there to refresh linked agents.'
-              : 'Choose which tools this Agent can use and when approval is required.'}
+              ? translate("Snapshot materialized from the linked Workspace. Edit tools there to refresh linked agents.")
+              : translate("Choose which tools this Agent can use and when approval is required.")}
           </div>
         </div>
         <button style={S.refreshBtn} onClick={() => onChange()} disabled={loading}>
-          {loading ? '…' : '↻ refresh'}
+          {loading ? '…' : translate("↻ refresh")}
         </button>
         {!readOnly && (
-          <button style={S.primaryBtn} onClick={onRequestBrowse}>
-            + Add / configure
-          </button>
+          <button style={S.primaryBtn} onClick={onRequestBrowse}>{translate("+ Add / configure")}</button>
         )}
       </div>
 
@@ -211,20 +211,20 @@ export default function ToolsActivePanel({
 
       <div style={S.list}>
         {!err && !loading && (data?.tools ?? []).length === 0 && (
-          <div style={S.empty}>{readOnly ? 'No tools are configured in this definition.' : <>No tools configured. Click <b>Add / configure</b> to enable some.</>}</div>
+          <div style={S.empty}>{readOnly ? translate("No tools are configured in this definition.") : <>{translate("No tools configured. Click")} <b>{translate("Add / configure")}</b> {translate("to enable some.")}</>}</div>
         )}
         {Array.from(grouped.entries()).map(([source, tools]) => (
           <div key={source}>
-            <div style={S.groupHeader}>{source === 'built-in' || source === 'unknown' ? 'Built-in' : 'MCP servers'}</div>
+            <div style={S.groupHeader}>{source === 'built-in' || source === 'unknown' ? translate("Built-in") : translate("MCP servers")}</div>
             {tools.map(t => {
               const policy = policies.get(t.name) ?? 'always_allow';
               return (
                 <div key={`${source}:${t.name}`} style={S.card}>
                   <span style={t.source === 'built-in' ? S.badge : S.mcpBadge}>
-                    {t.source === 'built-in' ? 'built-in' : 'mcp'}
+                    {t.source === 'built-in' ? translate("built-in") : translate("mcp")}
                   </span>
                   {t.source === 'built-in' && policy === 'always_ask' && (
-                    <span style={S.askBadge}>ask</span>
+                    <span style={S.askBadge}>{translate("ask")}</span>
                   )}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={S.cardName}>{t.name}</div>
@@ -235,20 +235,18 @@ export default function ToolsActivePanel({
                       style={S.policySelect}
                       value={policy}
                       onChange={e => changePolicy(t.name, e.target.value as ToolPermissionType)}
-                      title="Auto runs without asking; Ask pauses for confirmation"
+                      title={translate("Auto runs without asking; Ask pauses for confirmation")}
                     >
-                      <option value="always_allow">Auto</option>
-                      <option value="always_ask">Ask</option>
+                      <option value="always_allow">{translate("Auto")}</option>
+                      <option value="always_ask">{translate("Ask")}</option>
                     </select>
                   )}
                   {!(t.source === 'built-in' ? readOnly : mcpReadOnly) && (
                     <button
                       style={S.disableBtn}
                       onClick={() => disableTool(t)}
-                      title={t.source === 'built-in' ? 'Disable built-in tool' : 'Remove MCP server'}
-                    >
-                      Disable
-                    </button>
+                      title={t.source === 'built-in' ? translate("Disable built-in tool") : translate("Remove MCP server")}
+                    >{translate("Disable")}</button>
                   )}
                 </div>
               );

@@ -101,3 +101,44 @@ Distinguish deployment settings from Agent configuration before choosing a check
 For example, after changing default model credentials, recreate services using the Compose procedure in [deployment setup](/v2/en/service/quickstart), check health, and create a new Managed session through the API and submit a simple request. Once model access works, run the fixed inputs in the [CRM proposal case](/v2/en/service/cases/in-product-delivery). If you then connect Memory, verify its reads separately to isolate resource-binding problems.
 
 Record setting names, application version, recreation time, and the new Session ID without secret values. Changing bootstrap settings does not overwrite an existing administrator password; see [accounts](/v2/en/service/access).
+
+
+## Local source build: Ollama
+
+The local Dataplane includes the native `agentscope-extensions-model-ollama` adapter.
+`BUILDER_MODEL_PROVIDER` defaults to `ollama`; `OLLAMA_MODEL` defaults to `qwen4:35b-a3b`.
+For a JVM running on the host, `OLLAMA_BASE_URL` defaults to `http://127.0.0.1:11434`.
+The source Compose file passes `http://host.docker.internal:11434` for Docker Desktop.
+Set this environment variable on the Dataplane process when using a different address;
+provider-qualified model IDs also read it.
+
+Leave the Agent model empty to use the default Spring model, or enter
+`ollama:qwen4:35b-a3b` to select the native Ollama provider explicitly.
+Set `BUILDER_MODEL_PROVIDER=dashscope` and `DASHSCOPE_API_KEY` to select DashScope.
+No cloud account is required for Ollama. Service storage is separate from `claw.home`.
+
+From the repository root, build the modified source and start the Service:
+
+```bash
+docker compose -f agentscope-service/docker-compose.yml up -d --build
+```
+
+Open `http://localhost:18080`. Docker Desktop must be running, and the model must
+already be installed in Ollama. Published upstream images do not include these local changes;
+`deploy/compose.yaml` does not build the modified source.
+
+## Console language (local customization)
+
+The login page and console header provide English / Simplified Chinese selection. A valid saved preference wins; otherwise the first supported language in `navigator.languages` is used, falling back to English. The selection is stored as `agentscope.console.locale`; the earlier `agentscope.language` preference is also recognized. Browser storage failures do not prevent switching.
+
+The i18next / react-i18next implementation reuses the reference Service project's locale rules, language selector style and shared terminology. English source text serves as the fallback, without a duplicate English catalog. `frontend/src/i18n/zh-CN.ts` is loaded on demand; initial rendering waits for localization, falling back to English if loading fails. A failed switch keeps the current language and displays a retry message. Switching preserves mounted form state.
+
+Translation covers login, navigation, chat, agents, teams, workflows, work items, resource management and account settings, including common status and role labels. Recognized UI errors are translated; unknown server messages retain their original text. User-defined resource names, usernames and technical identifiers remain unchanged. Detailed live backend states still require integration verification. Add Chinese entries to `agentscope-service/frontend/src/i18n/zh-CN.ts` and use `useTranslation()` from `react-i18next`; dynamic values use named `{{placeholders}}`, not the reference project's `{0}` syntax. Keep resource IDs, API fields, user input and model output unchanged.
+
+The compact language menu uses the existing Radix dropdown. Base form styles are scoped to the CSS base layer so Tailwind sizing utilities apply correctly; borders use the shared border color. Chat spacing, empty states and sidebar account actions use a compact layout.
+
+From `agentscope-service/frontend`, run `npm test`, `npm run lint`, `npm run build`, then `npm run test:i18n:offline`. The offline browser check intercepts all requests without starting a server or occupying a port, using synthetic fixtures for eight pages, language persistence, form drafts and responsive layout. Windows uses installed Microsoft Edge by default; override with `CONSOLE_BROWSER_CHANNEL` if needed. Screenshots go to `CONSOLE_SCREENSHOT_DIR` or the temporary directory. This verifies the UI, not live backend integration.
+
+After editing frontend source, rebuild the console from the repository root: `docker compose -f agentscope-service/docker-compose.yml up -d --build control`.
+
+Frontend dependency installation uses the public npm registry configured in `agentscope-service/frontend/.npmrc`. Keep public dependency `resolved` URLs in `package-lock.json` accessible without authentication; host-specific private registry URLs can cause Docker `npm ci` to fail with E401. Do not copy host npm credentials into images.

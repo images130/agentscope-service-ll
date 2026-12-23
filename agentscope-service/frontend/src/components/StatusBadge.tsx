@@ -14,10 +14,12 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 
 export function StatusBadge({ status, className }: { status?: string; className?: string }) {
+  const { t: translate } = useTranslation();
   const s = (status || '').toLowerCase();
   const tone =
     s === 'active' || s === 'healthy' || s === 'ready'
@@ -29,7 +31,7 @@ export function StatusBadge({ status, className }: { status?: string; className?
           : 'default';
   return (
     <Badge tone={tone} className={cn('uppercase tracking-wide', className)}>
-      {status || 'unknown'}
+      {status || translate("unknown")}
     </Badge>
   );
 }

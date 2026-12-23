@@ -101,3 +101,41 @@ Dataplane/Scheduler 默认使用 Hibernate `update`，Go 在启动时执行迁�
 例如修改默认模型凭据后，在安装目录按[部署准备](/v2/zh/service/quickstart)的 Compose 流程重新创建服务，检查健康状态，再通过 API 创建新 Managed 会话并提交简单请求。模型请求成功后，再执行[CRM 方案交付案例](/v2/zh/service/cases/in-product-delivery)的固定输入检查；如果进一步接入 Memory，再验证资源读取，可以分别定位模型配置和资源绑定问题。
 
 验收记录保留修改项名称、应用版本、重建时间和新 Session ID；不记录密钥原文。修改 bootstrap 配置不会覆盖数据库中已存在的管理员密码，处理方式见[账号参考](/v2/zh/service/access)。
+
+
+## 本地源码构建：Ollama
+
+本地 Dataplane 已引入原生 `agentscope-extensions-model-ollama` 适配器。
+`BUILDER_MODEL_PROVIDER` 默认是 `ollama`，`OLLAMA_MODEL` 默认是 `qwen4:35b-a3b`。
+宿主机直接运行 JVM 时，`OLLAMA_BASE_URL` 默认是 `http://127.0.0.1:11434`；
+源码 Compose 为 Docker Desktop 传入 `http://host.docker.internal:11434`。
+地址不同时，请在 Dataplane 进程设置此环境变量；显式指定提供商的模型 ID 也读取它。
+
+Agent 的模型留空时使用默认 Spring 模型；填写 `ollama:qwen4:35b-a3b` 时，
+使用原生 Ollama 提供商。切换 DashScope 时设置 `BUILDER_MODEL_PROVIDER=dashscope`
+和 `DASHSCOPE_API_KEY`。Ollama 不需要公有云账号。Service 的存储独立于 `claw.home`。
+
+在仓库根目录构建修改后的源码并启动 Service：
+
+```bash
+docker compose -f agentscope-service/docker-compose.yml up -d --build
+```
+
+打开 `http://localhost:18080`。需要先启动 Docker Desktop，并在 Ollama 安装相应模型。
+上游发布的镜像不包含这些本地改动；`deploy/compose.yaml` 不会构建修改后的源码。
+
+## 控制台语言（本地改造）
+
+登录页和控制台顶部支持英文 / 简体中文切换。有效的已保存偏好优先，否则按 `navigator.languages` 顺序选择首个支持的语言，最终回退英文。选择保存为 `agentscope.console.locale`，兼容此前的 `agentscope.language`；浏览器存储不可用时仍可切换。
+
+保留 i18next / react-i18next，参考示例 Service 工程的语言选择规则、选择器样式及公共术语。英文原文作为回退，无需维护重复的英文词典；`frontend/src/i18n/zh-CN.ts` 按需加载，首次渲染等待语言初始化，加载失败回退英文。切换失败时保留当前语言并提示重试。切换不会重建表单，已输入内容保留。
+
+当前翻译覆盖登录、导航、对话、智能体、团队、工作流、事项、资源管理及账号设置，并包含常见状态和角色标签。已识别的界面错误会翻译，未知服务端消息保留原文。用户定义的资源名称、用户名和技术标识保持原样；详细后端运行状态仍需联调验证。扩展时在 `agentscope-service/frontend/src/i18n/zh-CN.ts` 添加中文条目，页面使用 `react-i18next` 的 `useTranslation()`；动态参数采用命名 `{{placeholder}}`，与参考工程的 `{0}` 语法不同。资源 ID、接口字段、用户输入及模型输出保持原样。
+
+语言选择使用现有 Radix 下拉菜单。基础表单样式放入 CSS base 层，使 Tailwind 尺寸工具类正常生效；边框统一使用主题颜色，并收紧对话页间距、空态和侧栏账号操作区。
+
+在 `agentscope-service/frontend` 依次运行 `npm test`、`npm run lint`、`npm run build`、`npm run test:i18n:offline`。离线浏览器检查拦截所有请求，不启动服务器、不占端口，使用模拟数据验证八个页面、语言持久化、表单草稿和响应式布局。Windows 默认使用已安装的 Microsoft Edge，可通过 `CONSOLE_BROWSER_CHANNEL` 覆盖；截图输出到 `CONSOLE_SCREENSHOT_DIR` 或临时目录。此检查不代表真实后端联调已通过。
+
+修改前端源码后，在仓库根目录重建控制台：`docker compose -f agentscope-service/docker-compose.yml up -d --build control`。
+
+前端依赖安装使用 `agentscope-service/frontend/.npmrc` 配置的公共 npm 源。`package-lock.json` 中公共依赖的 `resolved` 地址应可匿名下载；写入宿主机私有制品库地址会导致 Docker 内 `npm ci` 报 E401。无需将宿主机 npm 凭据复制进镜像。

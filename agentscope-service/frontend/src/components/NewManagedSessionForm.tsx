@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import { getAgent } from '../api/agents';
 import { Environment, ensureDefaultEnvironment, listEnvironments } from '../api/environments';
@@ -84,6 +85,7 @@ export default function NewManagedSessionForm({
   onCreated,
   onCancel,
 }: NewManagedSessionFormProps) {
+  const { t: translate } = useTranslation();
   const [environments, setEnvironments] = useState<Environment[]>([]);
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [memoryStores, setMemoryStores] = useState<MemoryStore[]>([]);
@@ -177,35 +179,31 @@ export default function NewManagedSessionForm({
 
   const body = (
     <form onSubmit={handleSubmit} style={modal ? S.panel : undefined} onClick={ev => ev.stopPropagation()}>
-      <h3 style={S.title}>New session</h3>
-      <div style={S.hint}>
-        Start with the Agent’s default environment and resource bindings. Send a message after creating the session to begin work.
-      </div>
+      <h3 style={S.title}>{translate("New session")}</h3>
+      <div style={S.hint}>{translate("Start with the Agent’s default environment and resource bindings. Send a message after creating the session to begin work.")}</div>
       {err && <div style={S.err}>{err}</div>}
       {loading ? (
-        <div style={S.empty}>Loading…</div>
+        <div style={S.empty}>{translate("Loading…")}</div>
       ) : (
         <>
-          <button type="button" style={S.linkBtn} onClick={applyAgentDefaults}>
-            Reset to Agent defaults
-          </button>
-          <label style={S.field} htmlFor="session-environment">Environment</label>
+          <button type="button" style={S.linkBtn} onClick={applyAgentDefaults}>{translate("Reset to Agent defaults")}</button>
+          <label style={S.field} htmlFor="session-environment">{translate("Environment")}</label>
           <select
             style={S.input}
             id="session-environment"
             value={environmentId}
             onChange={e => setEnvironmentId(e.target.value)}
           >
-            <option value="">Automatic default</option>
+            <option value="">{translate("Automatic default")}</option>
             {environments.map(env => (
               <option key={env.id} value={env.id}>{env.name} ({env.type})</option>
             ))}
           </select>
-          <p style={S.hint}>Use the Agent’s default or choose an environment for this session. The environment type determines whether execution is local, remote, sandbox or self_hosted.</p>
+          <p style={S.hint}>{translate("Use the Agent’s default or choose an environment for this session. The environment type determines whether execution is local, remote, sandbox or self_hosted.")}</p>
 
-          <label style={S.field}>Vaults</label>
+          <label style={S.field}>{translate("Vaults")}</label>
           {vaults.length === 0 ? (
-            <div style={S.empty}>No vaults. Create one under Agent Center → Vault.</div>
+            <div style={S.empty}>{translate("No vaults. Create one under Agent Center → Vault.")}</div>
           ) : (
             <div style={S.checkGrid}>
               {vaults.map(v => {
@@ -226,9 +224,9 @@ export default function NewManagedSessionForm({
             </div>
           )}
 
-          <label style={S.field}>Memory stores</label>
+          <label style={S.field}>{translate("Memory stores")}</label>
           {memoryStores.length === 0 ? (
-            <div style={S.empty}>No memory stores. Create one under Agent Center → Memory.</div>
+            <div style={S.empty}>{translate("No memory stores. Create one under Agent Center → Memory.")}</div>
           ) : (
             <div style={S.checkGrid}>
               {memoryStores.map(m => {
@@ -251,7 +249,7 @@ export default function NewManagedSessionForm({
 
           {files.length > 0 && (
             <>
-              <label style={S.field}>File resources (optional)</label>
+              <label style={S.field}>{translate("File resources (optional)")}</label>
               <div style={S.checkGrid}>
                 {files.map(f => {
                   const on = selectedFileIds.includes(f.id);
@@ -274,27 +272,27 @@ export default function NewManagedSessionForm({
           )}
 
           <details style={S.details}>
-            <summary style={S.summary}>Optional overrides</summary>
-            <label style={S.field}>System prompt</label>
+            <summary style={S.summary}>{translate("Optional overrides")}</summary>
+            <label style={S.field}>{translate("System prompt")}</label>
             <textarea
               style={{ ...S.input, minHeight: 72, fontFamily: 'ui-monospace, Menlo, monospace' }}
               value={system}
               onChange={e => setSystem(e.target.value)}
-              placeholder="Leave empty to use agent default"
+              placeholder={translate("Leave empty to use agent default")}
             />
-            <label style={S.field}>Model</label>
-            <input style={S.input} value={model} onChange={e => setModel(e.target.value)} placeholder="e.g. qwen-plus" />
-            <label style={S.field}>Max iters</label>
+            <label style={S.field}>{translate("Model")}</label>
+            <input style={S.input} value={model} onChange={e => setModel(e.target.value)} placeholder={translate("e.g. qwen-plus")} />
+            <label style={S.field}>{translate("Max iters")}</label>
             <input style={S.input} value={maxIters} onChange={e => setMaxIters(e.target.value)} placeholder="e.g. 10" />
           </details>
         </>
       )}
       <div style={S.actions}>
         {onCancel && (
-          <button type="button" style={S.btn} onClick={onCancel} disabled={submitting}>Cancel</button>
+          <button type="button" style={S.btn} onClick={onCancel} disabled={submitting}>{translate("Cancel")}</button>
         )}
         <button type="submit" style={{ ...S.btn, ...S.primary }} disabled={loading || submitting}>
-          {submitting ? 'Creating…' : 'Create session'}
+          {submitting ? translate("Creating…") : translate("Create session")}
         </button>
       </div>
     </form>

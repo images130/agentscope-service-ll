@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
+import { LanguageSelect } from '../i18n/LanguageSelect';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { login, saveToken } from '../api/auth';
@@ -83,6 +85,7 @@ const s: Record<string, React.CSSProperties> = {
 };
 
 export default function LoginPage() {
+  const { t } = useTranslation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -107,15 +110,17 @@ export default function LoginPage() {
   return (
     <div style={s.page}>
       <form style={s.card} onSubmit={handleSubmit}>
+        <div style={{ alignSelf: 'flex-end' }}><LanguageSelect /></div>
         <div style={s.brand}>
           <img src="/logo.svg" alt="AgentScope" width={40} height={40} />
         </div>
         <div style={s.title}>AgentScope Service</div>
-        <div style={s.sub}>Sign in to continue</div>
+        <div style={s.sub}>{t('Sign in to continue')}</div>
         <div>
-          <label style={s.label}>Username</label>
+          <label htmlFor="login-username" style={s.label}>{t('Username')}</label>
           <input
             style={s.input}
+            id="login-username"
             type="text"
             value={username}
             onChange={e => setUsername(e.target.value)}
@@ -124,18 +129,19 @@ export default function LoginPage() {
           />
         </div>
         <div>
-          <label style={s.label}>Password</label>
+          <label htmlFor="login-password" style={s.label}>{t('Password')}</label>
           <input
             style={s.input}
+            id="login-password"
             type="password"
             value={password}
             onChange={e => setPassword(e.target.value)}
             autoComplete="current-password"
           />
         </div>
-        {error && <div style={s.error}>{error}</div>}
+        {error && <div role="alert" style={s.error}>{t(error)}</div>}
         <button style={s.button} type="submit" disabled={loading}>
-          {loading ? 'Signing in…' : 'Sign in'}
+          {loading ? t('Signing in…') : t('Sign in')}
         </button>
       </form>
     </div>

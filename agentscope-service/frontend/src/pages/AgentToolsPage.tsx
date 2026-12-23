@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import ToolsActivePanel from '../components/ToolsActivePanel';
@@ -33,6 +34,7 @@ const helpStyle: React.CSSProperties = {
 };
 
 export default function AgentToolsPage() {
+  const { t: translate } = useTranslation();
   const { agentId, agent, canEdit = false, refreshAgent } = useOutletContext<{ agentId: string; agent: AgentDefinition | null; canEdit?: boolean; refreshAgent?: () => Promise<unknown> }>();
   const [refreshKey, setRefreshKey] = useState(0);
   const [browseOpen, setBrowseOpen] = useState(false);
@@ -48,15 +50,10 @@ export default function AgentToolsPage() {
         <LinkedWorkspaceBanner workspaceId={linked} resource="tools" hasOverrides={!!agent?.workspaceBinding?.overrides.includes('tools')} />
       ) : (
         <div style={helpStyle}>
-          Choose the tools this Agent can use in new sessions, and select <b>Ask</b> when
-          a tool needs your approval before running.
+          {translate("Choose the tools this Agent can use in new sessions, and select")} <b>{translate("Ask")}</b> {translate("when a tool needs your approval before running.")}
         </div>
       )}
-      {agent?.runtimeKind === 'hosted-runtime' && <div role="note" style={helpStyle}>
-        Built-in tools in this catalog belong to Managed Agents. Hosted runtimes use their native tools;
-        supported mappings depend on the provider. Codex does not apply these built-in policies.
-        Use its Runtime Profile for sandbox and approval settings. MCP connections can be configured below.
-      </div>}
+      {agent?.runtimeKind === 'hosted-runtime' && <div role="note" style={helpStyle}>{translate("Built-in tools in this catalog belong to Managed Agents. Hosted runtimes use their native tools; supported mappings depend on the provider. Codex does not apply these built-in policies. Use its Runtime Profile for sandbox and approval settings. MCP connections can be configured below.")}</div>}
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
         {agent && <McpConnectionsEditor servers={agent.mcpServers ?? []} tools={agent.tools ?? []} readOnly={!mcpEditable} canConnect={canEdit} onOAuthConnected={async vaultId => {
           const latest = await getAgent(agentId);
@@ -80,8 +77,8 @@ export default function AgentToolsPage() {
       <Dialog open={browseOpen && toolsEditable} onOpenChange={setBrowseOpen}>
         <DialogContent className="h-[min(640px,86vh)] max-w-[820px]">
           <DialogHeader>
-            <DialogTitle>Configure tools</DialogTitle>
-            <DialogDescription>Choose built-in tools and add MCP connections for this Agent.</DialogDescription>
+            <DialogTitle>{translate("Configure tools")}</DialogTitle>
+            <DialogDescription>{translate("Choose built-in tools and add MCP connections for this Agent.")}</DialogDescription>
           </DialogHeader>
           <div className="relative min-h-0 flex-1 overflow-hidden">
             <ToolsCatalogPanel agentId={agentId} onSaved={bumpRefresh} allowMcp={mcpEditable} />

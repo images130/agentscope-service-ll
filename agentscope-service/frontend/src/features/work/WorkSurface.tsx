@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import type { HTMLAttributes, ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -143,8 +144,9 @@ export function WorkEmpty({
 }
 
 export function WorkLoadingRows({ rows = 4 }: { rows?: number }) {
+  const { t: translate } = useTranslation();
   return (
-    <div className="divide-y divide-slate-100" aria-label="Loading">
+    <div className="divide-y divide-slate-100" aria-label={translate("Loading")}>
       {Array.from({ length: rows }).map((_, index) => (
         <div key={index} className="flex animate-pulse items-center gap-4 px-5 py-4">
           <div className="h-8 w-8 rounded-lg bg-slate-100" />

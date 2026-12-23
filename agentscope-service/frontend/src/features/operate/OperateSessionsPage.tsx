@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -34,6 +35,7 @@ function isPhase(v: string): v is (typeof PHASES)[number] {
 }
 
 export default function OperateSessionsPage() {
+  const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const [params, setParams] = useSearchParams();
   const [agent, setAgent] = useState(() => params.get('agent') || '');
@@ -109,19 +111,19 @@ export default function OperateSessionsPage() {
   return (
     <Page>
       <PageHeader
-        title="Sessions"
-        description="Conversation context across Agents and execution backends."
+        title={translate("Sessions")}
+        description={translate("Conversation context across Agents and execution backends.")}
       />
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1 text-sm">
-          <span className="text-muted-foreground">Agent</span>
+          <span className="text-muted-foreground">{translate("Agent")}</span>
           <select
             className="h-10 min-w-[10rem] rounded-lg border border-border bg-white px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={agent}
             onChange={(e) => updateAgent(e.target.value)}
           >
-            <option value="">All agents</option>
+            <option value="">{translate("All agents")}</option>
             {agentOptions.map((name) => (
               <option key={name} value={name}>
                 {name}
@@ -131,46 +133,46 @@ export default function OperateSessionsPage() {
         </label>
 
         <label className="grid gap-1 text-sm">
-          <span className="text-muted-foreground">Phase</span>
+          <span className="text-muted-foreground">{translate("Phase")}</span>
           <select
             className="h-10 min-w-[9rem] rounded-lg border border-border bg-white px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={phase}
             onChange={(e) => updatePhase(e.target.value)}
           >
-            <option value="">All phases</option>
+            <option value="">{translate("All phases")}</option>
             {PHASES.map((p) => (
               <option key={p} value={p}>
-                {p}
+                {translate(p || '')}
               </option>
             ))}
           </select>
         </label>
 
         <label className="grid min-w-[16rem] flex-1 gap-1 text-sm">
-          <span className="text-muted-foreground">Search</span>
+          <span className="text-muted-foreground">{translate("Search")}</span>
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Filter this page by session id, agent…"
+            placeholder={translate("Filter this page by session id, agent…")}
           />
         </label>
       </div>
 
       {list.length === 0 && !sessions.isLoading ? (
-        <EmptyState title="No sessions" description="No sessions match the current filters." />
+        <EmptyState title={translate("No sessions")} description={translate("No sessions match the current filters.")} />
       ) : filtered.length === 0 && !sessions.isLoading ? (
-        <EmptyState title="No matches" description={`No sessions on this page match “${q.trim()}”.`} />
+        <EmptyState title={translate("No matches")} description={translate("No sessions on this page match “{{value0}}”.", { value0: (q.trim()) })} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.035)]">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
                 <tr>
-                  <th className="px-5 py-3.5 font-medium">Agent</th>
-                  <th className="px-5 py-3.5 font-medium">Session</th>
-                  <th className="px-5 py-3.5 font-medium">Phase</th>
-                  <th className="px-5 py-3.5 font-medium">Pressure</th>
-                  <th className="px-5 py-3.5 font-medium">Messages</th>
+                  <th className="px-5 py-3.5 font-medium">{translate("Agent")}</th>
+                  <th className="px-5 py-3.5 font-medium">{translate("Session")}</th>
+                  <th className="px-5 py-3.5 font-medium">{translate("Phase")}</th>
+                  <th className="px-5 py-3.5 font-medium">{translate("Pressure")}</th>
+                  <th className="px-5 py-3.5 font-medium">{translate("Messages")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -199,8 +201,8 @@ export default function OperateSessionsPage() {
 
           <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
             <span>
-              Showing {offset + 1}–{offset + list.length}
-              {q.trim() ? ` · ${filtered.length} match search` : ''}
+              {translate("Showing")} {offset + 1}–{offset + list.length}
+              {q.trim() ? translate("· {{value0}} match search", { value0: (filtered.length) }) : ''}
             </span>
             <div className="flex gap-2">
               <Button
@@ -208,17 +210,13 @@ export default function OperateSessionsPage() {
                 variant="outline"
                 disabled={!canPrev || sessions.isFetching}
                 onClick={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
-              >
-                Previous
-              </Button>
+              >{translate("Previous")}</Button>
               <Button
                 size="sm"
                 variant="outline"
                 disabled={!canNext || sessions.isFetching}
                 onClick={() => setOffset((o) => o + PAGE_SIZE)}
-              >
-                Next
-              </Button>
+              >{translate("Next")}</Button>
             </div>
           </div>
         </>

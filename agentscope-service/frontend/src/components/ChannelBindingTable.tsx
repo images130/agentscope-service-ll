@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChannelInfo, AgentBinding, BindingTier, BindingCreateRequest,
@@ -150,6 +151,7 @@ function describe(b: AgentBinding): string {
 }
 
 export default function ChannelBindingTable({ agentId }: Props) {
+  const { t: translate } = useTranslation();
   const [channels, setChannels] = useState<ChannelInfo[]>([]);
   const [bindings, setBindings] = useState<AgentBinding[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -217,16 +219,12 @@ export default function ChannelBindingTable({ agentId }: Props) {
 
   return (
     <div style={S.root}>
-      <h2 style={S.title}>Channels</h2>
+      <h2 style={S.title}>{translate("Channels")}</h2>
       {dirty && (
-        <div style={S.banner}>
-          ⚠ Channel adapters that do not support live config swap will pick up binding changes on
-          next restart. Check the server log for the per-channel status emitted by
-          BindingPersistence.
-        </div>
+        <div style={S.banner}>{translate("⚠ Channel adapters that do not support live config swap will pick up binding changes on next restart. Check the server log for the per-channel status emitted by BindingPersistence.")}</div>
       )}
       {err && <div style={{ ...S.err, marginBottom: 8 }}>{err}</div>}
-      {channels.length === 0 && <div style={{ color: '#94a3b8', fontSize: '0.85rem' }}>No channels registered.</div>}
+      {channels.length === 0 && <div style={{ color: '#94a3b8', fontSize: '0.85rem' }}>{translate("No channels registered.")}</div>}
       {channels.map(c => {
         const isDefault = c.defaultAgentId === agentId;
         const myBindings = byChannel[c.channelId] ?? [];
@@ -235,26 +233,26 @@ export default function ChannelBindingTable({ agentId }: Props) {
             <div style={S.channelHead}>
               <span style={S.channelName}>{c.channelId}</span>
               <span style={S.badge}>{c.dmScope}</span>
-              {!c.started && <span style={{ ...S.badge, color: '#dc2626' }}>stopped</span>}
-              {isDefault && <span style={S.defaultMark}>default</span>}
+              {!c.started && <span style={{ ...S.badge, color: '#dc2626' }}>{translate("stopped")}</span>}
+              {isDefault && <span style={S.defaultMark}>{translate("default")}</span>}
               <span style={{ flex: 1 }} />
               {!isDefault && (
-                <button style={S.btnSm} onClick={() => handleSetDefault(c.channelId)}>Set as default</button>
+                <button style={S.btnSm} onClick={() => handleSetDefault(c.channelId)}>{translate("Set as default")}</button>
               )}
               <button
                 style={{ ...S.btnSm, ...S.btnPrimary }}
                 onClick={() => setEditing({ form: emptyForm(c.channelId), index: null })}
-              >+ Add binding</button>
+              >{translate("+ Add binding")}</button>
             </div>
             {myBindings.length === 0 ? (
-              <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>No bindings on this channel.</div>
+              <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>{translate("No bindings on this channel.")}</div>
             ) : myBindings.map(b => (
               <div key={`${b.channelId}-${b.index}`} style={S.bindingRow}>
                 <span style={{ ...S.badge, background: '#eef2ff', color: '#4338ca', borderColor: '#c7d2fe' }}>{b.tier}</span>
                 <span style={{ flex: 1, fontFamily: 'monospace', fontSize: '0.86rem', color: '#475569' }}>{describe(b)}</span>
                 {b.sessionScope && <span style={S.badge}>{b.sessionScope}</span>}
-                <button style={S.btnSm} onClick={() => setEditing({ form: bindingToForm(b), index: b.index })}>Edit</button>
-                <button style={{ ...S.btnSm, color: '#dc2626', borderColor: '#fca5a5' }} onClick={() => handleDelete(b)}>Delete</button>
+                <button style={S.btnSm} onClick={() => setEditing({ form: bindingToForm(b), index: b.index })}>{translate("Edit")}</button>
+                <button style={{ ...S.btnSm, color: '#dc2626', borderColor: '#fca5a5' }} onClick={() => handleDelete(b)}>{translate("Delete")}</button>
               </div>
             ))}
           </div>
@@ -298,89 +296,90 @@ const D: Record<string, React.CSSProperties> = {
 };
 
 function BindingDialog({ state, isNew, onChange, onCancel, onSave }: DialogProps) {
+  const { t: translate } = useTranslation();
   const tierField = TIERS.find(t => t.value === state.tier)?.field;
 
   return (
     <div style={D.scrim} onClick={onCancel}>
       <div style={D.modal} onClick={e => e.stopPropagation()}>
-        <h3 style={D.title}>{isNew ? 'Add binding' : 'Edit binding'} on {state.channelId}</h3>
+        <h3 style={D.title}>{isNew ? translate("Add binding") : translate("Edit binding")} {translate("on")} {state.channelId}</h3>
 
         <div style={S.formGrid}>
           <div>
-            <label style={S.fieldLabel}>Tier (evaluation order)</label>
+            <label style={S.fieldLabel}>{translate("Tier (evaluation order)")}</label>
             <select
               style={S.input}
               value={state.tier}
               onChange={e => onChange({ ...state, tier: e.target.value as BindingTier })}
             >
-              {TIERS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+              {TIERS.map(t => <option key={t.value} value={t.value}>{translate(t.label || '')}</option>)}
             </select>
           </div>
           <div>
-            <label style={S.fieldLabel}>Session scope (optional)</label>
+            <label style={S.fieldLabel}>{translate("Session scope (optional)")}</label>
             <select
               style={S.input}
               value={state.sessionScope}
               onChange={e => onChange({ ...state, sessionScope: e.target.value as FormState['sessionScope'] })}
             >
-              <option value="">— inherit channel —</option>
-              {SCOPES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+              <option value="">{translate("— inherit channel —")}</option>
+              {SCOPES.map(s => <option key={s.value} value={s.value}>{translate(s.label || '')}</option>)}
             </select>
           </div>
         </div>
 
         {tierField === 'peer' && (
           <div style={{ marginTop: 10 }}>
-            <label style={S.fieldLabel}>Peer ID</label>
-            <input style={S.input} value={state.peer} onChange={e => onChange({ ...state, peer: e.target.value })} placeholder="e.g. user-42" />
+            <label style={S.fieldLabel}>{translate("Peer ID")}</label>
+            <input style={S.input} value={state.peer} onChange={e => onChange({ ...state, peer: e.target.value })} placeholder={translate("e.g. user-42")} />
           </div>
         )}
         {tierField === 'parentPeer' && (
           <div style={{ marginTop: 10 }}>
-            <label style={S.fieldLabel}>Parent peer</label>
+            <label style={S.fieldLabel}>{translate("Parent peer")}</label>
             <input style={S.input} value={state.parentPeer} onChange={e => onChange({ ...state, parentPeer: e.target.value })} />
           </div>
         )}
         {tierField === 'roles' && (
           <div style={S.formGrid}>
             <div>
-              <label style={S.fieldLabel}>Guild</label>
+              <label style={S.fieldLabel}>{translate("Guild")}</label>
               <input style={S.input} value={state.guild} onChange={e => onChange({ ...state, guild: e.target.value })} />
             </div>
             <div>
-              <label style={S.fieldLabel}>Roles (comma-separated)</label>
-              <input style={S.input} value={state.roles} onChange={e => onChange({ ...state, roles: e.target.value })} placeholder="admin, support" />
+              <label style={S.fieldLabel}>{translate("Roles (comma-separated)")}</label>
+              <input style={S.input} value={state.roles} onChange={e => onChange({ ...state, roles: e.target.value })} placeholder={translate("admin, support")} />
             </div>
           </div>
         )}
         {tierField === 'guild' && (
           <div style={{ marginTop: 10 }}>
-            <label style={S.fieldLabel}>Guild</label>
+            <label style={S.fieldLabel}>{translate("Guild")}</label>
             <input style={S.input} value={state.guild} onChange={e => onChange({ ...state, guild: e.target.value })} />
           </div>
         )}
         {tierField === 'team' && (
           <div style={{ marginTop: 10 }}>
-            <label style={S.fieldLabel}>Platform team ID</label>
+            <label style={S.fieldLabel}>{translate("Platform team ID")}</label>
             <input style={S.input} value={state.team} onChange={e => onChange({ ...state, team: e.target.value })} />
           </div>
         )}
         {tierField === 'account' && (
           <div style={{ marginTop: 10 }}>
-            <label style={S.fieldLabel}>Account</label>
+            <label style={S.fieldLabel}>{translate("Account")}</label>
             <input style={S.input} value={state.account} onChange={e => onChange({ ...state, account: e.target.value })} />
           </div>
         )}
         {tierField === 'channel' && (
           <div style={{ marginTop: 10 }}>
-            <label style={S.fieldLabel}>Channel match (leave blank for catch-all)</label>
+            <label style={S.fieldLabel}>{translate("Channel match (leave blank for catch-all)")}</label>
             <input style={S.input} value={state.channel} onChange={e => onChange({ ...state, channel: e.target.value })} placeholder={state.channelId} />
           </div>
         )}
 
         <div style={D.actions}>
-          <button style={S.btnSm} onClick={onCancel}>Cancel</button>
-          <button style={{ ...S.btnSm, ...S.btnPrimary }} onClick={onSave}>{isNew ? 'Create' : 'Save'}</button>
+          <button style={S.btnSm} onClick={onCancel}>{translate("Cancel")}</button>
+          <button style={{ ...S.btnSm, ...S.btnPrimary }} onClick={onSave}>{isNew ? translate("Create") : translate("Save")}</button>
         </div>
       </div>
     </div>

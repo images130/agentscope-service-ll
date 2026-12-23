@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileNode, tree as fetchTree } from '../api/workspace';
 
@@ -162,6 +163,7 @@ function NodeView({ node, depth, selectedPath, onSelect, expanded, toggle }: Nod
 }
 
 export default function WorkspaceFileTree({ agentId, selectedPath, onSelect, refreshKey }: Props) {
+  const { t: translate } = useTranslation();
   const [nodes, setNodes] = useState<FileNode[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -212,38 +214,38 @@ export default function WorkspaceFileTree({ agentId, selectedPath, onSelect, ref
   return (
     <div style={S.root}>
       <div style={S.header}>
-        <span style={{ flex: 1 }}>Files</span>
+        <span style={{ flex: 1 }}>{translate("Files")}</span>
         <button
           type="button"
           style={S.refreshBtn}
           onClick={() => reload()}
           disabled={loading}
-          title="Refresh file tree"
+          title={translate("Refresh file tree")}
         >
-          {loading ? '…' : '↻'} <span style={{ fontSize: '0.7rem' }}>refresh</span>
+          {loading ? '…' : '↻'} <span style={{ fontSize: '0.7rem' }}>{translate("refresh")}</span>
         </button>
       </div>
       {hiddenCount > 0 && (
         <div style={S.subbar}>
           <span>
             {showHidden
-              ? `${hiddenCount} hidden item${hiddenCount === 1 ? '' : 's'} shown`
-              : `${hiddenCount} item${hiddenCount === 1 ? '' : 's'} hidden`}
+              ? translate("{{value0}} hidden item{{value1}} shown", { value0: (hiddenCount), value1: (hiddenCount === 1 ? ('') : (translate("s"))) })
+              : translate("{{value0}} item{{value1}} hidden", { value0: (hiddenCount), value1: (hiddenCount === 1 ? ('') : (translate("s"))) })}
           </span>
           <button
             type="button"
             style={S.miniToggle}
             onClick={() => setShowHidden(s => !s)}
-            title={showHidden ? 'Hide internal files' : 'Show internal/dotfile entries'}
+            title={showHidden ? translate("Hide internal files") : translate("Show internal/dotfile entries")}
           >
-            {showHidden ? '👁 hide' : '👁 show all'}
+            {showHidden ? translate("👁 hide") : translate("👁 show all")}
           </button>
         </div>
       )}
       <div style={S.scroll}>
         {err && <div style={S.err}>{err}</div>}
         {!err && list.length === 0 && (
-          <div style={{ padding: 14, fontSize: '0.88rem', color: '#94a3b8' }}>Empty workspace.</div>
+          <div style={{ padding: 14, fontSize: '0.88rem', color: '#94a3b8' }}>{translate("Empty workspace.")}</div>
         )}
         {list.map(n => (
           <NodeView
