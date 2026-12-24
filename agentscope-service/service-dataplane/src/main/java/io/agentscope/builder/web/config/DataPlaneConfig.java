@@ -39,6 +39,7 @@ import io.agentscope.extensions.jdbc.dialect.AbstractJdbcDialect;
 import io.agentscope.extensions.jdbc.store.JdbcStore;
 import io.agentscope.extensions.model.dashscope.DashScopeChatModel;
 import io.agentscope.extensions.model.ollama.OllamaChatModel;
+import io.agentscope.extensions.model.ollama.options.OllamaOptions;
 import io.agentscope.harness.agent.filesystem.remote.store.BaseStore;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -117,14 +118,30 @@ public class DataPlaneConfig {
                 .build();
     }
 
+    /** Native request options shared by default and per-agent Ollama models. */
+    @Bean
+    public OllamaOptions ollamaOptions(
+            @Value("${builder.ollama.context-length:8192}") int contextLength) {
+        if (contextLength <= 0)
+            throw new IllegalArgumentException("Ollama context length must be positive");
+        return OllamaOptions.builder().numCtx(contextLength).build();
+    }
+
     /** Creates the native Ollama default model without cloud credentials. */
     @Bean
     @ConditionalOnMissingBean(Model.class)
     @ConditionalOnProperty(name = "builder.model-provider", havingValue = "ollama")
     public Model ollamaModel(
             @Value("${builder.ollama.base-url}") String baseUrl,
-            @Value("${builder.ollama.model-name}") String modelName) {
-        return OllamaChatModel.builder().baseUrl(baseUrl).modelName(modelName).stream(true).build();
+            @Value("${builder.ollama.model-name}") String modelName,
+            OllamaOptions options) {
+        return OllamaChatModel.builder()
+                .baseUrl(baseUrl)
+                .modelName(modelName)
+                .defaultOptions(options)
+                .contextWindowSize(options.getNumCtx())
+                .stream(true)
+                .build();
     }
 
     /**

@@ -39,4 +39,48 @@ class ManagedMemoryAccessTest {
         fs.edit(null, "note.md", "before", "$value", false);
         Mockito.verify(docs).put("note.md", "$value", 7);
     }
+
+    @Test
+    void emptyDocumentCanBeInitializedWithObservedVersion() {
+        var docs = Mockito.mock(MemoryDocumentStore.class);
+        Mockito.when(docs.get("tasklist.md"))
+                .thenReturn(new MemoryDto("id", "store", "tasklist.md", "", 1, 0, 0));
+        var fs = new MemoryStoreFilesystem(docs, "alice", "store", "notes", "read_write");
+        org.assertj.core.api.Assertions.assertThat(
+                        fs.edit(null, "tasklist.md", "", "- confirmed task", false).isSuccess())
+                .isTrue();
+        Mockito.verify(docs).put("tasklist.md", "- confirmed task", 1);
+    }
+
+    @Test
+    void emptyMatchCannotOverwriteNonemptyDocument() {
+        var docs = Mockito.mock(MemoryDocumentStore.class);
+        Mockito.when(docs.get("tasklist.md"))
+                .thenReturn(new MemoryDto("id", "store", "tasklist.md", "keep", 2, 0, 0));
+        var fs = new MemoryStoreFilesystem(docs, "alice", "store", "notes", "read_write");
+        org.assertj.core.api.Assertions.assertThat(
+                        fs.edit(null, "tasklist.md", "", "replacement", false).isSuccess())
+                .isFalse();
+        Mockito.verify(docs, Mockito.never())
+                .put(Mockito.anyString(), Mockito.anyString(), Mockito.anyInt());
+    }
+
+    @Test
+    void concurrentInitializationDoesNotFallBackToUnconditionalOverwrite() {
+        var docs = Mockito.mock(MemoryDocumentStore.class);
+        Mockito.when(docs.get("tasklist.md"))
+                .thenReturn(new MemoryDto("id", "store", "tasklist.md", "", 1, 0, 0));
+        Mockito.doThrow(
+                        new org.springframework.web.server.ResponseStatusException(
+                                org.springframework.http.HttpStatus.CONFLICT, "version conflict"))
+                .when(docs)
+                .put("tasklist.md", "new", 1);
+        var fs = new MemoryStoreFilesystem(docs, "alice", "store", "notes", "read_write");
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> fs.edit(null, "tasklist.md", "", "new", false))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        Mockito.verify(docs).put("tasklist.md", "new", 1);
+        Mockito.verify(docs).get("tasklist.md");
+        Mockito.verifyNoMoreInteractions(docs);
+    }
 }

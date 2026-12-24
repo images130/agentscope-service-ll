@@ -877,8 +877,7 @@ public class SessionTurnRunner {
             String outcome = SessionRecorder.outcome(resultReason.get());
             if (command != null) command.outcome().set(outcome);
             if ("failed".equals(outcome))
-                throw new IllegalStateException(
-                        "Agent turn ended unsuccessfully: " + resultReason.get());
+                throw new IllegalStateException(unsuccessfulTurnMessage(resultReason.get()));
             if (corePermissionAsking.get() && command == null) {
                 throw new CorePermissionConfirmationException(
                         "Core PermissionEngine returned PERMISSION_ASKING without a durable service"
@@ -1000,6 +999,15 @@ public class SessionTurnRunner {
             ManagedExecutionScope executionScope) {
         return eventLog.appendScoped(
                 sessionId, type, payload, eventId, ControlPlaneClient.eventScope(executionScope));
+    }
+
+    static String unsuccessfulTurnMessage(GenerateReason reason) {
+        if (reason == GenerateReason.MAX_ITERATIONS)
+            return "The agent reached the reasoning and tool-call limit for this turn"
+                    + " (MAX_ITERATIONS). Review repeated tool calls and blocked operations;"
+                    + " resolve permissions or file paths, then retry a specific unfinished step."
+                    + " Increase the agent's maxIters only when the task needs more steps.";
+        return "Agent turn ended unsuccessfully: " + reason;
     }
 
     /** Builds a {@link ToolResultBlock} from a worker/user tool_result payload. */

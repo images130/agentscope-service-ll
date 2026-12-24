@@ -79,4 +79,52 @@ class MemoryMountServiceTest {
         assertThat(service.promptAppendix(List.of())).isNull();
         verifyNoInteractions(client);
     }
+
+    @Test
+    void authorizedWriteIsVisibleToAnotherSessionThroughNativeMemoryTools() {
+        var client = mock(ControlPlaneClient.class);
+        var documents = mock(MemoryDocumentStore.class);
+        var current =
+                new java.util.concurrent.atomic.AtomicReference<>(
+                        new MemoryDto("doc", "plan", "tasklist.md", "", 1, 0, 0));
+        when(client.memoryDocuments("first", "plan")).thenReturn(documents);
+        when(client.memoryDocuments("second", "plan")).thenReturn(documents);
+        when(documents.get("tasklist.md")).thenAnswer(invocation -> current.get());
+        org.mockito.Mockito.doAnswer(
+                        invocation -> {
+                            assertThat((Integer) invocation.getArgument(2))
+                                    .isEqualTo(current.get().headVersion());
+                            current.set(
+                                    new MemoryDto(
+                                            "doc",
+                                            "plan",
+                                            "tasklist.md",
+                                            invocation.getArgument(1),
+                                            current.get().headVersion() + 1,
+                                            0,
+                                            0));
+                            return null;
+                        })
+                .when(documents)
+                .put(
+                        org.mockito.ArgumentMatchers.eq("tasklist.md"),
+                        org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyInt());
+        var service = new MemoryMountService(mock(MemoryStoreService.class));
+        List<Map<String, Object>> mounts = List.of(Map.of("storeId", "plan", "name", "Plan"));
+        var first =
+                new ManagedMemoryTools(
+                        service.createResolvedFilesystems(
+                                client, "first", "alice", mounts, Map.of("plan", "read_write")));
+        assertThat(first.edit("plan", "tasklist.md", "", "- confirmed plan"))
+                .contains("tasklist.md");
+        var second =
+                new ManagedMemoryTools(
+                        service.createResolvedFilesystems(
+                                client, "second", "alice", mounts, Map.of("plan", "read_only")));
+        assertThat(second.read("plan", "tasklist.md")).contains("- confirmed plan");
+        assertThat(second.edit("plan", "tasklist.md", "confirmed", "unapproved"))
+                .contains("read_only");
+        assertThat(current.get().content()).isEqualTo("- confirmed plan");
+    }
 }

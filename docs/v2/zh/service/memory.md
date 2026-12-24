@@ -10,7 +10,7 @@ en_link: /v2/en/service/memory
 
 Memory Store 保存多个任务可以复用的知识文档，例如产品术语、操作说明和已核对的事实。创建 Store 并写入内容后，还需要把它的 ID 加入 Agent 的 `defaultMemoryStoreIds`，或在创建 Session 时通过 `memoryStoreIds` 选择它。运行中的 Agent 通过 `memory_store_list` 和 `memory_store_read` 按需读取这些文档，正文不会自动出现在每次模型请求中。
 
-共享知识与会话记录分别管理。当前 Managed HarnessAgent 将共享 Store 按只读方式挂载，文档的新增和修改由有权限的用户或业务后端通过管理 API 完成。Agent 在会话里形成的工作笔记、聊天历史和任务产物不会自动写回 Store；可复用的行为步骤则更适合放入 [Workspace / Skills](/v2/zh/service/workspaces)。
+共享知识与会话记录分别管理。Managed HarnessAgent 默认将共享 Store 按只读方式挂载；可在运行环境中为指定 Store 显式启用读写，再通过记忆工具按用户要求维护文档。有权限的用户或业务后端也可通过管理 API 维护。Agent 在会话里形成的工作笔记、聊天历史和任务产物不会自动写回 Store；可复用的行为步骤则更适合放入 [Workspace / Skills](/v2/zh/service/workspaces)。
 
 下面沿用[部署指南](/v2/zh/service/quickstart)中的平台身份变量和可用的 `ENVIRONMENT_ID`，先创建一个有明确来源的术语文档，再通过一个 Managed Agent 验证它确实被读取。
 
@@ -78,9 +78,23 @@ printf '%s' "$SESSION_JSON" | jq '{id, target, memoryStoreIds}'
 
 ## 读取与写入权限
 
-当前 Managed HarnessAgent 运行路径将共享知识挂载为 `read_only`，适合在多次任务中查询受维护的资料。即使工具目录中存在 `memory_store_write` 或 `memory_store_edit`，启用这些工具也不会突破挂载的只读限制。Environment 的 `config.memoryAccess` 接受 `read_only` 和 `read_write`，但将它改为 `read_write` 不会让当前 Managed 路径获得共享知识写入能力。
+共享知识默认挂载为 `read_only`。要让智能体按用户要求保存对话结论，在控制台编辑该 Session 使用的运行环境，将以下字段合并进 **Config (JSON)**，保留其他配置：
 
-知识维护使用本页的管理 API，并要求相应资源编辑权限。这与 Agent 的运行时只读访问是两种操作：业务后端可以先核对资料，再执行文档 PUT；Agent 负责在任务中读取。若希望把任务产出纳入共享知识，应由应用明确完成审核和写入，而不是把模型讨论过的内容自动当成已保存的知识。
+```json
+{
+  "memoryAccess": {
+    "ACTUAL_STORE_ID": "read_write"
+  }
+}
+```
+
+该设置只对已经绑定到 Session 的 Store 生效，不会建立新绑定；未配置的 Store 仍只读。环境配置变更会在下一轮解析时更新实例。还需在 Agent 工具配置中启用 `memory_store_list`、`memory_store_read`、`memory_store_write` 和 `memory_store_edit`，并选择合适的工具权限策略。
+
+使用 `memory_store_write` 创建新路径，使用 `memory_store_edit` 更新已有文档。已有空文档可通过 `oldText: ""` 初始化；非空文档必须提供唯一的原文片段。修改携带读取到的版本，遇到冲突须重新读取并合并。只读模式下不能通过普通文件或 Shell 工具绕过限制。
+
+建议在 Agent 指令中要求：“仅在用户要求保存或长期授权的范围内维护知识；先读取再合并，保留无关内容；成功后回读并报告文档路径，失败时说明原因并结束本轮，不重复无效尝试。”不会自动把整段聊天或工作区记忆同步到共享库。下一次对话需绑定同一 Store 并按需读取。
+
+当任务出现 `MAX_ITERATIONS` 时，表示单次回复耗尽推理与工具调用轮次，与模型上下文容量不同。先检查重复调用、只读权限或错误路径；工作区文件使用相对路径，不拼接内部会话目录。解决阻塞后明确继续尚未完成的步骤，只有确实需要更多步骤时才提高 Agent 的 `maxIters`。
 
 `memory_store_list` 和 `memory_store_read` 通过平台访问已绑定的 Store。即使文件和 Shell 工具运行在 self_hosted Worker 中，这些知识读取也不会变成 Worker 本机目录访问。只在指令里写出 Store 名称、磁盘路径，或把读取工具打开，都不能代替通过资源 ID 建立绑定。
 

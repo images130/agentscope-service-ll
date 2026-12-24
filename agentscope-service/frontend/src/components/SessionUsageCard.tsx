@@ -73,7 +73,7 @@ export function SessionUsageCard({ targetType, targetRef, targetName, revisionId
       <label className="block space-y-1 text-sm"><span>{targetType === 'workflow' ? translate("Workflow input JSON") : translate("Task message")}</span><textarea className="min-h-24 w-full rounded border p-3" value={message} onChange={e => setMessage(e.target.value)} /></label>
       <div className="flex items-center gap-3"><Button disabled={busy || !message.trim()} onClick={() => void run()}>{session ? translate("Submit next Turn") : translate("Create Session and submit")}</Button>{session && <Button variant="outline" disabled={busy} onClick={() => { setSession(''); setTurn(''); rememberSession(''); sessionKey.current = crypto.randomUUID(); pending.current = undefined; }}>{translate("New Session")}</Button>}</div>
       {session && <p className="text-xs text-muted-foreground">{translate("Session:")} <code>{session}</code></p>}
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600">{translate(error)}</p>}
       {turn && <ServiceTurnPanel client={client} humanClient={humanClient} turnId={turn} />}
     </CardContent></Card>;
 }

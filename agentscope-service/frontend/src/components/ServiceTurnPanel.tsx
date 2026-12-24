@@ -78,10 +78,10 @@ export function ServiceTurnPanel({ client, humanClient, turnId }: { client: Serv
   useEffect(() => { let active = true; void client.turnCapabilities(turnId).then(value => { if (active) setAvailableCommands(value.available_commands); }).catch(() => { if (active) setAvailableCommands([]); }); return () => { active = false; }; }, [client, turnId, status, Object.keys(snapshot?.required_actions ?? {}).join(',')]);
   const terminal = terminalTurn(status);
   return <section className="grid gap-4" aria-label={translate("Turn execution")}>
-    <div className="flex flex-wrap items-center gap-2"><code className="text-xs">{turnId}</code><Badge>{translate(status || '')}</Badge><span className="text-xs text-muted-foreground">{connection}</span>
+    <div className="flex flex-wrap items-center gap-2"><code className="text-xs">{turnId}</code><Badge>{translate(status || '')}</Badge><span className="text-xs text-muted-foreground">{translate(connection)}</span>
       {!terminal && <><Button size="sm" variant="outline" disabled={busy || !availableCommands.includes('cancel')} onClick={() => void send('cancel', {})}>{translate("Cancel execution")}</Button><Button size="sm" variant="outline" disabled={busy || !availableCommands.includes('resume')} onClick={() => void send('resume', {})}>{translate("Resume")}</Button></>}
     </div>
-    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+    {error && <p role="alert" className="text-sm text-red-600">{translate(error)}</p>}
     <div className="max-h-[30rem] overflow-auto space-y-3 rounded-lg border p-3">
       {Object.entries(snapshot?.items ?? {}).map(([id, value]) => { const item = record(value.item); return <article key={id} className="rounded border bg-background p-3"><div className="mb-1 text-xs text-muted-foreground">{String(item.role ?? 'assistant')} · {String(item.status ?? '')}</div>{(Array.isArray(item.content) ? item.content : []).map((block: unknown, index: number) => { const b = record(block); return <pre key={index} className="whitespace-pre-wrap break-words text-sm">{b.type === 'text' ? String(b.text ?? '') : show(b)}</pre>; })}</article>; })}
       {!Object.keys(snapshot?.items ?? {}).length && <p className="text-sm text-muted-foreground">{terminal ? translate("No message output was recorded.") : translate("Waiting for output.")}</p>}

@@ -54,7 +54,7 @@ export function RunBadge({ run }: { run: AutomationRun }) {
     >
       {run.version === 0 && run.status === "completed"
         ? translate("Dispatched (legacy)")
-        : runLabel(run.status, run.waitReason)}
+        : translate(runLabel(run.status, run.waitReason))}
     </Badge>
   );
 }

@@ -23,6 +23,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { mergeContiguousEvents } from '@/features/conversation/eventCursor';
 import { fetchSessionEvents, streamSessionEvents, type SessionEventItem } from '../api';
 
+import { HISTORY_PAGE_SIZE, readMessageHistory } from './messageHistory';
+
 const PAGE_SIZE = 100;
 
 function keyOf(event: SessionEventItem, index: number): string {
@@ -41,9 +43,9 @@ function merge(older: SessionEventItem[], newer: SessionEventItem[]): SessionEve
 
 export function useSessionEvents(
   sessionId: string,
-  options: { agentId?: string; chatId?: string; enabled: boolean },
+  options: { agentId?: string; chatId?: string; enabled: boolean; minimumMessages?: number },
 ) {
-  const { agentId, chatId, enabled } = options;
+  const { agentId, chatId, enabled, minimumMessages = 0 } = options;
   const [events, setEvents] = useState<SessionEventItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
@@ -52,6 +54,7 @@ export function useSessionEvents(
   const [error, setError] = useState<string | null>(null);
   const eventsRef = useRef<SessionEventItem[]>([]);
   const loadedEarlierRef = useRef(false);
+  const earlierInFlightRef = useRef(false);
   const cursorRef = useRef(0);
   const bufferedLiveRef = useRef<Map<number, SessionEventItem>>(new Map());
   const repairingRef = useRef<Promise<void> | null>(null);
@@ -62,15 +65,21 @@ export function useSessionEvents(
   const refresh = useCallback(async () => {
     if (!sessionId || !enabled) return;
     const generation = generationRef.current;
-    setLoading(eventsRef.current.length === 0);
+    const initial = eventsRef.current.length === 0;
+    setLoading(initial);
     try {
-      const result = await fetchSessionEvents(sessionId, { limit: PAGE_SIZE, agentId, chatId });
+      const result = minimumMessages > 0 && initial
+        ? await readMessageHistory(
+          before => fetchSessionEvents(sessionId, { limit: HISTORY_PAGE_SIZE, before, agentId, chatId }),
+          minimumMessages, undefined, () => generation === generationRef.current,
+        )
+        : { ...await fetchSessionEvents(sessionId, { limit: PAGE_SIZE, agentId, chatId }), hasEarlier: undefined };
       if (generation !== generationRef.current) return;
       const incoming = result.events || [];
       cursorRef.current = Math.max(cursorRef.current, ...incoming.map((event) => event.seq ?? 0));
       setEvents((current) => merge(current, incoming));
-      if (!loadedEarlierRef.current) {
-        setHasEarlier((result.events || []).length >= PAGE_SIZE);
+      if (initial && !loadedEarlierRef.current) {
+        setHasEarlier(result.hasEarlier ?? (result.events || []).length >= PAGE_SIZE);
       }
       setError(null);
     } catch (cause) {
@@ -83,29 +92,38 @@ export function useSessionEvents(
         setStreamReady(true);
       }
     }
-  }, [agentId, chatId, enabled, sessionId]);
+  }, [agentId, chatId, enabled, minimumMessages, sessionId]);
 
   const loadEarlier = useCallback(async () => {
     const oldest = eventsRef.current[0];
     const before = oldest?.seq ?? oldest?.occurredAt;
-    if (!sessionId || before == null || loadingEarlier) return;
+    if (!sessionId || before == null || earlierInFlightRef.current) return;
     const generation = generationRef.current;
+    earlierInFlightRef.current = true;
     setLoadingEarlier(true);
     try {
-      const result = await fetchSessionEvents(sessionId, { limit: PAGE_SIZE, before, agentId, chatId });
+      const result = minimumMessages > 0
+        ? await readMessageHistory(
+          cursor => fetchSessionEvents(sessionId, { limit: HISTORY_PAGE_SIZE, before: cursor, agentId, chatId }),
+          minimumMessages, before, () => generation === generationRef.current,
+        )
+        : { ...await fetchSessionEvents(sessionId, { limit: PAGE_SIZE, before, agentId, chatId }), hasEarlier: undefined };
       if (generation !== generationRef.current) return;
       loadedEarlierRef.current = true;
       setEvents((current) => merge(result.events || [], current));
-      setHasEarlier((result.events || []).length >= PAGE_SIZE);
+      setHasEarlier(result.hasEarlier ?? (result.events || []).length >= PAGE_SIZE);
       setError(null);
     } catch (cause) {
       if (generation === generationRef.current) {
         setError(cause instanceof Error ? cause.message : String(cause));
       }
     } finally {
-      if (generation === generationRef.current) setLoadingEarlier(false);
+      if (generation === generationRef.current) {
+        earlierInFlightRef.current = false;
+        setLoadingEarlier(false);
+      }
     }
-  }, [agentId, chatId, loadingEarlier, sessionId]);
+  }, [agentId, chatId, minimumMessages, sessionId]);
 
   const repairGap = useCallback(function repairGap() {
     if (repairingRef.current) return repairingRef.current;
@@ -166,8 +184,11 @@ export function useSessionEvents(
   useEffect(() => {
     const generation = generationRef.current + 1;
     generationRef.current = generation;
+    eventsRef.current = [];
     setEvents([]);
     loadedEarlierRef.current = false;
+    earlierInFlightRef.current = false;
+    setLoadingEarlier(false);
     cursorRef.current = 0;
     bufferedLiveRef.current.clear();
     repairingRef.current = null;
@@ -182,7 +203,7 @@ export function useSessionEvents(
       if (repairTimerRef.current != null) window.clearTimeout(repairTimerRef.current);
       repairTimerRef.current = null;
     };
-  }, [agentId, chatId, enabled, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- identity reset
+  }, [agentId, chatId, enabled, minimumMessages, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- identity reset
 
   useEffect(() => {
     if (!enabled || !sessionId || !streamReady) return;

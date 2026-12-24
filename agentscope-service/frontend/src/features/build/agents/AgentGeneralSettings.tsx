@@ -130,7 +130,7 @@ export function AgentGeneralSettings({
         )}
         {error && (
           <p role="alert" className="text-sm text-red-600">
-            {error}
+            {translate(error)}
           </p>
         )}
       </CardContent>

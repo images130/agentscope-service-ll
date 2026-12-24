@@ -46,7 +46,7 @@ function HostCapacityForm({ host, onSaved }: { host: RuntimeHost; onSaved: () =>
     </div>
     {dirty && !valid && <p role="alert" className="text-sm text-red-600">{translate("Enter a whole number between 1 and 50.")}</p>}
     {valid && parsed < host.active && <p className="text-sm text-muted-foreground">{translate("Current executions will finish. New work waits until occupancy is below the new capacity.")}</p>}
-    {error && <p role="alert" className="text-sm text-red-600">{error} {translate("Refresh this page before retrying if another operator changed the capacity.")}</p>}
+    {error && <p role="alert" className="text-sm text-red-600">{translate(error)} {translate("Refresh this page before retrying if another operator changed the capacity.")}</p>}
     {message && <p role="status" className="text-sm text-emerald-600">{message}</p>}
   </form>;
 }

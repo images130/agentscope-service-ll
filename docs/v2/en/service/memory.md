@@ -10,7 +10,7 @@ This is preview documentation. The official release is not yet available.
 
 A Memory Store holds knowledge that multiple tasks can reuse, such as terminology, operating guidance, and verified facts. After creating a Store and adding documents, include its ID in an Agent's `defaultMemoryStoreIds` or select it through `memoryStoreIds` when creating a Session. The Agent uses `memory_store_list` and `memory_store_read` on demand; the documents are not automatically inserted into every model request.
 
-Shared knowledge and conversation records have separate lifecycles. The current Managed HarnessAgent path mounts shared Stores read-only. Authorized users or application backends create and update documents through management APIs. Working notes, chat history, and task artifacts are not automatically written back to a Store. Reusable behavioral procedures belong in [Workspaces and Skills](/v2/en/service/workspaces).
+Shared knowledge and conversation records have separate lifecycles. Managed HarnessAgent mounts shared Stores read-only by default. An environment can explicitly enable writes to selected Stores for user-authorized updates through memory tools. Authorized users or application backends can also use management APIs. Working notes, chat history, and task artifacts are not automatically written back to a Store. Reusable behavioral procedures belong in [Workspaces and Skills](/v2/en/service/workspaces).
 
 Use the platform identity variables and an available `ENVIRONMENT_ID` from the [deployment guide](/v2/en/service/quickstart). The following steps create a sourced glossary entry and verify that a Managed Agent actually reads it.
 
@@ -78,9 +78,23 @@ To select the Store for only one Session, explicitly send `memoryStoreIds: ["ACT
 
 ## Read and write access
 
-The current Managed HarnessAgent execution path mounts shared knowledge as `read_only`, allowing tasks to query maintained sources. Enabling `memory_store_write` or `memory_store_edit` from the tool catalog does not bypass that mount restriction. Environment `config.memoryAccess` accepts `read_only` and `read_write`, but selecting `read_write` does not enable shared-knowledge writes through the current Managed path.
+Shared knowledge defaults to `read_only`. To let an Agent save user-requested conclusions, edit the Environment used by the Session in the console and merge the following into **Config (JSON)**, preserving other settings:
 
-Maintain knowledge through the management APIs on this page, which require resource editing permission. An application backend can review source material and PUT a document, while the running Agent reads it. To promote task output into shared knowledge, have the application explicitly review and write it; discussing a conclusion does not save it to the Store.
+```json
+{
+  "memoryAccess": {
+    "ACTUAL_STORE_ID": "read_write"
+  }
+}
+```
+
+This only enables access to Stores already bound to the Session; it does not create bindings. Unconfigured Stores remain read-only. Environment edits refresh the runtime instance on the next turn. Also enable `memory_store_list`, `memory_store_read`, `memory_store_write` and `memory_store_edit` in the Agent tool configuration with appropriate permission policies.
+
+Use `memory_store_write` for a new path and `memory_store_edit` for existing documents. Initialize an existing empty document with `oldText: ""`; nonempty documents require a unique exact text match. Edits use the observed version; reread and merge after conflicts. Ordinary file or Shell tools cannot bypass read-only access.
+
+Tell the Agent to save only user-requested or explicitly authorized knowledge, read before merging, preserve unrelated entries, verify writes and report the path. On failure, report the blocker and end the turn instead of repeating unchanged operations. Chat transcripts and workspace memories are not automatically synchronized to shared Stores. Bind the same Store in subsequent conversations and read relevant documents on demand.
+
+`MAX_ITERATIONS` means a single reply exhausted its reasoning/tool-call rounds, not the model context window. Inspect repeated operations, read-only permissions and incorrect paths first. Use workspace-relative file paths rather than guessed internal session directories. Resolve the blocker and retry a specific unfinished step; increase the Agent's `maxIters` only for tasks that genuinely need more rounds.
 
 `memory_store_list` and `memory_store_read` access bound Stores through the platform. When file and Shell tools run on a self_hosted Worker, knowledge reads do not become access to a Worker-local directory. Mentioning a Store name or disk path, or enabling a read tool, does not replace binding the resource by ID.
 

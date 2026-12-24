@@ -63,7 +63,7 @@ export default function PlatformCredentialsForm({
     return (
       <div key={f.key} style={f.key === 'encodingAesKey' || f.key === 'robotCode' ? { gridColumn: '1 / span 2' } : undefined}>
         <label style={S.field}>
-          {f.label}{f.required ? <span style={S.req}> *</span> : null}
+          {translate(f.label)}{f.required ? <span style={S.req}> *</span> : null}
         </label>
         <input
           style={S.input}
@@ -73,14 +73,14 @@ export default function PlatformCredentialsForm({
           placeholder={f.secret ? '••••••••' : undefined}
           onChange={(e) => onChange({ ...values, [f.key]: e.target.value })}
         />
-        {f.hint ? <div style={S.hint}>{f.hint}</div> : null}
+        {f.hint ? <div style={S.hint}>{translate(f.hint)}</div> : null}
       </div>
     );
   }
 
   return (
     <div>
-      {spec.hint ? <div style={{ ...S.hint, marginBottom: 12 }}>{spec.hint}</div> : null}
+      {spec.hint ? <div style={{ ...S.hint, marginBottom: 12 }}>{translate(spec.hint)}</div> : null}
       <div style={S.grid}>{primary.map(renderField)}</div>
       {hasAdvanced ? (
         <>

@@ -27,10 +27,10 @@ export default function ChannelAssociations({ targetType, targetRef }: { targetT
   const channels = useQuery({ queryKey: ['channel-associations', scope.tenant, scope.namespace], queryFn: listChannels });
   const matches = channels.data?.filter(c => c.workTargets?.some(t => t.targetType === targetType && t.targetRef === targetRef)) || [];
   return <section className="rounded-xl border bg-white p-4 space-y-2">
-    <h2 className="font-medium">{translate("Channel 工作接待")}</h2>
-    <p className="text-sm text-muted-foreground">工作通过以下连接接入；回传范围由具体工作关联决定。</p>
-    {channels.isError && <p className="text-sm text-red-700">{translate("无法读取 Channel 关联。")}</p>}
-    {matches.map(c => <Link className="block text-sm text-primary" key={c.channelId} to={scope.scopedPath(`/agent-center/entrypoints/${encodeURIComponent(c.channelId)}`)}>{c.channelId} · {c.workEnabled ? '已启用' : '已停用'}</Link>)}
-    {!channels.isLoading && !channels.isError && matches.length === 0 && <p className="text-sm text-muted-foreground">尚未配置工作接待连接。</p>}
+    <h2 className="font-medium">{translate("Channel work intake")}</h2>
+    <p className="text-sm text-muted-foreground">{translate("Work arrives through these connections; delivery scope follows each work association.")}</p>
+    {channels.isError && <p className="text-sm text-red-700">{translate("Unable to load channel associations.")}</p>}
+    {matches.map(c => <Link className="block text-sm text-primary" key={c.channelId} to={scope.scopedPath(`/agent-center/entrypoints/${encodeURIComponent(c.channelId)}`)}>{c.channelId} · {c.workEnabled ? translate('Enabled') : translate('Disabled')}</Link>)}
+    {!channels.isLoading && !channels.isError && matches.length === 0 && <p className="text-sm text-muted-foreground">{translate("No work intake connections configured.")}</p>}
   </section>;
 }

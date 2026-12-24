@@ -24,9 +24,11 @@
 export type ConversationRole = 'user' | 'assistant' | 'system' | 'tool' | 'error';
 
 export interface ConversationContentBlock {
-  kind: 'text' | 'tool' | 'data' | 'thinking' | 'model';
+  kind: 'text' | 'tool' | 'data' | 'thinking' | 'model' | 'image' | 'attachment';
   id: string;
   text?: string;
+  name?: string;
+  url?: string;
   toolName?: string;
   /** Stable provider call id used to pair tool calls and results. */
   callId?: string;

@@ -173,11 +173,17 @@ func (s *Service) validateAcceptanceIgnoringTask(ctx context.Context, issue *con
 		if !controlmodel.IsAgentTaskTerminal(task.Status) {
 			return fmt.Errorf("acceptance blocked: agent task %s is %s", task.ID, task.Status)
 		}
-		for _, input := range task.Inputs {
-			switch input.State {
-			case controlmodel.TaskInputProcessed, controlmodel.TaskInputDeferred, controlmodel.TaskInputDeadLetter, controlmodel.TaskInputBlocked:
-			default:
-				return fmt.Errorf("acceptance blocked: task input %s is %s", input.ID, input.State)
+		// A failed or cancelled task is already terminal. Its input can remain
+		// delivered/acknowledged because no worker will process it after the
+		// terminal transition. Do not let those historical inputs block
+		// acceptance after a retry has completed successfully.
+		if task.Status != controlmodel.AgentTaskFailed && task.Status != controlmodel.AgentTaskCancelled {
+			for _, input := range task.Inputs {
+				switch input.State {
+				case controlmodel.TaskInputProcessed, controlmodel.TaskInputDeferred, controlmodel.TaskInputDeadLetter, controlmodel.TaskInputBlocked:
+				default:
+					return fmt.Errorf("acceptance blocked: task input %s is %s", input.ID, input.State)
+				}
 			}
 		}
 	}

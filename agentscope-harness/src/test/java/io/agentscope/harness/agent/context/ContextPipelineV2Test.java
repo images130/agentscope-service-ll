@@ -216,7 +216,7 @@ class ContextPipelineV2Test {
     }
 
     @Test
-    void successfulSummaryDoesNotCommitIfFinalRequestIsRejected() {
+    void oversizedRequiredInstructionsPreserveHistoryWithoutCallingSummary() {
         List<Msg> original = history();
         AgentState state = AgentState.builder().context(original).build();
         var rc = RuntimeContext.builder().agentState(state).build();
@@ -240,7 +240,37 @@ class ContextPipelineV2Test {
                                         "rejected",
                                         Purpose.REASONING)
                                 .block());
-        assertEquals(1, calls.get());
+        assertEquals(0, calls.get());
+        assertEquals(original, state.contextMutable());
+        assertEquals("budget_exceeded", manifests.get(0).validation());
+        assertFalse(manifests.get(0).transforms().contains("history_compaction"));
+    }
+
+    @Test
+    void successfulSummaryDoesNotCommitIfFinalRequestIsRejected() {
+        List<Msg> original = new ArrayList<>(history());
+        original.set(
+                original.size() - 1, message(MsgRole.USER, "Exact current request ".repeat(1000)));
+        AgentState state = AgentState.builder().context(original).build();
+        var rc = RuntimeContext.builder().agentState(state).build();
+        WorkspaceContextMaterials.register(
+                rc, List.of(ContextItem.instruction("project_rules", "AGENTS.md", "required")));
+        var calls = new AtomicInteger();
+        var manifests = new ArrayList<ContextManifest>();
+        var policy =
+                new ContextPolicy(700, 1, 1, ContextTokenEstimator.approximate(), manifests::add);
+        var builder = new HarnessContextBuilder(policy, compactor(calls, () -> {}), null);
+        assertThrows(
+                ContextBudgetExceededException.class,
+                () ->
+                        builder.prepare(
+                                        mock(Agent.class),
+                                        rc,
+                                        new ModelCallInput(original, List.of(), null, model(1000)),
+                                        "rejected",
+                                        Purpose.REASONING)
+                                .block());
+        assertTrue(calls.get() > 1 && calls.get() <= 4);
         assertEquals(original, state.contextMutable());
         assertEquals("budget_exceeded", manifests.get(0).validation());
         assertTrue(manifests.get(0).transforms().contains("history_compaction"));

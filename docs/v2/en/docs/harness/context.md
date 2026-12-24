@@ -220,6 +220,8 @@ agentBuilder.compaction(CompactionConfig.builder()
 
 The standard summary records session intent, decisions, artifacts, and next steps. The working conversation becomes the summary plus recent messages; exact tail boundaries can expand to keep tool exchanges intact. Summarization and truncation are lossy. Keep critical requirements in explicit state, store important artifacts, and retrieve original evidence when needed.
 
+After each candidate summary, Harness recompiles the complete request, including system instructions, tool schemas, current state and references. If it is still too large, it tightens the conversation allowance and retries from the original history, up to four candidates. Only a validated candidate replaces working history. The latest actual user message stays verbatim; completed tool exchanges can move into the summary together, while unresolved exchanges cannot be hidden. A provider-truncated summary is regenerated with a shorter target instead of being committed. Each later summary receives prior summaries and carries their source-message IDs forward; native session history retains the original evidence for retrieval. This improves continuity but does not make model-generated summaries lossless. Required instructions and the current input must still fit the configured model window.
+
 <span id="coordination-with-memory" />
 
 With `flushBeforeCompact(true)`, the compactor also attempts to extract useful facts into long-term memory before summarizing. This is best-effort extraction, not a guarantee that every detail survives. It is separate from native conversation history and from the current task projection. See [Memory](/v2/en/docs/harness/memory) for memory extraction and maintenance.

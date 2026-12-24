@@ -47,7 +47,14 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
             "io.agentscope.builder.web.managed",
             "io.agentscope.builder.web.persistence",
             "io.agentscope.builder.web.share",
-            "io.agentscope.builder.worker"
+            "io.agentscope.builder.worker",
+            // Channel callback controllers live in the extension modules rather than under
+            // io.agentscope.builder. They must be registered by the scheduler web application.
+            "io.agentscope.extensions.channel.dingtalk",
+            "io.agentscope.extensions.channel.feishu",
+            "io.agentscope.extensions.channel.github",
+            "io.agentscope.extensions.channel.gitlab",
+            "io.agentscope.extensions.channel.wecom"
         })
 public class SchedulerApp {
     public static void main(String[] args) {

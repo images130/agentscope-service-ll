@@ -84,7 +84,8 @@ public final class ManagedMemoryTools {
             name = "memory_store_edit",
             description =
                     "Replace a unique exact text match in a persistent memory document. Concurrent"
-                            + " modifications fail and require rereading.")
+                            + " modifications fail and require rereading. For an existing empty"
+                            + " document, use oldText=\"\" to initialize it.")
     public String edit(
             @ToolParam(name = "storeId", description = "Mounted store ID") String id,
             @ToolParam(name = "path", description = "Document path within the store") String path,

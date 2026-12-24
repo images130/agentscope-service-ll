@@ -206,18 +206,39 @@ func (s *Server) sendChatTurn(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Message string `json:"message"`
+		Message string   `json:"message"`
+		FileIDs []string `json:"fileIds"`
 	}
-	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Message) == "" {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "message is required"})
+	if err := c.ShouldBindJSON(&req); err != nil || (strings.TrimSpace(req.Message) == "" && len(req.FileIDs) == 0) || len(req.FileIDs) > 5 {
+		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "A message or up to five attachments is required"})
 		return
+	}
+	if len(req.FileIDs) > 0 {
+		if strings.TrimSpace(c.GetHeader("Idempotency-Key")) == "" {
+			c.JSON(400, ErrorResponse{Error: "Idempotency-Key is required for attachments"})
+			return
+		}
+		for _, id := range req.FileIDs {
+			if strings.TrimSpace(id) == "" {
+				c.JSON(400, ErrorResponse{Error: "Attachment file ID must not be blank"})
+				return
+			}
+		}
 	}
 	session, err := s.store.Sessions().GetByID(c, value.SessionID)
 	if err != nil || session.AgentID != value.AgentID || session.Tenant != value.Tenant || session.Namespace != value.Namespace {
 		c.JSON(http.StatusConflict, ErrorResponse{Error: "Chat runtime session is unavailable"})
 		return
 	}
-	if err = s.sendAgentConversationTurn(c, session, strings.TrimSpace(req.Message), "chat", value.ID.String()); err != nil {
+	if len(req.FileIDs) > 0 {
+		err = s.sendChatAttachments(c, session, strings.TrimSpace(req.Message), req.FileIDs)
+	} else {
+		err = s.sendAgentConversationTurn(c, session, strings.TrimSpace(req.Message), "chat", value.ID.String())
+	}
+	if err != nil {
+		if writeChatAttachmentError(c, err) {
+			return
+		}
 		writeConversationTurnError(c, err)
 		return
 	}

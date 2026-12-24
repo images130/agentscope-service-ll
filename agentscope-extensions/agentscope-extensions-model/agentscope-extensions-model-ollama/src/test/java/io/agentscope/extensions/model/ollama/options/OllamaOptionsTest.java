@@ -37,6 +37,14 @@ import org.junit.jupiter.api.Test;
  */
 @DisplayName("OllamaOptions Unit Tests")
 class OllamaOptionsTest {
+    @Test
+    void explicitZeroThinkingBudgetDisablesThinkingAndPreservesSummaryLimit() {
+        var options =
+                OllamaOptions.fromGenerateOptions(
+                        GenerateOptions.builder().thinkingBudget(0).maxTokens(512).build());
+        assertEquals(ThinkOption.ThinkBoolean.DISABLED, options.getThinkOption());
+        assertEquals(512, options.getNumPredict());
+    }
 
     private OllamaOptions.Builder builder;
 

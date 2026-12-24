@@ -250,6 +250,12 @@ public final class MemoryStoreFilesystem implements AbstractFilesystem {
             return EditResult.fail("Memory not found: " + filePath);
         }
         String content = memory.content() == null ? "" : memory.content();
+        // Initialize an existing empty document without allowing an empty match to replace
+        // arbitrary content. The observed version protects concurrent initialization.
+        if (content.isEmpty() && "".equals(oldString)) {
+            documents.put(key, newString, memory.headVersion());
+            return EditResult.ok(filePath, 1);
+        }
         int occurrences = countOccurrences(content, oldString);
         if (occurrences == 0) {
             return EditResult.fail("oldString not found in " + filePath);

@@ -305,7 +305,7 @@ function ChannelCreateDialog({ types, onClose, onCreated }: CreateProps) {
             <label style={S.formField}>{translate("Platform")}</label>
             <select style={S.input} value={type} onChange={e => onTypeChange(e.target.value)}>
               {types.length === 0 && <option value="">{translate("— no platforms —")}</option>}
-              {types.map(t => <option key={t.type} value={t.type}>{t.label}</option>)}
+              {types.map(t => <option key={t.type} value={t.type}>{translate(t.label)}</option>)}
             </select>
           </div>
           <div>

@@ -387,9 +387,12 @@ public class OllamaOptions {
             builder.seed(genOptions.getSeed().intValue());
         }
 
-        // Map thinking budget to enable thinking if budget > 0
-        if (genOptions.getThinkingBudget() != null && genOptions.getThinkingBudget() > 0) {
-            builder.thinkOption(ThinkOption.ThinkBoolean.ENABLED);
+        // An explicit zero disables reasoning for bounded auxiliary calls such as summaries.
+        if (genOptions.getThinkingBudget() != null && genOptions.getThinkingBudget() >= 0) {
+            builder.thinkOption(
+                    genOptions.getThinkingBudget() > 0
+                            ? ThinkOption.ThinkBoolean.ENABLED
+                            : ThinkOption.ThinkBoolean.DISABLED);
         }
 
         // Map additional parameters from map

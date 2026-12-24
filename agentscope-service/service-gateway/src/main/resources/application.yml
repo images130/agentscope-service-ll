@@ -93,6 +93,8 @@ spring:
               predicates:
                 - Path=/hooks/v1/automations/**,/api/auth/**,/api/user/**,/api/admin/**,/api/agents/**,/api/workspaces/**,/api/marketplaces/**,/api/toolsets/**,/api/environments/**,/api/sessions,/api/sessions/**,/api/memory-stores/**,/api/vaults/**,/api/deployments/**,/api/channels/**,/api/files,/api/files/**,/api/v1/**
               filters:
+                # Keep the browser Host for the control plane's WebSocket Origin check.
+                - PreserveHostHeader
                 # Env-key auth is data-plane only; strip if a client spoofs it toward control.
                 - RemoveRequestHeader=X-Builder-Environment-Key
             - id: control-spa

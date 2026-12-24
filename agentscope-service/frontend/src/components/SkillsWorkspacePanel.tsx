@@ -434,7 +434,7 @@ export default function SkillsWorkspacePanel({
               borderTop: '1px solid #fecaca',
             }}
           >
-            {error}
+            {translate(error)}
           </div>
         )}
       </div>

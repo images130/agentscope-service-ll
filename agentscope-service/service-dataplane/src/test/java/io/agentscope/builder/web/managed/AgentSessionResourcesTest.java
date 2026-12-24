@@ -40,9 +40,8 @@ class AgentSessionResourcesTest {
     void immutableFilesResolveIntoStructuredInputAndRemainSessionScoped() {
         var files = new SessionFileService(new InMemoryStore(), 1000);
         var body = "document".getBytes(StandardCharsets.UTF_8);
-        var uploaded = files.upload("s", "key", "report.pdf", "application/pdf", body);
-        assertThat(files.upload("s", "key", "report.pdf", "application/pdf", body))
-                .isEqualTo(uploaded);
+        var uploaded = files.upload("s", "key", "report.txt", "text/plain", body);
+        assertThat(files.upload("s", "key", "report.txt", "text/plain", body)).isEqualTo(uploaded);
         String id = (String) uploaded.get("file_id");
         var input =
                 new AgentSessionInput(
@@ -56,13 +55,7 @@ class AgentSessionResourcesTest {
         assertThatThrownBy(() -> files.get("other", id))
                 .isInstanceOf(ResponseStatusException.class);
         assertThatThrownBy(
-                        () ->
-                                files.upload(
-                                        "s",
-                                        "key",
-                                        "report.pdf",
-                                        "application/pdf",
-                                        new byte[] {1}))
+                        () -> files.upload("s", "key", "report.txt", "text/plain", new byte[] {1}))
                 .isInstanceOf(ResponseStatusException.class);
         assertThatThrownBy(() -> new AgentSessionInput("a", List.of()).normalized())
                 .isInstanceOf(ResponseStatusException.class);

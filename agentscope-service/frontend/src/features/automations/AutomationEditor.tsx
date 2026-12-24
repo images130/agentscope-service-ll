@@ -440,10 +440,10 @@ export function AutomationEditor({
                     />
                     <span>
                       <span className="block text-sm font-medium">
-                        {mode.title}
+                        {translate(mode.title)}
                       </span>
                       <span className="text-xs text-slate-500">
-                        {mode.detail}
+                        {translate(mode.detail)}
                       </span>
                     </span>
                   </label>

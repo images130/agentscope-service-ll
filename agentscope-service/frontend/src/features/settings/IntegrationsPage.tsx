@@ -35,7 +35,7 @@ export default function IntegrationsPage() {
   return <main className="max-w-3xl p-5 sm:p-8">
     <h1 className="text-xl font-semibold">{translate("Integrations")}</h1>
     <p className="mt-2 text-sm text-slate-500">{translate("Configure applications once. Users authorize their own accounts from an Agent’s MCP connection.")}</p>
-    {error && <p role="alert" className="my-4 text-red-700">{error}</p>}
+    {error && <p role="alert" className="my-4 text-red-700">{translate(error)}</p>}
     {notice && <p role="status" className="my-4 text-emerald-700">{translate(notice || '')}</p>}
     {!app && !error && <p className="mt-4">{translate("Loading…")}</p>}
     {app && <form className="mt-6 grid gap-4 rounded-lg border p-5" onSubmit={async e => {

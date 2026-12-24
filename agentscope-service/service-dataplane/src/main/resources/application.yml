@@ -105,6 +105,7 @@ builder:
   ollama:
     base-url: ${OLLAMA_BASE_URL:http://127.0.0.1:11434}
     model-name: ${OLLAMA_MODEL:qwen4:35b-a3b}
+    context-length: ${OLLAMA_CONTEXT_LENGTH:8192}
 
   # ---- DashScope default model ----
   dashscope:

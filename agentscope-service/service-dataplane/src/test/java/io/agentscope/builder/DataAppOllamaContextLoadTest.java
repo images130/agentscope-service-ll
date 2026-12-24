@@ -47,6 +47,7 @@ import org.springframework.test.context.TestPropertySource;
             "builder.model-provider=ollama",
             "builder.ollama.base-url=http://127.0.0.1:11434",
             "builder.ollama.model-name=qwen4:35b-a3b",
+            "builder.ollama.context-length=16384",
             // INIT pre-creates the dp schema required by hibernate.default_schema (see
             // application.yml); without it schema-qualified H2 statements fail.
             "spring.datasource.url=jdbc:h2:mem:ollamaCtx;DB_CLOSE_DELAY=-1;MODE=MYSQL;INIT=CREATE"
@@ -68,6 +69,12 @@ class DataAppOllamaContextLoadTest {
         assertThat(model).isInstanceOf(OllamaChatModel.class);
         assertThat(model.getModelName()).isEqualTo("qwen4:35b-a3b");
         assertThat(context.containsBean("dashscopeModel")).isFalse();
+        var options =
+                (io.agentscope.extensions.model.ollama.options.OllamaOptions)
+                        org.springframework.test.util.ReflectionTestUtils.getField(
+                                model, "defaultOptions");
+        assertThat(options.getNumCtx()).isEqualTo(16384);
+        assertThat(model.getContextWindowSize()).isEqualTo(16384);
     }
 
     @Test

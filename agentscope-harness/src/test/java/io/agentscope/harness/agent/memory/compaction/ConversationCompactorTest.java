@@ -42,6 +42,39 @@ import reactor.test.StepVerifier;
 
 /** Tests message routing between summarization, memory flushing, and the preserved tail. */
 class ConversationCompactorTest {
+    @Test
+    void summaryGenerationHasAnOutputBudgetThatShrinksWithRetainedTail() {
+        var model = new RecordingModel();
+        var compactor = new ConversationCompactor(model, null);
+        var config =
+                CompactionConfig.builder()
+                        .triggerMessages(1)
+                        .triggerTokens(4000)
+                        .keepTokens(0)
+                        .keepMessages(1)
+                        .flushBeforeCompact(false)
+                        .build();
+        compactor
+                .compactIfNeeded(
+                        RuntimeContext.empty(),
+                        List.of(message("previous history"), message("short current request")),
+                        config,
+                        "agent",
+                        "session")
+                .block();
+        compactor
+                .compactIfNeeded(
+                        RuntimeContext.empty(),
+                        List.of(message("previous history"), message("x".repeat(7000))),
+                        config,
+                        "agent",
+                        "session")
+                .block();
+        assertTrue(model.options.get(0).getMaxTokens() > 0);
+        assertEquals(0, model.options.get(0).getThinkingBudget());
+        assertTrue(model.options.get(1).getMaxTokens() < model.options.get(0).getMaxTokens());
+        assertTrue(model.prompt(1).contains("reference large documents"));
+    }
 
     /** Verifies that a prior summary is summarized again but is neither flushed nor retained. */
     @Test
@@ -254,12 +287,14 @@ class ConversationCompactorTest {
     private static final class RecordingModel implements Model {
 
         private final List<List<Msg>> inputs = new ArrayList<>();
+        private final List<GenerateOptions> options = new ArrayList<>();
 
         /** Records the model input and emits a fixed text response for the current invocation. */
         @Override
         public Flux<ChatResponse> stream(
                 List<Msg> messages, List<ToolSchema> tools, GenerateOptions options) {
             inputs.add(List.copyOf(messages));
+            this.options.add(options);
             String summary = "ROUND_" + inputs.size();
             return Flux.just(
                     ChatResponse.builder()

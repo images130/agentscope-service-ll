@@ -26,7 +26,7 @@ export function durationLabel(ms: number): string {
 }
 
 export interface EventRelation { label: string; value: string; description: string; href?: string }
-export function presentEvent(event: ConversationEvent) {
+export function presentEvent(event: ConversationEvent, translate: (key: string) => string = key => key) {
   const raw = record(event.payload);
   const meta = record(raw.frameworkMeta);
   const type = event.type;
@@ -61,7 +61,7 @@ export function presentEvent(event: ConversationEvent) {
   let [title, description] = labels[type] || [type.replace(/[._]/g, ' ').replace(/^\w/, c => c.toUpperCase()), 'A runtime event was recorded. Expand the original record for provider-specific details.'];
   if (event.category === 'tool' || (event.category === 'error' && /tool/.test(type))) {
     const result = /result|end/.test(type);
-    title = `${tool} · ${result ? event.category === 'error' ? 'failed' : 'result received' : 'called'}`;
+    title = `${tool} · ${translate(result ? event.category === 'error' ? 'failed' : 'result received' : 'called')}`;
     description = result ? 'Tool output returned to the agent. The call ID connects this result to its input.' : 'The agent requested a tool. Its result is paired with the call in Conversation.';
   }
   const relations: EventRelation[] = [];

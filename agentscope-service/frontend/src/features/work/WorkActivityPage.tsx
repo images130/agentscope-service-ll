@@ -207,9 +207,9 @@ export default function WorkActivityPage() {
         ) : groups.length ? (
           <div>
             {groups.map((group) => (
-              <section key={group.label}>
+              <section key={translate(group.label)}>
                 <div className="border-y border-slate-100 bg-slate-50/70 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 first:border-t-0">
-                  {group.label}
+                  {translate(group.label)}
                 </div>
                 <div className="divide-y divide-slate-100">
                   {group.items.map((activity) => {

@@ -141,7 +141,7 @@ Config 中填写 `packages`、Docker 镜像或网络参数不会自动安装依�
 
 Environment 的 `config` 是资源级配置，PATCH 会替换整个对象，因此更新前应读取并保留其他字段。它没有像 Workspace 那样的发布版本；修改同一个 Environment 时，不应把已有 Session 的固定 Agent 版本理解为对后端配置的隔离。验证配置变更时优先使用新 Session，轮换 Worker key 后同步更新所有连接者。
 
-`config.memoryAccess` 接受按 Store ID 配置的 `read_only` 或 `read_write`，但当前 Managed HarnessAgent 运行路径对共享知识统一使用只读挂载。设置 `read_write` 不会让该路径获得共享知识写入能力，也不会自动绑定 Store。知识读取与管理 API 更新的区别见 [Memory](/v2/zh/service/memory#读取与写入权限)。
+`config.memoryAccess` 按 Store ID 接受 `read_only` 或 `read_write`。Managed HarnessAgent 默认只读；显式设置 `read_write` 后，可配合已启用的记忆写入工具维护该 Session 已绑定的 Store。此配置不会自动建立绑定，未指定的 Store 仍只读。参见 [Memory](/v2/zh/service/memory#读取与写入权限)。
 
 ## 管理 API
 

@@ -41,3 +41,15 @@ curl --fail-with-body -sS "$SESSION_URL/files/$FILE_ID/content" \
 A Managed Session can explicitly publish an uploaded file with `POST /artifacts`, a body of `{"file_id":"RETURNED_FILE_ID"}`, and an idempotency key. Artifacts may also reference accessible external HTTPS resources. Read the actual artifact from the snapshot or `/artifacts` and follow its file reference. Do not construct a download URL from a path guessed in an Agent reply.
 
 Team and Workflow executors report task artifacts. Read them from a Turn's `/artifacts`, then download through `/turns/{turnId}/artifacts/{artifactId}`. Verify content, version, and access permissions; a `completed` task alone does not establish a correct deliverable. See [Document verification](/v2/en/service/cases/document-verification) and [In-product delivery](/v2/en/service/cases/in-product-delivery).
+
+## Console chat attachments
+
+Use the attachment button, drop files into the composer, or paste a screenshot. Review filenames and image thumbnails, remove unwanted files, then send with or without a text message. Each message accepts up to five files of 16 MiB each. Failed uploads or extraction retain the draft and attachments; retries reuse uploaded file IDs and the submission key.
+
+This entry point currently supports Managed Agents. Images use native multimodal messages and require a vision-capable model; the locally inspected `qwen4:35b-a3b` reports the `vision` capability. The data plane extracts text, PDF, Word, Excel and PowerPoint documents with Apache Tika before model submission. Each document is limited to 60,000 extracted characters; exceeding that limit produces an error rather than silently truncating it. Scanned documents without extractable text require OCR, or page images submitted to a vision model. Text extraction does not guarantee preservation of chart layouts, formulas or embedded images. Extracted text still consumes the model context budget.
+
+Attachments remain in the current Session file store and are not automatically published to shared Memory Stores. The Chat API authorizes the owner and namespace before proxying to the native Session API. Upload with `POST /api/v1/chats/{chatId}/files`; submit the original `message` together with `fileIds` and an `Idempotency-Key`.
+
+The official assistant-ui [File Attachments](https://www.assistant-ui.com/docs/guides/attachments) and [ExternalStoreRuntime](https://www.assistant-ui.com/docs/runtimes/custom/external-store) support selection, drop, paste, previews and custom upload adapters backed by an existing service, without requiring its cloud service. Attachment UI does not replace document extraction. This implementation reuses ConversationSurface and native Session file APIs without introducing another chat runtime.
+
+Automatic history compaction bounds summary output using the remaining conversation budget. It cannot guarantee that required instructions, tool schemas, and a single large current input fit. The final budget check remains enforced; an oversized request is reported as an error. A committed attachment message replaces its temporary preview while processing continues.

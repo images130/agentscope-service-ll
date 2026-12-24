@@ -79,7 +79,7 @@ export function TeamActivityPanel({
   const filtered = records.filter(
     (record) =>
       matchesActivity(record, filter) &&
-      `${record.title} ${record.summary} ${record.id} ${record.tasks.map((t) => t.teamRole).join(" ")}`
+      `${record.title} ${translate(record.summary)} ${record.id} ${record.tasks.map((t) => t.teamRole).join(" ")}`
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
@@ -167,7 +167,7 @@ export function TeamActivityPanel({
                         {record.title}
                       </span>
                       <Badge tone={teamTone(record.state)}>
-                        {stateLabel(record.state)}
+                        {translate(stateLabel(record.state))}
                       </Badge>
                     </div>
                     <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
@@ -284,7 +284,7 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Badge tone={teamTone(record.state)}>{stateLabel(record.state)}</Badge>
+        <Badge tone={teamTone(record.state)}>{translate(stateLabel(record.state))}</Badge>
         {record.issueId && (
           <Link
             className="text-sm text-primary hover:underline"
@@ -311,7 +311,7 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
             : translate("Result & current state")}
         </h3>
         <div className="md-text mt-2 max-h-56 overflow-auto break-words text-sm leading-6">
-          <ReactMarkdown>{record.summary}</ReactMarkdown>
+          <ReactMarkdown>{translate(record.summary)}</ReactMarkdown>
         </div>
         {!!resultSummary(record.run?.input) && (
           <details className="mt-3 text-sm">
@@ -372,7 +372,7 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
                         {index ? translate("Retry {{value0}}", { value0: (index) }) : translate("Initial task")} ↗
                       </Link>
                       <Badge tone={teamTone(task.status)}>
-                        {stateLabel(task.status)}
+                        {translate(stateLabel(task.status))}
                       </Badge>
                     </div>
                     <p className="mt-1 text-muted-foreground">
@@ -421,7 +421,7 @@ function CollaborationDetail({ record }: { record: TeamActivity }) {
                 </span>
                 <p className="mt-1">
                   <AgentIdentity agentId={task.agentId} showId={false} /> ·{" "}
-                  {task.teamRole || translate("Member")} · {stateLabel(task.status)}
+                  {task.teamRole || translate("Member")} · {translate(stateLabel(task.status))}
                 </p>
                 {task.errorMessage && (
                   <p className="mt-1 text-destructive">{task.errorMessage}</p>

@@ -443,6 +443,8 @@ func (s *Server) registerRoutes() {
 			v1.PATCH("/chats/:chatId", s.patchChat)
 			v1.DELETE("/chats/:chatId", s.deleteChat)
 			v1.POST("/chats/:chatId/turns", s.sendChatTurn)
+			v1.POST("/chats/:chatId/files", s.uploadChatFile)
+			v1.GET("/chats/:chatId/files/:fileId/content", s.downloadChatFile)
 			v1.POST("/issues/:issueId/team-proposals", s.createTeamProposal)
 			v1.POST("/issues/:issueId/team-proposals/:proposalId/confirm", s.confirmTeamProposal)
 			v1.GET("/applications", s.listApplications)

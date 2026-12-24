@@ -69,8 +69,8 @@ export default function TaskDetailPage() {
   const issuePath = scope.scopedPath(`/work/issues/${task.issueId}`);
   return <Page>
     <Link to={scope.scopedPath(task.orchestrationRunId ? `/work/executions/${task.orchestrationRunId}` : '/work/executions')} className="text-sm text-muted-foreground">{translate("← Execution")}</Link>
-    <PageHeader title={<span className="flex flex-wrap items-center gap-3">{task.teamRole ? `${task.teamRole} task` : 'Agent task'}<Badge tone={task.status === 'completed' ? 'success' : task.status === 'failed' ? 'danger' : 'warning'}>{translate(task.status || '')}</Badge></span>}
-      description={<><EntityIdentityText identities={identities} type="agent" entityRef={task.agentId} /> · Created {time(task.createdAt)}</>}
+    <PageHeader title={<span className="flex flex-wrap items-center gap-3">{task.teamRole ? translate('{{role}} task', { role: task.teamRole }) : translate('Agent task')}<Badge tone={task.status === 'completed' ? 'success' : task.status === 'failed' ? 'danger' : 'warning'}>{translate(task.status || '')}</Badge></span>}
+      description={<><EntityIdentityText identities={identities} type="agent" entityRef={task.agentId} /> {translate("· Created")} {time(task.createdAt)}</>}
       actions={<div className="flex gap-2">{task.status === 'failed' && <Button disabled={retry.isPending} variant="outline" onClick={() => retry.mutate()}>{retry.isPending ? translate("Retrying…") : translate("Retry")}</Button>}{!terminal(task.status) && <Button disabled={cancel.isPending} variant="destructive" onClick={() => cancel.mutate()}>{cancel.isPending ? translate("Cancelling…") : translate("Cancel")}</Button>}</div>} />
     {mutationError && <p role="alert" className="text-sm text-destructive">{String(mutationError)}</p>}
     <div className="mb-5 flex flex-wrap items-center gap-4 text-sm">

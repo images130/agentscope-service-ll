@@ -19,6 +19,7 @@
  * Licensed under the Apache License, Version 2.0.
  */
 
+import { conversationEventError, isInternalContextSummary } from './turnState';
 import type { SessionEvent as ManagedSessionEvent } from '@/api/managedSessions';
 import type {
   SessionEventItem,
@@ -54,6 +55,7 @@ function roleOf(value?: string): ConversationRole {
 function eventCategory(type: string, role?: string): ConversationEventCategory {
   const value = type.toLowerCase();
   const normalizedRole = role?.toLowerCase();
+  if (value.includes('compact')) return 'lifecycle';
   if (value.includes('thinking') || value.includes('reasoning') || value.includes('model')) return 'model';
   if (value.includes('error') || value.includes('failed')) return 'error';
   if (value.includes('tool') || normalizedRole === 'tool') return 'tool';
@@ -140,6 +142,23 @@ export function runtimeMessagesToConversation(
   });
 }
 
+function messageBlocks(event: SessionEventItem, id: string): ConversationContentBlock[] {
+  const meta = (event.frameworkMeta || {}) as Record<string, unknown>;
+  const native = meta.public_event as { payload?: { item?: { content?: Array<{ type?: string; text?: string; source?: { type?: string; media_type?: string; data?: string } }> } } } | undefined;
+  const content = native?.payload?.item?.content;
+  const blocks: ConversationContentBlock[] = [];
+  for (const [index, part] of (content || [{ type: 'text', text: event.content || '' }]).entries()) {
+    const key = `${id}-${index}`;
+    if (part.type === 'image' && part.source?.type === 'base64' && /^image\/(png|jpeg|webp|gif)$/.test(part.source.media_type || '')) {
+      blocks.push({ kind: 'image', id: key, url: `data:${part.source.media_type};base64,${part.source.data}` });
+    } else if (part.type === 'text') {
+      const match = /^\s*\[Attached document: ([^\n]+)\]\n([\s\S]*)\n\[End attached document\]\s*$/.exec(part.text || '');
+      blocks.push(match ? { kind: 'attachment', id: key, name: match[1], text: match[2] } : { kind: 'text', id: key, text: part.text || '' });
+    }
+  }
+  return blocks.length ? blocks : [{ kind: 'text', id, text: event.content || '' }];
+}
+
 export function runtimeEventsToConversation(events: SessionEventItem[]): ConversationEvent[] {
   const projected = events.map((event, index) => {
     const usage = ((event.frameworkMeta || {}) as Record<string, unknown>).usage as Record<string, unknown> | undefined;
@@ -193,6 +212,7 @@ export function runtimeEventsToMessages(events: SessionEventItem[]): Conversatio
     }));
   });
   for (const [index, event] of transcriptEvents.entries()) {
+    if (isInternalContextSummary(event)) continue;
     const type = event.eventType || 'event';
     const category = eventCategory(type, event.role);
     const meta = (event.frameworkMeta || {}) as Record<string, unknown>;
@@ -203,21 +223,43 @@ export function runtimeEventsToMessages(events: SessionEventItem[]): Conversatio
     }
     if (/^session\.(status_idle|status_terminated|interrupted|error)$/.test(type)) {
       for (const message of streamedMessages.values()) message.state = 'complete';
+      for (const message of committedMessages.values()) if (message.state === 'streaming') message.state = 'complete';
       for (const { block } of starts.values()) block.toolState = 'unavailable';
       for (const block of toolBlocks.values()) if (block.result === undefined) block.toolState = 'unavailable';
     }
+    // The Go compatibility API wraps native committed text deltas in public_event.
+    // Use native item identity so the final item replaces this streamed prefix once.
+    const native = meta.public_event as { type?: string; payload?: { item_id?: string; content?: Array<{ type?: string; text?: string }> } } | undefined;
+    if (type === 'event_delta' && native?.type === 'item.delta') {
+      const key = native.payload?.item_id;
+      const text = (native.payload?.content ?? []).filter(block => block.type === 'text').map(block => block.text ?? '').join('');
+      if (!key || !text) continue;
+      const existing = committedMessages.get(key);
+      if (existing) {
+        if (existing.state === 'streaming') existing.blocks[0].text = (existing.blocks[0].text ?? '') + text;
+      } else {
+        const message: ConversationMessage = { id: key, seq: event.seq, role: 'assistant', occurredAt: event.occurredAt,
+          blocks: [{ kind: 'text', id: key, text }], state: 'streaming', raw: event };
+        committedMessages.set(key, message);
+        messages.push(message);
+      }
+      continue;
+    }
     if (!['message', 'tool', 'error', 'model'].includes(category)) continue;
+    // Terminal status envelopes without a diagnostic are not another error bubble.
+    if (category === 'error' && !conversationEventError(event) && !event.toolOutput && !event.toolName) continue;
     const id = `runtime-event-message-${event.id ?? event.seq ?? index}${meta.tool_use_id ? `-${String(meta.tool_use_id)}` : ""}`;
-    const role = roleOf(event.role || (category === 'tool' ? 'assistant' : category === 'error' ? 'error' : 'system'));
+    const role = category === 'error' ? 'error' : roleOf(event.role || (category === 'tool' ? 'assistant' : 'system'));
     if (meta.message_id && (type === 'agent.message' || type === 'user.message')) {
       const key = String(meta.message_id);
       const existing = committedMessages.get(key);
       if (existing) {
-        existing.blocks = [{ kind: 'text', id: key, text: event.content || '' }];
+        existing.blocks = messageBlocks(event, key);
         existing.raw = event;
+        existing.state = 'complete';
       } else {
         const message: ConversationMessage = { id: key, seq: event.seq, role,
-          occurredAt: event.occurredAt, blocks: [{ kind: 'text', id: key, text: event.content || '' }],
+          occurredAt: event.occurredAt, blocks: messageBlocks(event, key),
           state: 'complete', raw: event };
         messages.push(message);
         committedMessages.set(key, message);
@@ -234,7 +276,7 @@ export function runtimeEventsToMessages(events: SessionEventItem[]): Conversatio
       } else {
         const message: ConversationMessage = {
           id, seq: event.seq, role: 'assistant', occurredAt: event.occurredAt,
-          blocks: [{ kind: 'text', id: `${id}-text`, text: event.content || '' }],
+          blocks: messageBlocks(event, id),
           state: type === 'assistant.delta' ? 'streaming' : 'complete', raw: event,
         };
         streamedMessages.set(scope, message);
@@ -305,7 +347,7 @@ export function runtimeEventsToMessages(events: SessionEventItem[]): Conversatio
       id,
       seq: event.seq,
       role,
-      blocks: [{ kind: 'text', id: `${id}-text`, text: event.content || '' }],
+      blocks: messageBlocks(category === 'error' ? { ...event, content: conversationEventError(event) } : event, id),
       occurredAt: event.occurredAt,
       state: category === 'error' ? 'error' : 'complete',
       raw: event,

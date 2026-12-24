@@ -240,14 +240,13 @@ function RunDetail({ id }: { id: string }) {
       >{translate("← Issue")}</Link>
       <PageHeader
         title={
-          <span className="flex gap-3">
-            Execution {run.id.slice(0, 10)}{" "}
+          <span className="flex gap-3"> {translate("Execution")} {run.id.slice(0, 10)}{" "}
             <Badge tone={tone(run.state)}>{translate(run.state || '')}</Badge>
           </span>
         }
         description={
           <span className="break-words">
-            {translate(run.mode || '')} run ·{" "}
+            {translate(run.mode || '')} {translate("run ·")}{" "}
             {entityDisplayName(identities, "issue", run.rootIssueId)}
           </span>
         }

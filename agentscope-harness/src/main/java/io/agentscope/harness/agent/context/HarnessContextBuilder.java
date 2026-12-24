@@ -260,9 +260,8 @@ public final class HarnessContextBuilder implements ModelRequestPreparer {
                 (int) Math.min(Integer.MAX_VALUE, Math.max(1, limit - fixedTokens));
         ModelCallInput before = current;
         Mono<CompactionMiddleware.Candidate> compiled =
-                purpose == Purpose.REASONING && compaction != null
-                        ? compaction.prepareCandidate(
-                                agent, rc, current, conversationBudget, history)
+                purpose == Purpose.REASONING && compaction != null && fixedTokens < limit
+                        ? compactToFit(agent, rc, current, conversationBudget, history, snapshot, 0)
                         : Mono.just(new CompactionMiddleware.Candidate(current, history));
         return compiled.map(
                 candidate -> {
@@ -366,6 +365,63 @@ public final class HarnessContextBuilder implements ModelRequestPreparer {
                     }
                     return prepared;
                 });
+    }
+
+    /** Recompile the complete request after each candidate; only a validated candidate is committed. */
+    private Mono<CompactionMiddleware.Candidate> compactToFit(
+            Agent agent,
+            RuntimeContext rc,
+            ModelCallInput original,
+            int budget,
+            List<Msg> history,
+            ProjectionSnapshot snapshot,
+            int attempt) {
+        ModelCallInput request = layout(project(original, snapshot));
+        boolean force =
+                attempt > 0 || policy.estimator().estimate(request).tokens() > inputLimit(request);
+        return compaction
+                .prepareCandidate(agent, rc, original, budget, history, force)
+                .flatMap(
+                        candidate -> {
+                            ModelCallInput prepared = layout(project(candidate.input(), snapshot));
+                            long tokens = policy.estimator().estimate(prepared).tokens();
+                            long limit = inputLimit(prepared);
+                            log.debug(
+                                    "Context budget: attempt={}, estimated={}, limit={},"
+                                            + " conversationBudget={}",
+                                    attempt + 1,
+                                    tokens,
+                                    limit,
+                                    budget);
+                            if (tokens <= limit
+                                    || attempt >= 3
+                                    || budget <= 1
+                                    || (force
+                                            && candidate
+                                                    .input()
+                                                    .messages()
+                                                    .equals(original.messages())))
+                                return Mono.just(candidate);
+                            // Retry from original history, never from an unvalidated summary.
+                            // Tighten both tail and summary room without committing state.
+                            int nextBudget =
+                                    (int)
+                                            Math.max(
+                                                    1,
+                                                    Math.min(
+                                                            budget * 3L / 4,
+                                                            budget
+                                                                    - (tokens - limit)
+                                                                    - Math.max(32, budget / 10)));
+                            return compactToFit(
+                                    agent,
+                                    rc,
+                                    original,
+                                    nextBudget,
+                                    history,
+                                    snapshot,
+                                    attempt + 1);
+                        });
     }
 
     private void observe(ContextManifest manifest) {

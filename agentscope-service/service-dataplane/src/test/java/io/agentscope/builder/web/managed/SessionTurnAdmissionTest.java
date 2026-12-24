@@ -61,6 +61,13 @@ import reactor.core.publisher.Flux;
  */
 class SessionTurnAdmissionTest {
     @Test
+    void iterationFailureExplainsRecoveryWithoutClaimingSuccess() {
+        assertThat(SessionTurnRunner.unsuccessfulTurnMessage(GenerateReason.MAX_ITERATIONS))
+                .contains("MAX_ITERATIONS", "permissions or file paths", "maxIters")
+                .doesNotContain("context length", "OLLAMA_CONTEXT_LENGTH");
+    }
+
+    @Test
     void rejectedManagedStartCannotAdmitInputOrScheduleTheModel() {
         var controlPlane = mock(ControlPlaneClient.class);
         var scope = new ManagedExecutionScope("tenant", "task", "attempt", 2, "turn");

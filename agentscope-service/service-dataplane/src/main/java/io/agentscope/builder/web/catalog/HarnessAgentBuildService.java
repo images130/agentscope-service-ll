@@ -91,8 +91,26 @@ public class HarnessAgentBuildService {
     /** Prefix for locally-built data-plane agent instance ids. */
     private static final String DP_AGENT_PREFIX = "dpa-";
 
+    /** Stable path-safe runtime id; preserve valid legacy ids so existing logs remain readable. */
     public static String sessionLogAgentId(ManagedSessionDto session) {
-        return DP_AGENT_PREFIX + session.ownerId() + "-" + session.agentId() + "-" + session.id();
+        String legacy =
+                DP_AGENT_PREFIX + session.ownerId() + "-" + session.agentId() + "-" + session.id();
+        try {
+            return io.agentscope.core.agent.AgentBase.normalizeAgentId(legacy);
+        } catch (IllegalArgumentException invalidLegacyId) {
+            // Namespace owners contain colons. Encode the tuple without ambiguous separators,
+            // retaining owner/agent/session isolation and bounded length for native log paths.
+            try {
+                byte[] identity =
+                        JSON_MAPPER.writeValueAsBytes(
+                                List.of(session.ownerId(), session.agentId(), session.id()));
+                // No internal hyphens: this cannot overlap a legacy three-component id.
+                return DP_AGENT_PREFIX
+                        + java.util.UUID.nameUUIDFromBytes(identity).toString().replace("-", "");
+            } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+                throw new IllegalStateException("Cannot encode managed session identity", e);
+            }
+        }
     }
 
     private static final String COLLABORATION_MCP_NAME = "controlplane-collaboration";
@@ -105,6 +123,36 @@ public class HarnessAgentBuildService {
     }
 
     private final Model model;
+
+    @org.springframework.beans.factory.annotation.Value(
+            "${builder.ollama.base-url:http://127.0.0.1:11434}")
+    private String ollamaBaseUrl = "http://127.0.0.1:11434";
+
+    private io.agentscope.extensions.model.ollama.options.OllamaOptions ollamaOptions;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setOllamaOptions(
+            io.agentscope.extensions.model.ollama.options.OllamaOptions options) {
+        this.ollamaOptions = options;
+    }
+
+    Model resolveModel(String modelName) {
+        if (modelName.startsWith("ollama:") && ollamaOptions != null) {
+            return io.agentscope.core.model.ModelRegistry.resolve(
+                    modelName,
+                    io.agentscope.core.model.ModelCreationContext.builder()
+                            .baseUrl(ollamaBaseUrl)
+                            .option("contextWindowSize", ollamaOptions.getNumCtx())
+                            .stream(true)
+                            .component(
+                                    io.agentscope.extensions.model.ollama.options.OllamaOptions
+                                            .class,
+                                    ollamaOptions)
+                            .build());
+        }
+        return io.agentscope.core.model.ModelRegistry.resolve(modelName);
+    }
+
     private final ToolEventBus toolEventBus;
     private final SharedWorkspacePaths sharedWorkspacePaths;
     private final EnvironmentSpecFactory environmentSpecFactory;
@@ -393,7 +441,7 @@ public class HarnessAgentBuildService {
         }
         // Model: prefer per-agent override, fall back to the data-plane default model.
         if (modelName != null && !modelName.isBlank()) {
-            b.model(modelName);
+            b.model(resolveModel(modelName));
         } else if (model != null) {
             b.model(model);
         }
@@ -684,6 +732,7 @@ public class HarnessAgentBuildService {
                         buildOwnerId,
                         resolved.memoryMounts(),
                         sharedKnowledgeAccess(
+                                environment,
                                 resolved.memoryMounts() == null
                                         ? null
                                         : resolved.memoryMounts().stream()
@@ -733,17 +782,10 @@ public class HarnessAgentBuildService {
                                                 fs.accessMode()))
                         .toList();
         String appendix = memoryMountService.promptAppendix(mounts);
-        if (!filesystems.isEmpty())
-            appendix +=
-                    "\n"
-                        + "Use memory_store_list and memory_store_read for these read-only shared"
-                        + " stores in every environment. Do not write or edit shared knowledge."
-                        + " Shell commands and Worker file tools do not access these live"
-                        + " mounts.\n";
-        if (appendix != null) {
-            String combined = (baseSysPrompt == null ? "" : baseSysPrompt) + appendix;
-            b.sysPrompt(combined);
-        }
+        if (appendix == null) appendix = "";
+        appendix += managedMemoryGuidance();
+        String combined = (baseSysPrompt == null ? "" : baseSysPrompt) + appendix;
+        b.sysPrompt(combined);
 
         // Stage session resources into the Hands workspace Path used by the Environment
         // filesystem (local disk / sandbox workspace root). Not a RemoteFilesystem primary.
@@ -753,15 +795,48 @@ public class HarnessAgentBuildService {
         // Session inputs must never be published back into a reusable Agent definition.
     }
 
-    /** Shared knowledge is read-only during execution; session files hold private working memory. */
-    static Map<String, String> sharedKnowledgeAccess(List<String> memoryStoreIds) {
+    /** Shared stores are read-only unless explicitly enabled in the resolved environment. */
+    static Map<String, String> sharedKnowledgeAccess(
+            io.agentscope.builder.web.managed.EnvironmentDto environment,
+            List<String> memoryStoreIds) {
+        Map<?, ?> configured = Map.of();
+        if (environment != null && environment.config() != null) {
+            Object value = environment.config().get("memoryAccess");
+            if (value != null && !(value instanceof Map<?, ?>))
+                throw new IllegalArgumentException("memoryAccess must be an object");
+            if (value instanceof Map<?, ?> values) configured = values;
+        }
         Map<String, String> access = new LinkedHashMap<>();
         if (memoryStoreIds != null) {
             for (String id : memoryStoreIds) {
-                access.put(id, "read_only");
+                Object mode = configured.get(id);
+                if (mode != null && !List.of("read_only", "read_write").contains(mode))
+                    throw new IllegalArgumentException("Invalid memoryAccess for store " + id);
+                access.put(id, "read_write".equals(mode) ? "read_write" : "read_only");
             }
         }
         return access;
+    }
+
+    static String managedMemoryGuidance() {
+        return "\n## Session files and shared knowledge\n"
+                + "Use workspace-relative file paths (for example notes.md), not guessed host"
+                + " paths or internal session directory prefixes. After a not-found result, list"
+                + " once and use the exact returned relative path. Do not repeat unchanged failed"
+                + " operations.\n"
+                + "Use memory_store_list/read for bound shared stores in every environment;"
+                + " shell and Worker file tools do not access these live mounts. The access mode"
+                + " in the mounted-store list is authoritative, even if an old summary says"
+                + " otherwise. For read_only stores, report the limitation and stop trying to"
+                + " write; never bypass it via file or shell tools.\n"
+                + "For read_write stores, save only user-requested or explicitly authorized"
+                + " confirmed facts and results. Read the document first and preserve unrelated"
+                + " entries. Use memory_store_write for new paths and memory_store_edit for"
+                + " existing paths; an existing empty document can be initialized with oldText"
+                + " set to the empty string. Reread after a version conflict and verify successful"
+                + " updates. Never claim a save without a successful tool result.\n"
+                + "When the request is complete or blocked, give the result or the precise blocker"
+                + " and end the turn. Do not keep searching or retrying without new evidence.\n";
     }
 
     private SessionResolveResult resolveSession(ManagedSessionDto session) {

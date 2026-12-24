@@ -148,7 +148,7 @@ export default function AgentsHubPage() {
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-2">
                     <CardTitle className="truncate">{a.name}</CardTitle>
-                    <Badge tone={b.tone}>{b.label}</Badge>
+                    <Badge tone={b.tone}>{translate(b.label)}</Badge>
                   </div>
                   <CardDescription className="line-clamp-2 min-h-[2.5rem]">
                     {a.description || translate("No description")}

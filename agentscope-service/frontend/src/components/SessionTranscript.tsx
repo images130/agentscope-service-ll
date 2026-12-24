@@ -351,7 +351,7 @@ export default function SessionTranscript({
             style={S.input}
             value={maxIters}
             onChange={e => setMaxIters(e.target.value)}
-            placeholder="e.g. 10"
+            placeholder={translate("e.g. 10")}
             disabled={archived}
           />
           {!archived && (

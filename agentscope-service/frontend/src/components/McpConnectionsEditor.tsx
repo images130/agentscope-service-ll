@@ -116,7 +116,7 @@ export default function McpConnectionsEditor({ servers, tools, readOnly, onSave,
       {(canConnect ?? !readOnly) && server.url?.startsWith('https://') && <button style={button} disabled={busy} onClick={() => setOAuthServer(server)}>{isGitHubMcp(server.url) ? translate("Connect GitHub") : translate("Connect account")}</button>}
       {!readOnly && <><button style={button} disabled={busy} onClick={() => edit(server)}>{translate("Edit")}</button><button style={button} disabled={busy} onClick={() => void remove(server.name)}>{translate("Remove")}</button></>}
     </div>)}
-    {error && <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>}
+    {error && <p role="alert" style={{ color: '#b91c1c' }}>{translate(error)}</p>}
     {editing !== null && !readOnly && <form onSubmit={save} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
       <label>{translate("Name")}<input style={field} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} required /></label>
       <label>{translate("Transport")}<select style={field} value={draft.transport ?? 'http'} onChange={e => setDraft({ ...draft, transport: e.target.value })}><option value="http">{translate("Streamable HTTP")}</option><option value="sse">SSE</option><option value="stdio">{translate("stdio (local environment only)")}</option></select></label>

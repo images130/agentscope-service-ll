@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -172,6 +173,43 @@ class ManagedEventOutboxTest {
                                 assertThat(report)
                                         .containsEntry("attemptId", "attempt-a")
                                         .containsEntry("turnId", "turn-a"));
+    }
+
+    @Test
+    void ordinaryChatErrorsAreDurableIdempotentAndDeliveredWithoutTaskFence() {
+        var event =
+                new SessionEventDto(
+                        "chat-error",
+                        "session",
+                        3,
+                        "session.error",
+                        Map.of("error", Map.of("message", "context length exceeded")),
+                        null,
+                        7);
+        outbox.enqueue(event, SessionEventScope.NONE);
+        outbox.enqueue(event, SessionEventScope.NONE);
+        assertThat(savedEvents).hasSize(1);
+        assertThat(savedEvents.get("chat-error").attemptId).isEmpty();
+        assertThat(savedEvents.get("chat-error").reportJson).contains("context length exceeded");
+        assertThat(savedFences).isEmpty();
+        doNothing().when(client).sendSessionEventReport(anyString(), any());
+        assertThat(outbox.deliver("chat-error")).isTrue();
+        assertThat(outbox.status("session", "").pending()).isZero();
+        assertThatThrownBy(() -> outbox.enqueue(event, original))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void partialTaskFenceCannotFallBackToOrdinaryChat() {
+        var event =
+                new SessionEventDto("partial", "session", 4, "session.error", Map.of(), null, 7);
+        assertThatThrownBy(
+                        () ->
+                                outbox.enqueue(
+                                        event,
+                                        new SessionEventScope("tenant", "task", null, 0, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(savedEvents).isEmpty();
     }
 
     @Test

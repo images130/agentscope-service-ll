@@ -20,8 +20,8 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { Activity, Brain, Clock, Wrench, Bot, ChevronDown, ChevronRight, CircleAlert, Send, User } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Activity, Brain, Clock, Wrench, Bot, ChevronDown, ChevronRight, CircleAlert, Send, User, ArrowDown, Paperclip } from 'lucide-react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { presentEvent, durationLabel, record } from './eventPresentation';
 import ReactMarkdown from 'react-markdown';
@@ -41,6 +41,9 @@ export interface ConversationComposer {
   disabled?: boolean;
   busy?: boolean;
   placeholder?: string;
+  attachments?: ReactNode;
+  hasAttachments?: boolean;
+  onFiles?: (files: File[]) => void;
 }
 
 export interface ConversationSurfaceProps {
@@ -94,7 +97,7 @@ function ToolBlock({ block }: { block: ConversationContentBlock }) {
         {hasBody ? open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" /> : null}
         <Wrench className={cn('h-4 w-4 shrink-0', failed ? 'text-red-600' : 'text-slate-500')} />
         <span className="font-medium">{block.toolName || translate("Tool call")}</span>
-        <Badge tone={failed ? 'danger' : block.result !== undefined ? 'success' : 'default'}>{failed ? block.toolState : block.result !== undefined ? translate("Completed") : block.toolState === 'unavailable' ? translate("Result not recorded") : translate("Awaiting result")}</Badge>
+        <Badge tone={failed ? 'danger' : block.result !== undefined ? 'success' : 'default'}>{failed ? translate(block.toolState || '') : block.result !== undefined ? translate("Completed") : block.toolState === 'unavailable' ? translate("Result not recorded") : translate("Awaiting result")}</Badge>
         {block.durationMs != null && <span className="ml-auto text-xs text-muted-foreground">{durationLabel(block.durationMs)}</span>}
       </button>
       {open && (
@@ -107,7 +110,7 @@ function ToolBlock({ block }: { block: ConversationContentBlock }) {
           )}
           <section className="min-w-0">
             <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{translate("Output")}</div>
-            {block.result !== undefined ? <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-3 font-mono text-xs text-slate-100">{pretty(block.result) || '(Empty result)'}</pre> : <p className="text-sm text-muted-foreground">{block.toolState === 'unavailable' ? translate("No result is present in the loaded history.") : translate("Waiting for result…")}</p>}
+            {block.result !== undefined ? <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-3 font-mono text-xs text-slate-100">{pretty(block.result) || translate('(Empty result)')}</pre> : <p className="text-sm text-muted-foreground">{block.toolState === 'unavailable' ? translate("No result is present in the loaded history.") : translate("Waiting for result…")}</p>}
           </section>
           <div className="break-all text-xs text-muted-foreground">{block.eventSeq != null && translate("Events #{{value0}}{{value1}}", { value0: (block.eventSeq), value1: (block.resultSeq != null ? ` → #${block.resultSeq}` : '') })}{block.callId && <div>{translate("Call ID:")} <code>{block.callId}</code></div>}</div>
         </div>
@@ -147,9 +150,11 @@ function MessageRow({ message }: { message: ConversationMessage }) {
           {message.blocks.map((block) => {
             if (block.kind === 'thinking' || block.kind === 'model') return <ProcessBlock key={block.id} block={block} />;
             if (block.kind === 'tool') return <ToolBlock key={block.id} block={block} />;
+            if (block.kind === 'image') return <img key={block.id} src={block.url} alt={translate("Attached image")} loading="lazy" className="max-h-80 max-w-full rounded-xl object-contain" />;
+            if (block.kind === 'attachment') return <details key={block.id} className="rounded-lg border border-current/20 p-3"><summary className="cursor-pointer text-sm font-medium">{translate("Attached document")} · {block.name}</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs">{block.text}</pre></details>;
             if (block.kind === 'data') return <pre key={block.id} className="overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-3 font-mono text-xs text-slate-100">{pretty(block.data)}</pre>;
             if (message.role === 'assistant') return <div key={block.id} className="md-text leading-7"><ReactMarkdown>{block.text || ''}</ReactMarkdown></div>;
-            return <div key={block.id} className="whitespace-pre-wrap leading-6">{block.text || '—'}</div>;
+            return <div key={block.id} className="whitespace-pre-wrap leading-6">{isError ? translate(block.text || '—') : block.text || '—'}</div>;
           })}
         </div>
       </div>
@@ -160,7 +165,7 @@ function MessageRow({ message }: { message: ConversationMessage }) {
 function EventRow({ event }: { event: ConversationEvent }) {
   const { t: translate } = useTranslation();
   const [open, setOpen] = useState(false);
-  const info = presentEvent(event);
+  const info = presentEvent(event, translate);
   const raw = record(event.payload);
   const content = event.summary !== raw.toolName ? event.summary : undefined;
   return (
@@ -171,9 +176,9 @@ function EventRow({ event }: { event: ConversationEvent }) {
           {open ? <ChevronDown className="mt-1 h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0" />}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className={cn('font-medium', event.category === 'error' && 'text-red-600')}>{info.title}</span>
+              <span className={cn('font-medium', event.category === 'error' && 'text-red-600')}>{translate(info.title)}</span>
               {event.durationMs != null && <span className="text-xs text-muted-foreground">{durationLabel(event.durationMs)}</span>}
-              <span className="text-xs text-muted-foreground">{info.source}</span>
+              <span className="text-xs text-muted-foreground">{translate(info.source)}</span>
               {event.occurredAt && <time dateTime={event.occurredAt} title={new Date(event.occurredAt).toLocaleString()} className="ml-auto text-xs text-muted-foreground">{new Date(event.occurredAt).toLocaleTimeString()}</time>}
             </div>
             {!open && content && <p className="mt-1 truncate text-muted-foreground">{content}</p>}
@@ -187,7 +192,7 @@ function EventRow({ event }: { event: ConversationEvent }) {
             <summary className="cursor-pointer text-xs text-muted-foreground">{translate("Diagnostic details")}</summary>
             <div className="mt-3 space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><code>{event.type}</code>{event.seq != null && <span>{translate("Event #")}{event.seq}</span>}</div>
-              <dl className="space-y-2">{[...info.relations, ...info.diagnostics].map(item => <div key={item.label} className="grid gap-1 sm:grid-cols-[9rem_1fr]"><dt className="text-xs text-muted-foreground" title={item.description}>{item.label}</dt><dd className="min-w-0 break-all font-mono text-xs">{item.href ? <Link className="text-indigo-600 hover:underline" to={item.href}>{item.value} ↗</Link> : item.value}</dd></div>)}</dl>
+              <dl className="space-y-2">{[...info.relations, ...info.diagnostics].map(item => <div key={item.label} className="grid gap-1 sm:grid-cols-[9rem_1fr]"><dt className="text-xs text-muted-foreground" title={translate(item.description)}>{translate(item.label)}</dt><dd className="min-w-0 break-all font-mono text-xs">{item.href ? <Link className="text-indigo-600 hover:underline" to={item.href}>{item.value} ↗</Link> : item.value}</dd></div>)}</dl>
               <details><summary className="cursor-pointer text-xs text-muted-foreground">{translate("Original JSON")}</summary><pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-slate-950 p-3 font-mono text-xs text-slate-100">{pretty(event.payload)}</pre></details>
             </div>
           </details>
@@ -221,7 +226,44 @@ export function ConversationSurface({
   const [filter, setFilter] = useState('all');
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
-  const canSubmit = !!composer && !composer.disabled && !composer.busy && !!composer.value.trim();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const [following, setFollowing] = useState(true);
+  const earlierRequestRef = useRef(false);
+  const anchorRef = useRef<{ id: string; top: number; first?: string } | null>(null);
+
+  function loadEarlierMessages() {
+    const node = scrollRef.current;
+    if (!node || loadingEarlierMessages || earlierRequestRef.current || !onLoadEarlierMessages) return;
+    const row = Array.from(node.querySelectorAll<HTMLElement>('[data-message-id]'))
+      .find(item => item.getBoundingClientRect().bottom > node.getBoundingClientRect().top);
+    if (row) anchorRef.current = { id: row.dataset.messageId!, top: row.getBoundingClientRect().top, first: messages[0]?.id };
+    earlierRequestRef.current = true;
+    followRef.current = false;
+    setFollowing(false);
+    onLoadEarlierMessages();
+  }
+
+  useEffect(() => {
+    if (!loadingEarlierMessages) earlierRequestRef.current = false;
+  }, [loadingEarlierMessages]);
+
+  useLayoutEffect(() => {
+    const node = scrollRef.current;
+    const anchor = anchorRef.current;
+    if (!node || !anchor || anchor.first === messages[0]?.id) return;
+    const row = Array.from(node.querySelectorAll<HTMLElement>('[data-message-id]'))
+      .find(item => item.dataset.messageId === anchor.id);
+    if (row) node.scrollTop += row.getBoundingClientRect().top - anchor.top;
+    anchorRef.current = null;
+  }, [messages]);
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+  }, [composer?.value]);
+  const canSubmit = !!composer && !composer.disabled && !composer.busy && (!!composer.value.trim() || !!composer.hasAttachments);
   // Adapters supply chronological input. Preserve that order for stream-only
   // frames without a durable sequence; sorting them as seq=0 would move live
   // deltas above the restored history.
@@ -239,25 +281,29 @@ export function ConversationSurface({
           <button type="button" className={cn('rounded-md px-3 py-1.5 text-sm font-medium', view === 'conversation' ? 'bg-background shadow-sm' : 'text-muted-foreground')} onClick={() => setView('conversation')}>{translate("Conversation")} <span className="ml-1 text-xs opacity-60">{messages.length}</span></button>
           <button type="button" className={cn('rounded-md px-3 py-1.5 text-sm font-medium', view === 'events' ? 'bg-background shadow-sm' : 'text-muted-foreground')} onClick={() => setView('events')}><Activity className="mr-1 inline h-3.5 w-3.5" />{translate("Events")} <span className="ml-1 text-xs opacity-60">{events.length}</span></button>
         </div>
-        {source && <Badge>{source}</Badge>}
+        {source && <Badge>{translate(source)}</Badge>}
         <span className="flex-1" />
         {headerActions}
       </header>
 
-      {view === 'events' && <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2 text-xs text-muted-foreground"><label className="flex items-center gap-2">{translate("Show")} <select aria-label={translate("Filter events")} className="rounded-md border border-border bg-background px-2 py-1.5 text-foreground" value={filter} onChange={e => setFilter(e.target.value)}>{['all', 'message', 'model', 'tool', 'turn', 'lifecycle', 'error', 'other'].map(value => <option key={value} value={value}>{value === 'all' ? translate("All events") : value}</option>)}</select></label><span>{eventList.length} / {events.length}</span></div>}
-      {error && <div className="border-b border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</div>}
+      {view === 'events' && <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2 text-xs text-muted-foreground"><label className="flex items-center gap-2">{translate("Show")} <select aria-label={translate("Filter events")} className="rounded-md border border-border bg-background px-2 py-1.5 text-foreground" value={filter} onChange={e => setFilter(e.target.value)}>{['all', 'message', 'model', 'tool', 'turn', 'lifecycle', 'error', 'other'].map(value => <option key={value} value={value}>{value === 'all' ? translate("All events") : translate(value)}</option>)}</select></label><span>{eventList.length} / {events.length}</span></div>}
+      {error && <div role="alert" className="border-b border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{translate(error)}</div>}
 
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto bg-slate-50/50 px-4 py-5 sm:px-7"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/50 px-4 py-5 sm:px-7"
+        style={{ overflowAnchor: 'none' }}
+        data-conversation-scroll
         onScroll={(event) => {
           const node = event.currentTarget;
           followRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < 96;
+          setFollowing(followRef.current);
+          if (view === 'conversation' && node.scrollTop < 96 && !followRef.current && hasEarlierMessages && !error) loadEarlierMessages();
         }}
       >
         {view === 'conversation' ? (
           <div className="mx-auto max-w-4xl space-y-4">
-            {hasEarlierMessages && <div className="text-center"><Button type="button" size="sm" variant="outline" disabled={loadingEarlierMessages} onClick={onLoadEarlierMessages}>{loadingEarlierMessages ? translate("Loading…") : translate("Load earlier messages")}</Button></div>}
+            {hasEarlierMessages && <div className="text-center"><Button type="button" size="sm" variant="outline" disabled={loadingEarlierMessages} onClick={loadEarlierMessages}>{loadingEarlierMessages ? translate("Loading…") : translate("Load earlier messages")}</Button></div>}
             {loading && messages.length === 0 ? <p className="py-16 text-center text-sm text-muted-foreground">{translate("Loading conversation…")}</p> : messages.length === 0 ? <p className="py-16 text-center text-sm text-muted-foreground">{translate(emptyMessage || '')}</p> : messages.map((message) => <MessageRow key={message.id} message={message} />)}
             {accessory}
           </div>
@@ -269,19 +315,37 @@ export function ConversationSurface({
         )}
       </div>
 
+      {view === 'conversation' && !following && <div className="flex justify-center border-t border-border bg-background py-1.5"><Button type="button" size="sm" variant="ghost" onClick={() => {
+        const node = scrollRef.current;
+        if (node) node.scrollTop = node.scrollHeight;
+        followRef.current = true;
+        setFollowing(true);
+      }}><ArrowDown className="h-3.5 w-3.5" />{translate("Jump to latest")}</Button></div>}
       {composer && (
         <form
-          className="flex shrink-0 items-end gap-2 border-t border-border bg-background p-3.5"
+          className="flex shrink-0 flex-wrap items-end gap-2 border-t border-border bg-background p-3.5"
+          onDragOver={event => { if (composer.onFiles) event.preventDefault(); }}
+          onDrop={event => { if (composer.onFiles) { event.preventDefault(); if (!composer.busy && !composer.disabled) composer.onFiles(Array.from(event.dataTransfer.files)); } }}
           onSubmit={(event) => {
             event.preventDefault();
             if (canSubmit) void composer.onSubmit(composer.value.trim());
           }}
         >
+          {composer.attachments && <div className="w-full">{composer.attachments}</div>}
+          {composer.onFiles && <>
+            <input ref={fileInputRef} type="file" className="hidden" multiple accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.csv,.json,.xml,.html,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.log,.yaml,.yml" aria-label={translate("Attach files")} onChange={event => { composer.onFiles?.(Array.from(event.target.files || [])); event.target.value = ''; }} />
+            <Button type="button" variant="ghost" size="icon" disabled={composer.busy || composer.disabled} aria-label={translate("Attach files")} title={translate("Attach files or paste an image")} onClick={() => fileInputRef.current?.click()}><Paperclip className="h-4 w-4" /></Button>
+          </>}
           <textarea
+            ref={inputRef}
             className="max-h-40 min-h-11 flex-1 resize-none rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring disabled:bg-muted"
             rows={1}
             value={composer.value}
             onChange={(event) => composer.onChange(event.target.value)}
+            onPaste={event => {
+              const files = Array.from(event.clipboardData.files);
+              if (files.length && composer.onFiles) { event.preventDefault(); composer.onFiles(files); }
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();

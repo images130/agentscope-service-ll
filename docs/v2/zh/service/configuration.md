@@ -139,3 +139,37 @@ docker compose -f agentscope-service/docker-compose.yml up -d --build
 修改前端源码后，在仓库根目录重建控制台：`docker compose -f agentscope-service/docker-compose.yml up -d --build control`。
 
 前端依赖安装使用 `agentscope-service/frontend/.npmrc` 配置的公共 npm 源。`package-lock.json` 中公共依赖的 `resolved` 地址应可匿名下载；写入宿主机私有制品库地址会导致 Docker 内 `npm ci` 报 E401。无需将宿主机 npm 凭据复制进镜像。
+
+## 托管会话无回复排查（本地修复）
+
+容器健康或 Ollama 模型列表可达，不代表 Turn 已成功执行。若 Dataplane 报 `Invalid agentId`，且实例 ID 含 `namespace:...`，故障发生在模型调用前：Service 将命名空间 owner 直接拼入仅允许安全路径字符的内部 ID。本地修复保留合法旧 ID，对不合法或超长组合使用确定性的元组标识；运行实例和原生日志共用相同标识，不修改数据库中的 Agent/Session ID，也不放宽底层校验。此问题与 Ollama 适配器无关。
+
+若网关日志出现 `/api/v1/events` WebSocket 403，检查浏览器 Origin 和转发 Host 是否一致。control-api 路由使用 `PreserveHostHeader` 保留外部 Host，同时继续移除内部认证头和 Environment key；不要关闭控制面的同源或身份校验。
+
+由本人备份未持久化工作区后，重建 data 和 gateway：`docker compose -f agentscope-service/docker-compose.yml up -d --build data gateway`。完成后新建会话验证实际回复与事件连接；离线回归测试不等于已完成真实模型联调。
+
+### Ollama 上下文超限与聊天错误提示
+
+普通 Chat 的消息和失败事件也通过持久化 outbox 投递到控制面；任务会话继续使用原有 attempt/generation/turn 隔离校验。聊天收到 `session.error` 后显示失败原因并结束等待。若网页仍显示旧状态，刷新页面后重新发送；升级前未投递的旧事件不会自动补发。
+
+数据面使用原生 `OllamaOptions.numCtx` 设置上下文，默认 `8192`。默认模型与 Agent 中显式填写的 `ollama:<模型名>` 均使用该配置。同一数值也写入原生模型的 `contextWindowSize` 元数据，使 Harness 的预算与 Ollama 请求容量保持一致。上下文包括系统提示、工具说明、历史和当前输入，并需留出输出空间；它不等于最大输出 token 数。
+
+在仓库根目录的 PowerShell 中设置并重建镜像，然后由操作者更新容器：
+
+```powershell
+$env:OLLAMA_CONTEXT_LENGTH = "8192"
+docker compose -f agentscope-service/docker-compose.yml build data control
+docker compose -f agentscope-service/docker-compose.yml up -d --no-deps data control
+```
+
+源码与前端变更需要先构建；以后仅调整该变量时，不需要重建镜像，执行上面的 `up` 更新 data 即可。也可以将 `OLLAMA_CONTEXT_LENGTH=8192` 写入 `agentscope-service/.env`（Compose 默认读取该项目目录的 `.env`；当前 shell 同名变量优先）。直接运行 Java 时使用 `builder.ollama.context-length` 或 `OLLAMA_CONTEXT_LENGTH`。这通过每次请求的 `options.num_ctx` 生效，无需修改 Windows 全局环境变量或重启 Ollama。
+
+Harness 会在最终模型请求边界自动压缩较早的对话：扣除系统指令、注入材料、工具说明、输出预留和安全余量后，再计算可用的历史预算。压缩保留摘要与近期对话，不删除聊天的持久化事件历史。缺少模型窗口元数据时，预算无法跟随 Ollama 请求的实际容量。压缩后仍可能因为必要指令、本次输入或工具结果过大，以及摘要生成失败而超限。应先检查启用的工具和注入材料、核实实际模型窗口，再根据资源调整容量，无需常规手动删除聊天历史。模型处理请求后可读取 `http://127.0.0.1:11434/api/ps` 中的 `context_length` 核实实际加载值。更长上下文增加 KV 缓存内存/显存占用和长输入处理时间；可能增加系统内存卸载、降低并发能力，资源不足时也可能加载失败。不会自动提升模型能力，不建议直接调到标称最大上下文。
+
+聊天对话区按原生消息 ID 识别内部上下文压缩摘要，不将其作为真实用户发言展示；原始事件仍保留在诊断视图。压缩完成事件也不会生成空助手气泡。原生文本增量按 item ID 合并，最终消息替换增量，避免重复助手回复。
+
+### 聊天历史浏览
+
+聊天页首次会跨事件分页读取，在历史足够时展示至少 20 条可读的用户或助手消息，避免将 100 条流式事件误当成一页对话。每次最多读取 20 页、每页 500 条事件，极长流式记录仍可能需要继续加载。向上滚动接近顶部时自动补充历史，并保持当前可见消息的位置；保留手动加载按钮作为备用。只有位于底部附近时才跟随新回复，阅读历史时可点击“回到最新”。对话区域按视口高度展开，输入框随多行内容增高。原始事件仍可切换到诊断视图查看。
+
+对话列表与对话工作区使用相同的可用视窗高度，并各自滚动；窄屏下可在列表与当前对话之间切换。在 `agentscope-service/frontend` 运行 `npm run check:i18n` 检查源码词条、硬编码文本和插值参数；构建后运行 `npm run test:i18n:offline`，无需启动服务即可验证语言切换与对话布局。

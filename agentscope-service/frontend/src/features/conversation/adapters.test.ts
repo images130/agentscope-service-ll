@@ -24,6 +24,50 @@ import {
 } from './adapters';
 
 describe('conversation adapters', () => {
+  it('does not render empty terminal errors as a second failure bubble', () => {
+    expect(runtimeEventsToMessages([
+      { seq: 1, eventType: 'session.error', content: 'budget exceeded' },
+      { seq: 2, eventType: 'turn.failed' },
+    ])).toHaveLength(1);
+  });
+
+  it('keeps generated context summaries and compaction lifecycle out of user messages', () => {
+    const events = [
+      { seq: 1, eventType: 'agent.thread_context_compacted', role: 'assistant' },
+      { seq: 2, eventType: 'user.message', role: 'user', content: 'internal summary', frameworkMeta: { message_id: 'item___compaction_summary__:stable' } },
+      { seq: 3, eventType: 'user.message', role: 'user', content: 'You are in the middle of a conversation that has been summarized.' },
+    ];
+    expect(runtimeEventsToMessages(events)).toMatchObject([{ role: 'user', blocks: [{ text: events[2].content }] }]);
+    expect(runtimeEventsToMessages(events)).toHaveLength(1);
+    expect(runtimeEventsToConversation(events)).toHaveLength(3);
+    expect(runtimeEventsToConversation(events)[0].category).toBe('lifecycle');
+  });
+
+  it('streams native text and replaces it with the final item without duplicate assistant bubbles', () => {
+    const delta = (seq: number, text: string) => ({ seq, eventType: 'event_delta', frameworkMeta: {
+      public_event: { type: 'item.delta', payload: { item_id: 'item-model', content: [{ type: 'text', text }] } },
+    } });
+    const events = [delta(1, '你'), delta(2, '好')];
+    expect(runtimeEventsToMessages(events)).toMatchObject([{ role: 'assistant', state: 'streaming', blocks: [{ text: '你好' }] }]);
+    const messages = runtimeEventsToMessages([...events,
+      { seq: 3, eventType: 'agent.message', role: 'assistant', content: '你好！', frameworkMeta: { message_id: 'item-model' } },
+      { seq: 4, eventType: 'agent.message', role: 'assistant', content: '你好！', frameworkMeta: { message_id: 'item-model' } },
+    ]);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ state: 'complete', blocks: [{ text: '你好！' }] });
+  });
+
+  it('settles a native partial reply when a failed turn ends', () => {
+    const messages = runtimeEventsToMessages([
+      { seq: 1, eventType: 'event_delta', frameworkMeta: { public_event: { type: 'item.delta', payload: { item_id: 'partial', content: [{ type: 'text', text: 'partial' }] } } } },
+      { seq: 2, eventType: 'session.error', content: 'failed' },
+    ]);
+    expect(messages[0].state).toBe('complete');
+  });
+  it('renders system-role runtime failures as visible error messages', () => {
+    expect(runtimeEventsToMessages([{ seq: 1, eventType: 'session.error', role: 'system', content: 'Model context exceeded' }])[0])
+      .toMatchObject({ role: 'error', state: 'error', blocks: [{ text: 'Model context exceeded' }] });
+  });
   it('closes partial streamed output when a terminal event is replayed after reconnecting', () => {
     for (const eventType of ['turn.completed', 'turn.failed', 'turn.cancelled', 'session.status_idle', 'session.interrupted']) {
       const messages = runtimeEventsToMessages([
@@ -165,4 +209,18 @@ it('does not pair reused call IDs across attempts or claim missing results are r
   expect(messages[0].blocks[0]).toMatchObject({ toolState: 'unavailable' });
   expect(messages[0].blocks[0].result).toBeUndefined();
   expect(messages[1].blocks[0].result).toBe('new result');
+});
+
+it('renders native image and document inputs without showing base64 or expanding the full document', () => {
+  const messages = runtimeEventsToMessages([{ seq: 1, eventType: 'user.message', role: 'user', frameworkMeta: {
+    message_id: 'attached-user', public_event: { type: 'item.completed', payload: { item: { content: [
+      { type: 'text', text: 'Review these sources' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'aGVsbG8=' } },
+      { type: 'text', text: '\n[Attached document: report.txt]\nSource fact 42\n[End attached document]\n' },
+    ] } } },
+  } }]);
+  expect(messages).toHaveLength(1);
+  expect(messages[0].blocks.map(block => block.kind)).toEqual(['text', 'image', 'attachment']);
+  expect(messages[0].blocks[1].url).toBe('data:image/png;base64,aGVsbG8=');
+  expect(messages[0].blocks[2]).toMatchObject({ name: 'report.txt', text: 'Source fact 42' });
 });

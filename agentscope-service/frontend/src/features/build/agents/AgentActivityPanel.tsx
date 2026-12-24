@@ -302,7 +302,7 @@ export function AgentActivityPanel({
             <span className="text-xs text-muted-foreground">
               {data.tasks.isFetching || data.sessions.isFetching
                 ? translate("Updating…")
-                : `${total} ${sessionsView ? "sessions" : "work records"}`}
+                : translate(sessionsView ? "{{count}} sessions" : "{{count}} work records", { count: total })}
             </span>
           )}
         </div>
@@ -482,12 +482,12 @@ export function AgentActivityPanel({
                     <Badge tone={tone(record.status)}>{translate(record.status || '')}</Badge>
                   </span>
                   <span className="mt-1 block truncate text-sm text-muted-foreground">
-                    {summary(record)}
+                    {translate(summary(record))}
                   </span>
                   <span className="mt-2 block text-xs text-muted-foreground">
                     {record.source}
                     {record.sessions.length > 0
-                      ? ` · ${record.sessions.length} ${record.sessions.length === 1 ? "session" : "sessions"}`
+                      ? ` · ${translate("{{count}} sessions", { count: record.sessions.length })}`
                       : ""}
                     {(record.attempts?.length || 0) > 1
                       ? translate("· {{value0}} retries", { value0: (record.attempts!.length - 1) })
@@ -560,7 +560,7 @@ export function AgentActivityPanel({
               <section>
                 <h3 className="mb-2 text-sm font-semibold">{translate("Result & progress")}</h3>
                 <p className="whitespace-pre-wrap break-words text-sm leading-6">
-                  {summary(selected)}
+                  {translate(summary(selected))}
                 </p>
                 {selected.task?.result != null &&
                   !resultSummary(selected.task.result) && (
@@ -683,8 +683,8 @@ export function AgentActivityPanel({
                 <summary className="cursor-pointer text-muted-foreground">{translate("Record identifiers")}</summary>
                 <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-muted p-3 text-xs">
                   {selected.task
-                    ? `Task: ${selected.task.id}\nLatest activity: ${activityTime(selected.task)}`
-                    : `Session: ${selected.sessions[0]?.id}`}
+                    ? translate("Task: {{id}}\nLatest activity: {{time}}", { id: selected.task.id, time: activityTime(selected.task) })
+                    : translate("Session: {{id}}", { id: selected.sessions[0]?.id })}
                 </pre>
               </details>
             </DialogBody>

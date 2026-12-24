@@ -141,7 +141,7 @@ Distinguish resource-selection errors from backend-execution errors. For selecti
 
 Environment `config` belongs to the resource, and PATCH replaces the entire object. Read it first and preserve unrelated fields. Unlike a Workspace publication, it has no published revision; a pinned Agent definition does not isolate an existing Session from changes to its execution backend. Prefer a new Session to verify configuration changes, and update all connecting Workers after key rotation.
 
-`config.memoryAccess` accepts `read_only` or `read_write` by Store ID, but the current Managed HarnessAgent execution path mounts shared knowledge read-only. Setting `read_write` does not enable writes through that path or bind a Store. See [Memory access](/v2/en/service/memory#read-and-write-access) for the distinction between runtime reads and management API updates.
+`config.memoryAccess` accepts `read_only` or `read_write` by Store ID. Managed HarnessAgent defaults to read-only; an explicit `read_write` allows enabled memory tools to update that Session-bound Store. This does not create bindings, and unspecified Stores stay read-only. See [Memory access](/v2/en/service/memory#read-and-write-access).
 
 ## Management APIs
 

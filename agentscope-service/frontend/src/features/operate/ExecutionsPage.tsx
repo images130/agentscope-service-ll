@@ -67,12 +67,12 @@ function ExecutionCard({ group, identities }: { group: ExecutionGroup; identitie
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-slate-900">{executionLabel(group)}</span>
+            <span className="text-sm font-semibold text-slate-900">{translate(executionLabel(group))}</span>
             <Badge tone={tone(run.state)}>{run.state.replace(/_/g, ' ')}</Badge>
             <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">{translate(run.mode || '')}</span>
           </span>
           <span className="mt-1.5 block text-xs text-slate-500">
-            {tasks.length} {translate("agent step")}{tasks.length === 1 ? '' : 's'} · {attempts.length} {translate("runtime attempt")}{attempts.length === 1 ? '' : 's'} · {formatRelative(run.createdAt)}
+            {translate("{{count}} agent steps", { count: tasks.length })} · {translate("{{count}} runtime attempts", { count: attempts.length })} · {formatRelative(run.createdAt)}
           </span>
           <span className="mt-1 block truncate font-mono text-[11px] text-slate-400">
             {translate("Run")} {run.id.slice(0, 10)} {translate("· Issue")} {run.rootIssueId.slice(0, 10)}

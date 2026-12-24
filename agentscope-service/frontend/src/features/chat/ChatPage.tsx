@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+import { ChatAttachments } from './ChatAttachments';
+import { attachmentError } from './attachmentValidation';
+import type { ChatAttachment } from '@/api/chats';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, ExternalLink, MessageSquare, MoreHorizontal, Pin, PinOff, Plus, Trash2 } from 'lucide-react';
@@ -22,6 +25,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   createChat,
+  chatSubmissionError,
   deleteChat,
   listChatAgents,
   listChats,
@@ -32,13 +36,13 @@ import {
 } from '@/api/chats';
 import { getRoles } from '@/api/auth';
 import { useControlPlaneScope } from '@/app/ScopeContext';
-import { Page, PageHeader } from '@/components/Page';
+import { PageHeader } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConversationSurface } from '@/features/conversation/ConversationSurface';
 import { runtimeEventsToConversation, runtimeEventsToMessages } from '@/features/conversation/adapters';
 import type { ConversationMessage } from '@/features/conversation/model';
-import { finishesConversationTurn } from '@/features/conversation/turnState';
+import { conversationTurnError, finishesConversationTurn, hasCommittedUserInput, isInternalContextSummary } from '@/features/conversation/turnState';
 import { useSessionEvents } from '@/features/operate/lib/useSessionEvents';
 import { formatRelative } from '@/lib/format';
 
@@ -71,7 +75,7 @@ function ChatListItem({ chat, selected, disabled, onSelect, onDelete, onRestore 
   </DropdownMenu.Root>;
 }
 
-function ChatWorkspace({ chat, onChanged, initialDraft = '' }: { chat: Chat; onChanged: (chat?: Chat) => void; initialDraft?: string }) {
+function ChatWorkspace({ chat, onChanged, initialDraft = '', initialAttachments = [], initialSubmissionKey }: { chat: Chat; onChanged: (chat?: Chat) => void; initialDraft?: string; initialAttachments?: ChatAttachment[]; initialSubmissionKey?: string }) {
   const { t: translate } = useTranslation();
   const scope = useControlPlaneScope();
   const roles = getRoles().map(role => role.toLowerCase());
@@ -79,15 +83,23 @@ function ChatWorkspace({ chat, onChanged, initialDraft = '' }: { chat: Chat; onC
   const queryClient = useQueryClient();
   const [message, setMessage] = useState(initialDraft);
   const [pending, setPending] = useState(false);
+  const [attachments, setAttachments] = useState<ChatAttachment[]>(initialAttachments);
+  const [submissionKey, setSubmissionKey] = useState<string | undefined>(initialSubmissionKey);
   const [pendingAfter, setPendingAfter] = useState(0);
   const [pendingMessage, setPendingMessage] = useState('');
+  const [pendingAt, setPendingAt] = useState('');
   const [error, setError] = useState('');
-  const timeline = useSessionEvents(chat.sessionId, { chatId: chat.id, enabled: true });
+  const timeline = useSessionEvents(chat.sessionId, { chatId: chat.id, enabled: true, minimumMessages: 20 });
   const messages = runtimeEventsToMessages(timeline.events);
   const events = runtimeEventsToConversation(timeline.events);
-  const latestUserSeq = Math.max(0, ...timeline.events.filter(event => event.role === 'user').map(event => event.seq ?? 0));
+  const latestUserSeq = Math.max(0, ...timeline.events.filter(event => event.role === 'user' && !isInternalContextSummary(event)).map(event => event.seq ?? 0));
   const latestTerminalSeq = Math.max(0, ...timeline.events.filter(finishesConversationTurn).map(event => event.seq ?? 0));
   const runtimeBusy = latestUserSeq > latestTerminalSeq;
+  const turnError = conversationTurnError(timeline.events);
+  const contextOverflow = /prompt is longer than the context length|context length.*exceed|context_length_exceeded|prepared model input exceeds budget/i.test(turnError);
+  const runtimeError = contextOverflow
+    ? `${translate("Model context limit exceeded. Automatic history compaction may not free enough space for system instructions, tools, or the current input. Check the model context configuration and enabled tools; for Ollama, adjust OLLAMA_CONTEXT_LENGTH and recreate the data container before retrying.")} ${turnError}`
+    : turnError;
 
   useEffect(() => {
     setMessage(initialDraft);
@@ -110,31 +122,36 @@ function ChatWorkspace({ chat, onChanged, initialDraft = '' }: { chat: Chat; onC
   }, [pending, pendingAfter, queryClient, timeline.events]);
 
   const optimistic: ConversationMessage[] = pendingMessage &&
-    !messages.some(item => item.role === 'user' && item.blocks.some(block => block.text === pendingMessage))
+    !hasCommittedUserInput(timeline.events, pendingAfter)
     ? [{
       id: `pending-${chat.id}`,
       role: 'user',
       blocks: [{ id: `pending-text-${chat.id}`, kind: 'text', text: pendingMessage }],
-      occurredAt: new Date().toISOString(),
+      occurredAt: pendingAt,
       state: 'complete',
     }]
     : [];
 
   async function submit(value: string) {
-    if (!value.trim() || pending || runtimeBusy) return;
+    if ((!value.trim() && !attachments.length) || pending || runtimeBusy) return;
     const after = Math.max(0, ...timeline.events.map(event => event.seq ?? 0));
     setPendingAfter(after);
-    setPendingMessage(value.trim());
+    setPendingAt(new Date().toISOString());
+    setPendingMessage([value.trim(), ...attachments.map(item => item.file.name)].filter(Boolean).join('\n'));
     setPending(true);
     setError('');
     try {
-      await sendChatTurn(chat.id, value.trim());
+      const key = submissionKey || crypto.randomUUID();
+      setSubmissionKey(key);
+      await sendChatTurn(chat.id, value.trim(), attachments, key);
+      setAttachments([]);
+      setSubmissionKey(undefined);
       setMessage('');
       await timeline.refresh();
     } catch (cause) {
       setPending(false);
       setPendingMessage('');
-      setError(cause instanceof Error ? cause.message : 'Failed to send message');
+      setError(chatSubmissionError(cause));
     }
   }
 
@@ -146,8 +163,8 @@ function ChatWorkspace({ chat, onChanged, initialDraft = '' }: { chat: Chat; onC
     },
   });
 
-  return <div className="min-w-0 space-y-3">
-    <div className="flex flex-wrap items-start justify-between gap-3">
+  return <div className="flex h-full min-h-0 min-w-0 flex-col gap-3" data-chat-workspace>
+    <div className="flex shrink-0 flex-wrap items-start justify-between gap-3">
       <div>
         <h2 className="text-xl font-semibold">{chat.title}</h2>
         <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
@@ -167,16 +184,19 @@ function ChatWorkspace({ chat, onChanged, initialDraft = '' }: { chat: Chat; onC
       </div>
     </div>
     <ConversationSurface
-      className="min-h-[28rem] max-h-[calc(100dvh-15rem)]"
+      className="min-h-0 flex-1"
       messages={[...messages, ...optimistic]}
       events={events}
-      source="personal chat"
+      source={translate("Personal chat")}
       loading={timeline.loading}
-      error={error || timeline.error}
+      error={error || runtimeError || timeline.error}
       emptyMessage={translate("Start a personal conversation with {{value0}}. This Chat is separate from Issues.", { value0: (chat.agentName) })}
       composer={chat.status === 'active' ? {
         value: message,
-        onChange: setMessage,
+        onChange: value => { setMessage(value); setSubmissionKey(undefined); },
+        hasAttachments: attachments.length > 0,
+        attachments: <ChatAttachments items={attachments} disabled={pending || runtimeBusy} onRemove={id => { setAttachments(items => items.filter(item => item.id !== id)); setSubmissionKey(undefined); }} />,
+        onFiles: files => { const error = attachmentError(files, attachments.length); if (error) { setError(error); return; } setError(''); setSubmissionKey(undefined); setAttachments(items => [...items, ...files.map(file => ({ id: crypto.randomUUID(), file }))]); },
         onSubmit: submit,
         busy: pending || runtimeBusy,
         disabled: pending || runtimeBusy,
@@ -198,9 +218,11 @@ export default function ChatPage() {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [view, setView] = useState<ChatStatus>('active');
+  const [chatListOpen, setChatListOpen] = useState(false);
   const [agentId, setAgentId] = useState(params.get('agent') ?? '');
   const [draft, setDraft] = useState('');
-  const [retryDraft, setRetryDraft] = useState<{ chatId: string; text: string }>();
+  const [draftAttachments, setDraftAttachments] = useState<ChatAttachment[]>([]);
+  const [retryDraft, setRetryDraft] = useState<{ chatId: string; text: string; attachments?: ChatAttachment[]; key?: string }>();
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
   const chats = useQuery({
@@ -224,6 +246,7 @@ export default function ChatPage() {
   }, [chatId, chats.data?.items, newMode, params, setParams]);
 
   function select(chat?: Chat, startNew = false) {
+    setChatListOpen(false);
     setError('');
     setRetryDraft(undefined);
     const next = new URLSearchParams(params);
@@ -260,14 +283,16 @@ export default function ChatPage() {
   });
 
   async function start(value: string) {
-    if (!agentId || !value.trim() || creating) return;
+    if (!agentId || (!value.trim() && !draftAttachments.length) || creating) return;
     setCreating(true);
     setError('');
     let created: Chat | undefined;
+    const key = crypto.randomUUID();
     try {
-      const result = await createChat({ tenant: scope.tenant, namespace: scope.namespace, agentId, title: firstTitle(value) });
+      const result = await createChat({ tenant: scope.tenant, namespace: scope.namespace, agentId, title: firstTitle(value || draftAttachments[0]?.file.name || '') });
       created = result.chat;
-      await sendChatTurn(result.chat.id, value.trim());
+      await sendChatTurn(result.chat.id, value.trim(), draftAttachments, key);
+      setDraftAttachments([]);
       await queryClient.invalidateQueries({ queryKey: ['chats'] });
       setDraft('');
       select(result.chat);
@@ -275,10 +300,11 @@ export default function ChatPage() {
       if (created) {
         await queryClient.invalidateQueries({ queryKey: ['chats'] });
         select(created);
-        setRetryDraft({ chatId: created.id, text: value });
+        setRetryDraft({ chatId: created.id, text: value, attachments: draftAttachments, key });
+        setDraftAttachments([]);
         setDraft('');
       }
-      setError(cause instanceof Error ? cause.message : 'Failed to start Chat');
+      setError(chatSubmissionError(cause));
     } finally {
       setCreating(false);
     }
@@ -286,38 +312,42 @@ export default function ChatPage() {
 
   const availableAgents = agents.data?.items ?? [];
   const chosenAgent = availableAgents.find(agent => agent.id === agentId);
-  return <Page className="max-w-[1600px] space-y-5">
-    <PageHeader title={translate("Chat")} description={translate("Personal, multi-turn conversations with an Agent. Create an Issue when work needs shared ownership and tracking.")} actions={
+  return <div className="mx-auto flex h-full min-h-0 max-w-[1600px] flex-col gap-4 px-4 py-4 sm:px-6" data-chat-page>
+    <PageHeader className={selected ? "hidden shrink-0 lg:flex" : "shrink-0"} title={translate("Chat")} description={translate("Personal, multi-turn conversations with an Agent. Create an Issue when work needs shared ownership and tracking.")} actions={
       <Button onClick={() => select(undefined, true)}><Plus className="h-4 w-4" />{translate("New chat")}</Button>
     } />
-    {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
-    <div className="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
-      <aside className="rounded-xl border border-slate-200 bg-white p-2.5 lg:min-h-[32rem]">
-        <div className="mb-3 flex rounded-lg bg-muted p-1">
+    {error && <p role="alert" className="mb-4 text-sm text-red-600">{translate(error)}</p>}
+    {selected && <div className="flex shrink-0 items-center justify-between gap-2 lg:hidden">
+      <Button variant="outline" size="sm" aria-expanded={chatListOpen} onClick={() => setChatListOpen(value => !value)}>{translate("Conversation list")}</Button>
+      <Button size="sm" onClick={() => select(undefined, true)}><Plus className="h-4 w-4" />{translate("New chat")}</Button>
+    </div>}
+    <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]" data-chat-columns>
+      <aside className={`${selected && !chatListOpen ? "hidden lg:flex" : "flex"} min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-2.5`} data-chat-list>
+        <div className="mb-3 flex shrink-0 rounded-lg bg-muted p-1">
           {(['active', 'archived', 'deleted'] as const).map(status => <button key={status} type="button" className={`flex-1 rounded-md px-2 py-1.5 text-sm capitalize ${view === status ? 'bg-white shadow-sm' : 'text-muted-foreground'}`} onClick={() => { setView(status); select(); }}>{translate(status)}</button>)}
         </div>
         {view === 'deleted' && <p className="px-3 py-2 text-xs text-muted-foreground">{translate("Deleted chats can be restored; execution diagnostics are retained.")}</p>}
-        <div className="space-y-1">
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {(chats.data?.items ?? []).map(chat => <ChatListItem key={chat.id} chat={chat} selected={chat.id === chatId}
             disabled={remove.isPending || restore.isPending} onSelect={() => select(chat)}
             onDelete={() => remove.mutate(chat)} onRestore={() => restore.mutate(chat)} />)}
           {!chats.isLoading && !(chats.data?.items ?? []).length && <p className="px-3 py-8 text-center text-sm text-muted-foreground">{translate("No {{value0}} chats.", { value0: translate(view) })}</p>}
         </div>
       </aside>
-      {selected ? <ChatWorkspace key={selected.id} chat={selected} onChanged={select} initialDraft={retryDraft?.chatId === selected.id ? retryDraft.text : ''} /> : <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+      {selected ? <div className={`${chatListOpen ? "hidden lg:block" : "block"} min-h-0 min-w-0`}><ChatWorkspace key={selected.id} chat={selected} onChanged={select} initialDraft={retryDraft?.chatId === selected.id ? retryDraft.text : ''} initialAttachments={retryDraft?.chatId === selected.id ? retryDraft.attachments : undefined} initialSubmissionKey={retryDraft?.chatId === selected.id ? retryDraft.key : undefined} /></div> : <div className="min-h-0 space-y-5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
         <div><h2 className="text-lg font-semibold">{translate("Start a new chat")}</h2><p className="mt-1 text-sm text-muted-foreground">{translate("Choose one conversation-capable Agent. Team and Workflow work should start from an Issue.")}</p></div>
         {availableAgents.length > 0 && <label className="grid max-w-xl gap-1.5 text-sm">{translate("Agent")}<select className="h-11 rounded-lg border bg-background px-3" value={agentId} onChange={event => setAgentId(event.target.value)}>
           <option value="">{translate("Choose an Agent…")}</option>
-          {availableAgents.map(agent => <option key={agent.id} value={agent.id} disabled={agent.capability.state !== 'available'}>{agent.name}{agent.capability.state === 'available' ? '' : ` — ${agent.capability.state}`}</option>)}
+          {availableAgents.map(agent => <option key={agent.id} value={agent.id} disabled={agent.capability.state !== 'available'}>{agent.name}{agent.capability.state === 'available' ? '' : ` — ${translate(agent.capability.state)}`}</option>)}
         </select></label>}
         {chosenAgent && <div className="max-w-xl rounded-xl border p-4 text-sm"><div className="flex items-center gap-2"><MessageSquare className="h-4 w-4" /><strong>{chosenAgent.name}</strong><Badge tone={chosenAgent.capability.state === 'available' ? 'success' : 'warning'}>{translate(chosenAgent.capability.state)}</Badge></div><p className="mt-2 text-muted-foreground">{chosenAgent.description || chosenAgent.capability.reason}</p></div>}
         {availableAgents.length ? <ConversationSurface
           className="min-h-[28rem]"
           messages={[]}
           events={[]}
-          source="new personal chat"
+          source={translate("new personal chat")}
           emptyMessage={agentId ? translate("Send the first message to create this Chat.") : translate("Choose an Agent to begin.")}
-          composer={{ value: draft, onChange: setDraft, onSubmit: start, busy: creating, disabled: creating || !agentId || chosenAgent?.capability.state !== 'available', placeholder: translate("What would you like to work through?") }}
+          composer={{ value: draft, hasAttachments: draftAttachments.length > 0, attachments: <ChatAttachments items={draftAttachments} disabled={creating} onRemove={id => setDraftAttachments(items => items.filter(item => item.id !== id))} />, onFiles: files => { const error = attachmentError(files, draftAttachments.length); if (error) { setError(error); return; } setError(''); setDraftAttachments(items => [...items, ...files.map(file => ({ id: crypto.randomUUID(), file }))]); }, onChange: setDraft, onSubmit: start, busy: creating, disabled: creating || !agentId || chosenAgent?.capability.state !== 'available', placeholder: translate("What would you like to work through?") }}
         /> : !agents.isLoading && <div className="flex min-h-[24rem] flex-col items-center justify-center rounded-lg bg-slate-50/70 px-6 py-10 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-500"><MessageSquare className="h-6 w-6" strokeWidth={1.5} /></div>
           <h3 className="mt-5 text-sm font-semibold text-slate-800">{translate("No conversation-capable Agents")}</h3>
@@ -326,5 +356,5 @@ export default function ChatPage() {
         </div>}
       </div>}
     </div>
-  </Page>;
+  </div>;
 }

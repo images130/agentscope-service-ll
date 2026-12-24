@@ -228,6 +228,16 @@ public class CompactionMiddleware implements HarnessRuntimeMiddleware {
             ModelCallInput input,
             int conversationBudget,
             List<Msg> canonical) {
+        return prepareCandidate(agent, ctx, input, conversationBudget, canonical, false);
+    }
+
+    public Mono<Candidate> prepareCandidate(
+            Agent agent,
+            RuntimeContext ctx,
+            ModelCallInput input,
+            int conversationBudget,
+            List<Msg> canonical,
+            boolean force) {
         return Mono.defer(
                 () -> {
                     RuntimeContext rc = ctx == null ? RuntimeContext.empty() : ctx;
@@ -272,7 +282,8 @@ public class CompactionMiddleware implements HarnessRuntimeMiddleware {
                                     conversation,
                                     effective,
                                     agent.getName(),
-                                    rc.getSessionId() == null ? "default" : rc.getSessionId())
+                                    rc.getSessionId() == null ? "default" : rc.getSessionId(),
+                                    force)
                             .onErrorResume(
                                     error -> {
                                         if (ExceptionUtils.containsInterruptedException(error)

@@ -266,7 +266,7 @@ function PresenceDialog({
               onChange={(e) => onPlatformChange(e.target.value)}
             >
               {types.map((t) => (
-                <option key={t.type} value={t.type}>{t.label}</option>
+                <option key={t.type} value={t.type}>{translate(t.label)}</option>
               ))}
             </select>
           </div>

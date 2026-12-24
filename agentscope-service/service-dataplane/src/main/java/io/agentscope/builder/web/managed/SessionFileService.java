@@ -35,6 +35,7 @@ import org.springframework.web.server.ResponseStatusException;
 public final class SessionFileService {
     private final BaseStore store;
     private final int maxBytes;
+    private final DocumentAttachmentParser documents = new DocumentAttachmentParser();
 
     public SessionFileService(
             BaseStore store, @Value("${builder.agent-api.files.max-bytes:16777216}") int maxBytes) {
@@ -150,6 +151,26 @@ public final class SessionFileService {
                 }
                 var file = raw(session, String.valueOf(block.get("file_id")));
                 String mime = (String) file.get("media_type");
+                if (!mime.startsWith("image/")
+                        && !mime.startsWith("audio/")
+                        && !mime.startsWith("video/")) {
+                    String text =
+                            documents.extract(
+                                    (String) file.get("name"),
+                                    mime,
+                                    Base64.getDecoder().decode((String) file.get("data")));
+                    content.add(
+                            Map.of(
+                                    "type",
+                                    "text",
+                                    "text",
+                                    "\n[Attached document: "
+                                            + file.get("name")
+                                            + "]\n"
+                                            + text
+                                            + "\n[End attached document]\n"));
+                    continue;
+                }
                 String type =
                         mime.startsWith("image/")
                                 ? "image"

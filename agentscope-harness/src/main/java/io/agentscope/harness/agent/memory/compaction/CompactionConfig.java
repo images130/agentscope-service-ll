@@ -100,6 +100,11 @@ public class CompactionConfig {
             ## SUMMARY
             The most important context, decisions, reasoning, and rejected options.
 
+            ## CRITICAL FACTS AND CONSTRAINTS
+            Preserve exact user preferences, requirements, decisions, identifiers, dates, numbers,
+            paths and unresolved errors. Carry these forward from prior summaries unless later
+            messages explicitly supersede them. Do not invent facts or treat attempted work as done.
+
             ## ARTIFACTS
             Files or resources created, modified, or accessed (with specific paths and changes).
 

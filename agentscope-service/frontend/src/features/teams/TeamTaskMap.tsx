@@ -135,7 +135,7 @@ export function TeamTaskMap({
                       : step.latest.teamRole || translate("Worker")}
                   </span>
                   <Badge tone={teamTone(step.latest.status)}>
-                    {stateLabel(step.latest.status)}
+                    {translate(stateLabel(step.latest.status))}
                   </Badge>
                 </span>
                 <span className="mt-2 truncate text-sm font-medium">

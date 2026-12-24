@@ -111,13 +111,14 @@ const statusMeta: Record<string, { label: string; tone: "default" | "success" | 
 };
 
 export function WorkStatusBadge({ status, className }: { status: string; className?: string }) {
+  const { t: translate } = useTranslation();
   const meta = statusMeta[status] || {
     label: status.replace(/_/g, " "),
     tone: "default" as const,
   };
   return (
     <Badge tone={meta.tone} className={cn("capitalize", className)}>
-      {meta.label}
+      {translate(meta.label)}
     </Badge>
   );
 }

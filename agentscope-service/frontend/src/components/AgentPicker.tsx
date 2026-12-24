@@ -227,8 +227,8 @@ export function AgentPicker({
                 <span className="block truncate text-sm font-medium">{agentDisplayName(agent)}</span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {agent.agentKey || agent.id.slice(0, 8)}
-                  {agent.runtimeKind ? ` · ${agent.runtimeKind}` : ''}
-                  {agent.status && agent.status !== 'active' ? ` · ${agent.status}` : ''}
+                  {agent.runtimeKind ? ` · ${translate(agent.runtimeKind || '')}` : ''}
+                  {agent.status && agent.status !== 'active' ? ` · ${translate(agent.status || '')}` : ''}
                 </span>
               </span>
               {agent.id === value && <Check className="h-4 w-4 shrink-0 text-primary" />}
@@ -372,7 +372,7 @@ export function AgentMultiPicker({
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{agentDisplayName(agent)}</span>
-                <span className="block truncate text-xs text-muted-foreground">{agent.agentKey || agent.id.slice(0, 8)}{agent.runtimeKind ? ` · ${agent.runtimeKind}` : ''}</span>
+                <span className="block truncate text-xs text-muted-foreground">{agent.agentKey || agent.id.slice(0, 8)}{agent.runtimeKind ? ` · ${translate(agent.runtimeKind || '')}` : ''}</span>
               </span>
             </button>
           ))}

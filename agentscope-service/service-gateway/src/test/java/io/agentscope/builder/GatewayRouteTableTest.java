@@ -16,23 +16,24 @@
 package io.agentscope.builder;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.cloud.gateway.support.ServerWebExchangeUtils.PRESERVE_HOST_HEADER_ATTRIBUTE;
 
 import java.net.URI;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.route.Route;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
-@SpringBootTest(
-        classes = GatewayApp.class,
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = GatewayApp.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("test")
 @TestPropertySource(
         properties = {
@@ -117,6 +118,42 @@ class GatewayRouteTableTest {
         StepVerifier.create(routeLocator.getRoutes().map(Route::getId).collectList())
                 .assertNext(ids -> assertThat(ids).doesNotContain("endpoint-invocation"))
                 .verifyComplete();
+    }
+
+    @Test
+    void eventProxyPreservesBrowserHostForControlPlaneOriginValidation() {
+        var exchange =
+                MockServerWebExchange.from(
+                        MockServerHttpRequest.get(
+                                        "http://localhost:18080/api/v1/events?tenant=default&namespace=default")
+                                .header("Origin", "http://localhost:18080")
+                                .header("X-Builder-Environment-Key", "untrusted")
+                                .header("Sec-WebSocket-Protocol", "controlplane.v1"));
+        Route route =
+                routeLocator
+                        .getRoutes()
+                        .filter(candidate -> "control-api".equals(candidate.getId()))
+                        .single()
+                        .block();
+        assertThat(route).isNotNull();
+        StepVerifier.create(route.getPredicate().apply(exchange)).expectNext(true).verifyComplete();
+        GatewayFilterChain chain =
+                request -> {
+                    var headers = request.getRequest().getHeaders();
+                    assertThat(headers.getFirst("X-Builder-Environment-Key")).isNull();
+                    assertThat(headers.getFirst("Origin")).isEqualTo("http://localhost:18080");
+                    assertThat(headers.getFirst("Sec-WebSocket-Protocol"))
+                            .isEqualTo("controlplane.v1");
+                    return Mono.empty();
+                };
+        var filters = route.getFilters();
+        for (int i = filters.size() - 1; i >= 0; i--) {
+            var filter = filters.get(i);
+            var next = chain;
+            chain = request -> filter.filter(request, next);
+        }
+        StepVerifier.create(chain.filter(exchange)).verifyComplete();
+        assertThat(exchange.<Boolean>getAttribute(PRESERVE_HOST_HEADER_ATTRIBUTE)).isTrue();
     }
 
     private static Route find(List<Route> routes, String id) {

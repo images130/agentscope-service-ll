@@ -304,9 +304,7 @@ export default function WorkspaceDetailPage() {
               fontWeight: 600,
               cursor: 'pointer',
             }}
-          >
-            Save AGENTS.md
-          </button>
+          > {translate("Save AGENTS.md")} </button>
         </div>
       )}
 

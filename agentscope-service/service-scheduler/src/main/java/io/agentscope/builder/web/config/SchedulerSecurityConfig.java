@@ -69,9 +69,10 @@ public class SchedulerSecurityConfig {
                         auth ->
                                 auth.pathMatchers("/actuator/health", "/actuator/info")
                                         .permitAll()
-                                        .pathMatchers(
-                                                "/api/channels/feishu/*/callback",
-                                                "/api/channels/wecom/*/callback")
+                                        // The scheduler only exposes channel callback controllers;
+                                        // channel CRUD remains on the control plane behind the
+                                        // gateway.
+                                        .pathMatchers("/api/channels/**")
                                         .permitAll()
                                         .pathMatchers("/api/internal/**")
                                         .hasRole("INTERNAL")

@@ -126,7 +126,7 @@ function InstanceCard({ instance }: { instance: CatalogAgentInstance }) {
             {instance.frameworkVersion ? ` ${instance.frameworkVersion}` : ""} {translate("· generation")} {instance.generation}
           </div>
         </div>
-        <Badge tone={healthTone(instance.health)}>{instance.health}</Badge>
+        <Badge tone={healthTone(instance.health)}>{translate(instance.health)}</Badge>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
         <div>
@@ -327,9 +327,9 @@ export default function AgentCatalogDetailPage() {
                 {value.name}
               </h1>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <Badge>{bindingLabel(runtimeKind || "Agent")}</Badge>
+                <Badge>{translate(bindingLabel(runtimeKind || "Agent"))}</Badge>
                 <Badge tone={readinessTone(currentOverview?.readiness.state)}>
-                  {currentOverview?.readiness.state || translate("Observing")}
+                  {translate(currentOverview?.readiness.state || "Observing")}
                 </Badge>
                 <span>{translate(value.status || '')}</span>
                 <span>{value.agentKey}</span>
@@ -404,7 +404,7 @@ export default function AgentCatalogDetailPage() {
             onClick={() => setTab(item.id)}
             className={`shrink-0 border-b-2 px-4 py-3 text-sm transition-colors ${tab === item.id ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
           >
-            {item.label}
+            {translate(item.label)}
           </button>
         ))}
       </nav>
@@ -489,7 +489,7 @@ export default function AgentCatalogDetailPage() {
                 <CardContent className="space-y-3 text-sm">
                   <div className="flex justify-between gap-2">
                     <span className="text-muted-foreground">{translate("Availability")}</span>
-                    <span>{currentOverview?.readiness.state || translate("Unknown")}</span>
+                    <span>{translate(currentOverview?.readiness.state || "Unknown")}</span>
                   </div>
                   <div className="flex justify-between gap-2">
                     <span className="text-muted-foreground">{translate("Execution")}</span>
@@ -564,7 +564,7 @@ export default function AgentCatalogDetailPage() {
                 to={scope.scopedPath(`${base}/definition/${item.id}`)}
                 className={`shrink-0 rounded-lg px-4 py-2.5 text-sm ${section === item.id ? "bg-indigo-50 font-semibold text-primary" : "text-muted-foreground hover:bg-muted"}`}
               >
-                {item.label}
+                {translate(item.label)}
               </Link>
             ))}
           </nav>
@@ -602,9 +602,9 @@ export default function AgentCatalogDetailPage() {
                 <CardHeader>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <CardTitle>{bindingLabel(binding.kind)}</CardTitle>
+                      <CardTitle>{translate(bindingLabel(binding.kind))}</CardTitle>
                       <CardDescription className="mt-1">
-                        {bindingDescription(binding.kind)}
+                        {translate(bindingDescription(binding.kind))}
                       </CardDescription>
                     </div>
                     <div className="flex items-center gap-2">

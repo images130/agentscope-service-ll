@@ -92,6 +92,7 @@ services:
       BUILDER_MODEL_PROVIDER: ${BUILDER_MODEL_PROVIDER:-ollama}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen4:35b-a3b}
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-8192}
     healthcheck:
       << : *plane-health
     depends_on:

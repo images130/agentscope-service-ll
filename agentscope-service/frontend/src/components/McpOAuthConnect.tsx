@@ -194,7 +194,7 @@ export default function McpOAuthConnect({ server, onClose, onConnected }: Props)
         <p className="mb-4 break-all text-sm text-slate-500">{server.url}</p>
         <div className="flex items-end gap-3"><label className="flex-1">{translate("Vault")}<select style={field} value={vaultId} disabled={disabled} onChange={e => setVaultId(e.target.value)}><option value="">{translate("Select a Vault")}</option>{vaults.map(v => <option key={v.id} value={v.id}>{v.displayName}</option>)}</select></label><button style={button} disabled={disabled} onClick={() => void create()}>{translate("Create Vault")}</button></div>
         <p className="my-3 text-sm text-slate-500">{translate("Choose who can use this account by choosing its Vault. Agents and sessions using this Vault can access the authorized MCP endpoint.")}</p>
-        {error && <p role="alert" className="my-3 text-red-700">{error}</p>}
+        {error && <p role="alert" className="my-3 text-red-700">{translate(error)}</p>}
         {notice && <p role="status" className="my-3 text-emerald-800">{translate(notice || '')}</p>}
         {loading && <p>{translate("Loading…")}</p>}
         {managedGitHub && <div className="my-4 rounded-md bg-slate-50 p-3 text-sm">

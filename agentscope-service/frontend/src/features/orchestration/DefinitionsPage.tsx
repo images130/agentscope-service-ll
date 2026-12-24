@@ -534,10 +534,10 @@ function WorkflowDetail({ id }: { id: string }) {
             {definition.name}
             <Badge>
               {definition.archivedAt
-                ? "Archived"
+                ? translate("Archived")
                 : selectedRevision
-                  ? `Published v${versions[0].revision}`
-                  : "Unpublished"}
+                  ? translate("Published v{{revision}}", { revision: versions[0].revision })
+                  : translate("Unpublished")}
             </Badge>
           </span>
         }

@@ -69,27 +69,36 @@ public class ManagedEventOutbox {
 
     /** Called inside the source-event transaction. Failure must roll it back. */
     public void enqueue(SessionEventDto event, SessionEventScope scope) {
-        if (scope == null || !scope.managed()) return;
+        if (scope == null) scope = SessionEventScope.NONE;
+        if (!scope.managed()
+                && !scope.equals(SessionEventScope.NONE)
+                && !scope.equals(SessionEventScope.NONE.forNativeFact()))
+            throw new IllegalArgumentException("Incomplete managed event fence");
+        String attemptId = scope.managed() ? scope.attemptId() : "";
         if (!TransactionSynchronizationManager.isActualTransactionActive())
             throw new IllegalStateException("Mirror outbox requires the source event transaction");
         String report = json(client.sessionEventReport(event, scope));
         var old = events.findById(event.id());
         if (old.isPresent()) {
             if (!old.get().sessionId.equals(event.sessionId())
-                    || !old.get().attemptId.equals(scope.attemptId())
+                    || !old.get().attemptId.equals(attemptId)
                     || !tree(old.get().reportJson).equals(tree(report)))
                 throw new IllegalStateException(
                         "Mirror event identity or fence changed: " + event.id());
             return;
         }
-        var fence = lockFence(event.sessionId(), scope.attemptId());
-        if (fence.sealed || (fence.closing && !scope.nativeFact()))
-            throw new IllegalStateException(
-                    "Managed Attempt events are permanently sealed: " + scope.attemptId());
+        // Ordinary Chat has no task attempt. It still needs durable messages and errors.
+        // Task events retain the original immutable fence and sealing checks.
+        if (scope.managed()) {
+            var fence = lockFence(event.sessionId(), scope.attemptId());
+            if (fence.sealed || (fence.closing && !scope.nativeFact()))
+                throw new IllegalStateException(
+                        "Managed Attempt events are permanently sealed: " + scope.attemptId());
+        }
         var row = new SessionEventOutboxEntity();
         row.eventId = event.id();
         row.sessionId = event.sessionId();
-        row.attemptId = scope.attemptId();
+        row.attemptId = attemptId;
         row.eventSeq = event.seq();
         row.reportJson = report;
         row.createdAt = System.currentTimeMillis();

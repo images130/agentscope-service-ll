@@ -176,7 +176,7 @@ export function WorkflowExecution({
                     field === "input" ? node.input : node.output,
                     null,
                     2,
-                  ) || "Not recorded"}
+                  ) || translate("Not recorded")}
                 </pre>
               </details>
             ))}

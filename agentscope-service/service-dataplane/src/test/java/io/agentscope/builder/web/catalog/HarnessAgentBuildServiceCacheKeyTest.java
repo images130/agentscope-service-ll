@@ -16,6 +16,7 @@
 package io.agentscope.builder.web.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.agentscope.builder.web.managed.ManagedSessionDto;
 import io.agentscope.builder.web.managed.SessionAgentBuildSpec;
@@ -40,11 +41,16 @@ class HarnessAgentBuildServiceCacheKeyTest {
             new SessionAgentBuildSpec(1, "env-1", null, null, null, null);
 
     private static ManagedSessionDto session(String sessionId, String externalKey) {
+        return session("owner-1", "bbb", sessionId, externalKey);
+    }
+
+    private static ManagedSessionDto session(
+            String ownerId, String agentId, String sessionId, String externalKey) {
         return new ManagedSessionDto(
                 sessionId,
-                "owner-1",
-                "bbb",
-                "owner-1",
+                ownerId,
+                agentId,
+                ownerId,
                 1,
                 "latest",
                 null,
@@ -58,6 +64,75 @@ class HarnessAgentBuildServiceCacheKeyTest {
                 0L,
                 0L,
                 null);
+    }
+
+    @Test
+    void explicitOllamaModelUsesNativeContextOptions() {
+        var factory =
+                new HarnessAgentBuildService(
+                        java.util.Optional.empty(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+        factory.setOllamaOptions(
+                io.agentscope.extensions.model.ollama.options.OllamaOptions.builder()
+                        .numCtx(16384)
+                        .build());
+        var resolved = factory.resolveModel("ollama:qwen4:35b-a3b");
+        assertThat(resolved.getModelName()).isEqualTo("qwen4:35b-a3b");
+        var options =
+                (io.agentscope.extensions.model.ollama.options.OllamaOptions)
+                        org.springframework.test.util.ReflectionTestUtils.getField(
+                                resolved, "defaultOptions");
+        assertThat(options.getNumCtx()).isEqualTo(16384);
+        assertThat(resolved.getContextWindowSize()).isEqualTo(16384);
+    }
+
+    @Test
+    void runtimeIdAcceptsNamespaceOwnersAndRemainsStable() {
+        var source = session("namespace:default:default", "agent-1", "sess-1", null);
+        String id = HarnessAgentBuildService.sessionLogAgentId(source);
+        assertThat(io.agentscope.core.agent.AgentBase.normalizeAgentId(id)).isEqualTo(id);
+        assertThat(HarnessAgentBuildService.sessionLogAgentId(source)).isEqualTo(id);
+        assertThat(id).startsWith("dpa-");
+    }
+
+    @Test
+    void validLegacyRuntimeIdsKeepTheirNativeSessionLogs() {
+        assertThat(HarnessAgentBuildService.sessionLogAgentId(session("s1", null)))
+                .isEqualTo("dpa-owner-1-bbb-s1");
+    }
+
+    @Test
+    void encodedRuntimeIdsSeparateOwnersAgentsSessionsAndAmbiguousDelimiters() {
+        var first = session("namespace:a-b", "c", "s", null);
+        String id = HarnessAgentBuildService.sessionLogAgentId(first);
+        for (var other :
+                List.of(
+                        session("namespace:a", "b-c", "s", null),
+                        session("namespace:other", "c", "s", null),
+                        session("namespace:a-b", "other", "s", null),
+                        session("namespace:a-b", "c", "other", null))) {
+            assertThat(HarnessAgentBuildService.sessionLogAgentId(other)).isNotEqualTo(id);
+        }
+    }
+
+    @Test
+    void longAndPathLikeIdentifiersProduceBoundedSafeRuntimeIds() {
+        for (String owner : List.of("owner".repeat(100), "../owner", "用户:默认")) {
+            String id =
+                    HarnessAgentBuildService.sessionLogAgentId(
+                            session(owner, "agent-1", "sess-1", null));
+            assertThat(io.agentscope.core.agent.AgentBase.normalizeAgentId(id)).isEqualTo(id);
+            assertThat(id.length()).isLessThanOrEqualTo(255);
+        }
     }
 
     @Test
@@ -115,9 +190,57 @@ class HarnessAgentBuildServiceCacheKeyTest {
 
     @Test
     void sharedKnowledgeCannotBeUsedToPublishPrivateWork() {
-        assertThat(HarnessAgentBuildService.sharedKnowledgeAccess(List.of("knowledge")))
+        assertThat(HarnessAgentBuildService.sharedKnowledgeAccess(null, List.of("knowledge")))
                 .containsEntry("knowledge", "read_only");
-        assertThat(HarnessAgentBuildService.sharedKnowledgeAccess(null)).isEmpty();
+        assertThat(HarnessAgentBuildService.sharedKnowledgeAccess(null, null)).isEmpty();
+    }
+
+    @Test
+    void explicitEnvironmentAccessOnlyEnablesBoundStores() {
+        var environment =
+                new io.agentscope.builder.web.managed.EnvironmentDto(
+                        "env",
+                        "local",
+                        "local",
+                        Map.of("memoryAccess", Map.of("plan", "read_write", "other", "read_write")),
+                        "owner",
+                        null,
+                        0,
+                        0,
+                        null);
+        assertThat(
+                        HarnessAgentBuildService.sharedKnowledgeAccess(
+                                environment, List.of("plan", "reference")))
+                .containsExactlyInAnyOrderEntriesOf(
+                        Map.of("plan", "read_write", "reference", "read_only"));
+        var invalid =
+                new io.agentscope.builder.web.managed.EnvironmentDto(
+                        "env",
+                        "local",
+                        "local",
+                        Map.of("memoryAccess", Map.of("plan", "writable")),
+                        "owner",
+                        null,
+                        0,
+                        0,
+                        null);
+        assertThatThrownBy(
+                        () ->
+                                HarnessAgentBuildService.sharedKnowledgeAccess(
+                                        invalid, List.of("plan")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void managedGuidanceDistinguishesPermissionsAndStopsUnchangedRetries() {
+        assertThat(HarnessAgentBuildService.managedMemoryGuidance())
+                .contains(
+                        "workspace-relative",
+                        "Do not repeat unchanged failed",
+                        "oldText",
+                        "end the turn",
+                        "never bypass",
+                        "user-requested");
     }
 
     @Test

@@ -22,7 +22,7 @@ const { chromium, expect } = require('@playwright/test');
 // All HTTP and WebSocket requests are intercepted. No HTTP server is started.
 const assets = path.resolve(__dirname, '../../service-controlplane/ui');
 const output = process.env.CONSOLE_SCREENSHOT_DIR || path.join(os.tmpdir(), 'agentscope-console-ui');
-const origin = 'http://agentscope.test';
+const origin = 'https://agentscope.test';
 const roles = ['admin', 'developer', 'member', 'operator'];
 const account = { userId: 'preview-user', username: 'admin', displayName: 'Profile', roles, isAdmin: true };
 const namespace = { tenant: 'default', name: 'default', displayName: 'Default', kind: 'shared', roles, owner: account.userId, archived: false, version: 1, memberCount: 1, canManage: true };
@@ -36,7 +36,7 @@ function fixture(url) {
   if (url === '/api/user/channel-connections') return { identities: [], subscriptions: [] };
   if (['/api/admin/users', '/api/workspaces', '/api/environments', '/api/memory-stores', '/api/vaults', '/api/channels'].includes(url)) return [];
   if (url === '/api/v1/me/namespaces' || url === '/api/v1/namespaces') return { items: [namespace] };
-  return { items: [], profiles: [], pools: [], hosts: [], total: 0 };
+  return { items: [], bindings: [], profiles: [], pools: [], hosts: [], total: 0 };
 }
 
 async function contextFor(browser, authenticated) {
@@ -97,7 +97,7 @@ async function main() {
       if (route === '/work/chat') await expect(page.getByRole('heading', { name: '没有支持对话的智能体' })).toBeVisible();
       if (route === '/agent-center/agents') await expect(page.getByText('还没有智能体', { exact: true })).toBeVisible();
       if (route === '/work/issues') await expect(page.getByText('在此命名空间创建第一个事项，持续跟进工作进展。', { exact: true })).toBeVisible();
-      expect(await page.locator('main').innerText(), route).not.toMatch(untranslated);
+      expect(await page.locator('body').innerText(), route).not.toMatch(untranslated);
       if (route === '/work/chat') {
         const language = page.getByRole('button', { name: '语言', exact: true });
         const metrics = await language.evaluate(node => ({ size: getComputedStyle(node).fontSize, height: node.getBoundingClientRect().height }));
@@ -114,6 +114,157 @@ async function main() {
       }
       console.log('PASS ' + route);
     }
+
+    // Verify the real Chat error state without opening a server port.
+    const failedChat = { id: 'failed-chat', tenant: 'default', namespace: 'default', agentId: 'agent', agentName: '本地模型',
+      sessionId: 'failed-session', title: '上下文错误回归', status: 'active', pinned: false, version: 1,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    await context.route('**/api/v1/chats?*', route => route.fulfill({ json: { items: [failedChat] } }));
+    await context.route('**/api/v1/sessions/failed-session/events?*', route => route.fulfill({ json: { events: [
+      { id: 1, seq: 1, eventType: 'user.message', role: 'user', content: '你好' },
+      { id: 2, seq: 2, eventType: 'session.error', role: 'system', content: 'the prompt is longer than the context length currently available to the model' },
+      { id: 3, seq: 3, eventType: 'session.status_terminated', role: 'system' },
+    ] } }));
+    await page.goto(origin + '/work/chat?chat=failed-chat');
+    await expect(page.getByRole('alert')).toContainText('模型上下文容量不足');
+    await expect(page.getByRole('textbox')).toBeEnabled();
+    await expect(page.getByRole('alert')).toContainText('OLLAMA_CONTEXT_LENGTH');
+    await page.screenshot({ path: path.join(output, 'agentscope-chat-context-error.png'), fullPage: true });
+    console.log('PASS Chat runtime error alert and composer recovery');
+    await context.route('**/api/v1/sessions/failed-session/events?*', route => route.fulfill({ json: { events: [
+      { seq: 1, eventType: 'agent.thread_context_compacted', role: 'assistant' },
+      { seq: 2, eventType: 'user.message', role: 'user', content: 'You are in the middle of a conversation that has been summarized.', frameworkMeta: { message_id: 'item___compaction_summary__:fixture' } },
+      { seq: 3, eventType: 'user.message', role: 'user', content: '你好' },
+      { seq: 4, eventType: 'event_delta', frameworkMeta: { public_event: { type: 'item.delta', payload: { item_id: 'assistant-item', content: [{ type: 'text', text: '你好' }] } } } },
+      { seq: 5, eventType: 'agent.message', role: 'assistant', content: '你好，模型已正常回复。', frameworkMeta: { message_id: 'assistant-item' } },
+      { seq: 6, eventType: 'session.status_idle', role: 'system' },
+    ] } }));
+    await page.reload();
+    await expect(page.getByText('你好，模型已正常回复。', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-message-id]')).toHaveCount(2);
+    await expect(page.getByText('You are in the middle of a conversation that has been summarized.', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('textbox')).toBeEnabled();
+    await page.screenshot({ path: path.join(output, 'agentscope-chat-summary-fixed.png'), fullPage: true });
+    console.log('PASS Chat hides internal summaries and merges native streamed replies');
+
+    // Delta-heavy history must hydrate readable turns without requiring a click.
+    const history = [];
+    for (let turn = 0; turn < 35; turn += 1) {
+      history.push({ seq: history.length + 1, eventType: 'user.message', role: 'user', content: `历史问题 ${turn}` });
+      for (let n = 0; n < 150; n += 1) history.push({ seq: history.length + 1, eventType: 'event_delta' });
+      history.push({ seq: history.length + 1, eventType: 'agent.message', role: 'assistant', content: `历史回答 ${turn}。这是一段用于验证滚动位置的回答。` });
+      history.push({ seq: history.length + 1, eventType: 'session.status_idle', role: 'system' });
+    }
+    let olderReads = 0;
+    await context.route('**/api/v1/sessions/failed-session/events?*', async route => {
+      const params = new URL(route.request().url()).searchParams;
+      const before = params.get('before');
+      if (before) olderReads += 1;
+      const after = params.get('after');
+      const rows = history.filter(item => (!before || item.seq < Number(before)) && (!after || item.seq > Number(after)));
+      await route.fulfill({ json: { events: after ? rows.slice(0, Number(params.get('limit'))) : rows.slice(-Number(params.get('limit'))) } });
+    });
+    await page.reload();
+    await expect.poll(() => page.locator('[data-message-id]').count()).toBeGreaterThanOrEqual(20);
+    await expect(page.getByText('历史回答 34。这是一段用于验证滚动位置的回答。', { exact: true })).toBeVisible();
+    const scroll = page.locator('[data-conversation-scroll]');
+    const anchor = await scroll.evaluate(node => {
+      node.scrollTop = 50;
+      const row = Array.from(node.querySelectorAll('[data-message-id]')).find(row => row.getBoundingClientRect().bottom > node.getBoundingClientRect().top + 50);
+      return { id: row.dataset.messageId, top: row.getBoundingClientRect().top };
+    });
+    await expect.poll(() => page.locator('[data-message-id]').count()).toBeGreaterThan(25);
+    const anchoredTop = await page.locator('[data-message-id]').evaluateAll((rows, id) => rows.find(row => row.dataset.messageId === id).getBoundingClientRect().top, anchor.id);
+    expect(Math.abs(anchoredTop - anchor.top)).toBeLessThan(5);
+    await expect(page.getByRole('button', { name: '回到最新', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '回到最新', exact: true }).click();
+    await expect(page.getByText('历史回答 34。这是一段用于验证滚动位置的回答。', { exact: true })).toBeVisible();
+    expect(olderReads).toBeGreaterThan(0);
+    const listBox = await page.locator('[data-chat-list]').boundingBox();
+    const workspaceBox = await page.locator('[data-chat-workspace]').boundingBox();
+    expect(Math.abs(listBox.y - workspaceBox.y)).toBeLessThan(2);
+    expect(Math.abs(listBox.height - workspaceBox.height)).toBeLessThan(2);
+    expect(workspaceBox.y + workspaceBox.height).toBeLessThanOrEqual(1000);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+    await page.screenshot({ path: path.join(output, 'agentscope-chat-history-desktop.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect.poll(() => page.locator('aside').first().evaluate(node => node.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: path.join(output, 'agentscope-chat-history-mobile.png'), fullPage: true });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    console.log('PASS message-aware hydration, automatic older history, scroll anchor and jump to latest');
+
+
+
+    let fileUploads = 0;
+    let attachmentSends = 0;
+    let attachmentKey;
+    await context.route('**/api/v1/chats/failed-chat/files*', async route => {
+      fileUploads += 1;
+      const headers = route.request().headers();
+      expect(headers['idempotency-key']).toBeTruthy();
+      return route.fulfill({ status: 201, json: { file_id: `file-${fileUploads}`, name: decodeURIComponent(headers['x-file-name']), media_type: headers['content-type'] } });
+    });
+    await context.route('**/api/v1/chats/failed-chat/turns*', async route => {
+      attachmentSends += 1;
+      const request = route.request();
+      expect(request.postDataJSON().fileIds).toHaveLength(2);
+      if (attachmentSends === 1) {
+        attachmentKey = request.headers()['idempotency-key'];
+        return route.fulfill({ status: 422, json: { error: JSON.stringify({ detail: 'No readable text found. Scanned documents require OCR; upload page images to a vision model.' }) } });
+      }
+      expect(request.headers()['idempotency-key']).toBe(attachmentKey);
+      history.push({ seq: history.length + 1, eventType: 'user.message', role: 'user', content: 'Review attachments', frameworkMeta: { message_id: 'attachment-message', public_event: { type: 'item.completed', payload: { item: { content: [
+        { type: 'text', text: 'Review attachments' },
+        { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3ioAAAAASUVORK5CYII=' } },
+        { type: 'text', text: '\n[Attached document: source.txt]\nSource fact 42\n[End attached document]\n' },
+      ] } } } } });
+      return route.fulfill({ status: 202, json: { status: 'running' } });
+    });
+    await page.locator('input[type=file]').setInputFiles({ name: 'source.txt', mimeType: 'text/plain', buffer: Buffer.from('Source fact 42') });
+    await page.getByRole('textbox').evaluate(node => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3ioAAAAASUVORK5CYII='), character => character.charCodeAt(0))], 'pasted.png', { type: 'image/png' }));
+      node.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+    });
+    await expect(page.getByText('source.txt', { exact: true })).toBeVisible();
+    await expect(page.getByText('pasted.png', { exact: true })).toBeVisible();
+    await expect.poll(() => page.locator('aside').first().evaluate(node => node.getBoundingClientRect().left)).toBeGreaterThanOrEqual(0);
+    await page.screenshot({ path: path.join(output, 'agentscope-chat-attachments.png'), fullPage: true });
+    await page.getByRole('button', { name: '发送消息', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('未提取到可读文字');
+    await expect(page.getByText('source.txt', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '发送消息', exact: true }).click();
+    await expect(page.getByAltText('已附图片', { exact: true })).toBeVisible();
+    await expect(page.locator('summary').filter({ hasText: 'source.txt' })).toBeVisible();
+    // The durable user echo arrives while the model remains busy, before a terminal event.
+    await expect(page.getByText('Review attachments', { exact: true })).toHaveCount(1);
+    await expect(page.getByRole('textbox')).toBeDisabled();
+    history.push({ seq: history.length + 1, eventType: 'session.status_idle', role: 'system' });
+    expect(fileUploads).toBe(2);
+    expect(attachmentSends).toBe(2);
+    console.log('PASS file selection, clipboard image, readable errors, retry keys and attachment history');
+
+    await context.route('**/api/v1/agents/i18n-agent**', async route => {
+      const pathname = new URL(route.request().url()).pathname;
+      const agent = { id: 'i18n-agent', agentKey: 'i18n-agent', displayName: 'Local model', tenant: 'default', namespace: 'default', status: 'active', version: 1 };
+      const definition = { id: agent.id, name: agent.displayName, model: 'ollama:qwen4:35b-a3b', system: 'Keep my instructions', tools: [], skills: [], mcpServers: [], tierForCurrentUser: 'EDIT' };
+      if (pathname.endsWith('/overview')) return route.fulfill({ json: { readiness: { state: 'ready' }, bindings: { total: 1, enabled: 1 }, instances: { total: 0, healthy: 0 }, sessions: { active: 0, history: 0 }, usage: { totalTokens: 0 }, entrypoints: { total: 0 }, telemetry: {} } });
+      const body = pathname.endsWith('/definition') ? { definition } : pathname.endsWith('/bindings') ? { items: [{ id: 'local', kind: 'managed', enabled: true }] } : pathname.endsWith('/i18n-agent') ? { agent } : { items: [], versions: [], bindings: [] };
+      return route.fulfill({ json: body });
+    });
+    await page.goto(origin + '/agent-center/agents/i18n-agent/definition/behavior');
+    for (const name of ['Overview', 'Activity', 'Definition', 'Runtime configuration', 'Connections', 'Settings', 'Behavior', 'Workspace', 'Skills', 'Tools & MCP', 'Subagents', 'Versions']) {
+      await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
+      await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+    }
+    await expect(page.getByText('Local model', { exact: true }).first()).toBeVisible();
+    await page.screenshot({ path: path.join(output, 'agentscope-agent-definition-zh.png'), fullPage: true });
+    await switchLanguage(page, 'en');
+    await expect(page.getByRole('link', { name: 'Behavior', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Runtime configuration', exact: true })).toBeVisible();
+    await switchLanguage(page, 'zh-CN');
+    console.log('PASS populated Agent detail navigation translates in both languages');
 
     await page.goto(origin + '/settings/profile');
     const displayName = page.getByLabel('显示名称', { exact: true });

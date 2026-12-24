@@ -142,3 +142,37 @@ From `agentscope-service/frontend`, run `npm test`, `npm run lint`, `npm run bui
 After editing frontend source, rebuild the console from the repository root: `docker compose -f agentscope-service/docker-compose.yml up -d --build control`.
 
 Frontend dependency installation uses the public npm registry configured in `agentscope-service/frontend/.npmrc`. Keep public dependency `resolved` URLs in `package-lock.json` accessible without authentication; host-specific private registry URLs can cause Docker `npm ci` to fail with E401. Do not copy host npm credentials into images.
+
+## Managed sessions without replies (local fixes)
+
+Healthy containers or a reachable Ollama model list do not prove that a Turn executed. A Dataplane `Invalid agentId` error containing `namespace:...` occurs before model invocation: Service concatenated a namespace owner into an internal ID restricted to safe path characters. The local fix preserves valid legacy IDs and deterministically encodes invalid or oversized tuples. Runtime instances and native logs use the same ID; database Agent/Session IDs and core validation stay unchanged. This failure is independent of the Ollama adapter.
+
+For `/api/v1/events` WebSocket 403 responses, check whether the browser Origin matches the forwarded Host. The control-api route uses `PreserveHostHeader` to retain the external Host while still stripping internal authentication headers and Environment keys. Keep control-plane origin and identity checks enabled.
+
+After backing up non-persistent workspace files, rebuild data and gateway yourself: `docker compose -f agentscope-service/docker-compose.yml up -d --build data gateway`. Verify a new session's actual reply and event connection afterwards; offline regression tests do not establish live model interoperability.
+
+### Ollama context overflow and Chat errors
+
+Ordinary Chat messages and failures use the durable outbox to reach the control plane. Task sessions retain their attempt/generation/turn fences. A `session.error` displays the failure and ends the pending turn. Refresh a stale page before retrying; events skipped before this upgrade are not automatically backfilled.
+
+The data plane uses native `OllamaOptions.numCtx`, defaulting to `8192`, for both its default model and explicit Agent models named `ollama:<model>`. The same value is supplied as native model `contextWindowSize` metadata so Harness budgets and Ollama requests agree. Context includes system instructions, tool schemas, history and current input, with room needed for output. It is separate from the maximum output token setting.
+
+From the repository root in PowerShell, build the changes and let the operator update containers:
+
+```powershell
+$env:OLLAMA_CONTEXT_LENGTH = "8192"
+docker compose -f agentscope-service/docker-compose.yml build data control
+docker compose -f agentscope-service/docker-compose.yml up -d --no-deps data control
+```
+
+Source and frontend changes require a build. Later changes to this variable alone require recreating data through `up`, without rebuilding. Alternatively set `OLLAMA_CONTEXT_LENGTH=8192` in `agentscope-service/.env`, the Compose project directory; an existing shell variable takes precedence. Direct Java runs accept `builder.ollama.context-length` or `OLLAMA_CONTEXT_LENGTH`. Requests send `options.num_ctx`, so Windows global environment changes and Ollama restarts are unnecessary.
+
+Harness automatically compacts older conversation at the final model-request boundary. It subtracts system instructions, injected materials, tool schemas, an output reserve and a safety margin before computing the conversation allowance. Compression preserves a summary and recent turns; it does not delete the durable Chat event history. Without model window metadata the budget cannot follow the actual Ollama request capacity. Even after compression, required instructions, a large current input, tool results or a failed summary can still exceed the limit. Check enabled tools and injected material, verify the loaded model window, then adjust context capacity if resources permit. There is no need to routinely delete Chat history. After a request, inspect `context_length` from `http://127.0.0.1:11434/api/ps` to verify the loaded value. Larger context increases KV cache memory/VRAM requirements and long-input processing time, may cause more CPU offload, reduce concurrency or fail to load under memory pressure. It does not inherently improve model capability; avoid jumping to the model's advertised maximum.
+
+Chat identifies internal compaction summaries by their reserved native message IDs and excludes them from user messages while retaining raw diagnostic events. Compaction lifecycle events do not create empty assistant bubbles. Native text deltas merge by item ID and the final message replaces the streamed prefix without duplicating replies.
+
+### Chat history navigation
+
+Chat initially reads enough event pages to display at least 20 readable user/assistant messages when available, rather than treating 100 streaming events as a conversation page. Each load is capped at 20 pages of 500 events; extremely long streams may require another load. Scrolling near the top automatically loads older history and preserves the visible message position. A manual load button remains as a fallback. New replies follow the viewport only while it is near the bottom; use **Jump to latest** while reading earlier messages. The conversation panel fills the available viewport and the input grows across multiple lines. Event diagnostics remain available separately.
+
+The chat list and conversation workspace share the available viewport height and scroll independently. On narrow screens, switch between the conversation list and the selected chat. Console source translations can be checked from `agentscope-service/frontend` with `npm run check:i18n`; after building, `npm run test:i18n:offline` verifies language switching and responsive chat behavior without starting a server.

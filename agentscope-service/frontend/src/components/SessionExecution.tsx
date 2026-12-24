@@ -95,10 +95,10 @@ export default function SessionExecution({ sessionId, readOnly = false }: { sess
   }
   return <section style={{ padding: 24, maxWidth: 1100 }}>
     <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-      <h2>{translate("Execution")}</h2><span role="status">{connection}</span>
+      <h2>{translate("Execution")}</h2><span role="status">{translate(connection)}</span>
       <button onClick={() => setRevision(v => v + 1)}>{translate("Refresh")}</button>
     </div>
-    {error && <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>}
+    {error && <p role="alert" style={{ color: '#b91c1c' }}>{translate(error)}</p>}
     {!readOnly && <form onSubmit={e => { e.preventDefault(); void send(); }}>
       <textarea aria-label={translate("New turn message")} value={message} onChange={e => setMessage(e.target.value)} style={{ width: '100%', minHeight: 70 }} />
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

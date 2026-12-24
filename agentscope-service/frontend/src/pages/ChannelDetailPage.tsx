@@ -288,7 +288,7 @@ export default function ChannelDetailPage() {
     <div className="console-page-legacy" style={S.root}>
       <button style={S.backLink} onClick={() => navigate('/agent-center/entrypoints')}>{translate("← All channels")}</button>
       <h1 style={S.title}>{channelId}</h1>
-      <div style={S.subtle}>连接平台、配置工作接待，并按已授权的工作关联回传消息。</div>
+      <div style={S.subtle}>{translate("Connect the platform, configure work intake, and deliver messages through authorized work associations.")}</div>
 
       {err && <div style={{ ...S.err, marginTop: 16 }}>{err}</div>}
       {info && <div style={{ ...S.ok, marginTop: 16 }}>{info}</div>}
@@ -298,7 +298,7 @@ export default function ChannelDetailPage() {
         <>
           <div style={{ ...S.section, marginTop: 18 }}>
             <div style={S.sectionHead}>
-              <h2 style={S.sectionTitle}>平台连接与普通会话</h2>
+              <h2 style={S.sectionTitle}>{translate("Platform connection and personal chats")}</h2>
               <span style={S.badge}>{translate(status || '')}</span>
               {detail.lastError ? <span style={{ ...S.badge, color: '#dc2626' }}>{detail.lastError}</span> : null}
               <span style={{ flex: 1 }} />
@@ -311,7 +311,7 @@ export default function ChannelDetailPage() {
               <div>
                 <label style={S.field}>{translate("Platform")}</label>
                 <select style={S.input} value={type} onChange={e => onTypeChange(e.target.value)}>
-                  {types.map(t => <option key={t.type} value={t.type}>{t.label}</option>)}
+                  {types.map(t => <option key={t.type} value={t.type}>{translate(t.label)}</option>)}
                 </select>
               </div>
               <div>
@@ -325,7 +325,7 @@ export default function ChannelDetailPage() {
                 </select>
               </div>
               <div style={{ gridColumn: '1 / span 2' }}>
-                <label style={S.field}>{translate("普通私聊默认 Agent")}</label>
+                <label style={S.field}>{translate("Default Agent for personal direct chats")}</label>
                 <AgentPicker value={defaultAgentId} onChange={setDefaultAgentId} aria-label={translate("Channel default Agent")} />
               </div>
             </div>

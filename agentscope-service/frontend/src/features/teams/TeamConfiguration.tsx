@@ -103,7 +103,7 @@ export function TeamStructure({
             onClick={() => setSelected(team.leaderAgentId)}
             className={`mx-auto block w-full max-w-72 rounded-lg border border-border bg-white p-3 text-left shadow-sm ${selected === team.leaderAgentId ? "border-primary" : ""}`}
           >
-            <div className="text-xs font-medium text-primary">LEAD</div>
+            <div className="text-xs font-medium text-primary">{translate("LEAD")}</div>
             <div className="mt-1 font-medium">
               <AgentIdentity agentId={team.leaderAgentId} showId={false} />
             </div>

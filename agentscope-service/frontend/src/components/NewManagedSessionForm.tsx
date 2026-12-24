@@ -283,7 +283,7 @@ export default function NewManagedSessionForm({
             <label style={S.field}>{translate("Model")}</label>
             <input style={S.input} value={model} onChange={e => setModel(e.target.value)} placeholder={translate("e.g. qwen-plus")} />
             <label style={S.field}>{translate("Max iters")}</label>
-            <input style={S.input} value={maxIters} onChange={e => setMaxIters(e.target.value)} placeholder="e.g. 10" />
+            <input style={S.input} value={maxIters} onChange={e => setMaxIters(e.target.value)} placeholder={translate("e.g. 10")} />
           </details>
         </>
       )}
